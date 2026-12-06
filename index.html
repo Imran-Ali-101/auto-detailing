@@ -12,32 +12,23 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- human-web-design: allow type.font-import — font families are set in data/site.json and documented in DESIGN.md -->
+  <!-- human-web-design: allow type.font-import: font families are set in data/site.js and documented in DESIGN.md -->
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <!-- human-web-design: allow library.cdn: pinned versions are documented in DESIGN.md -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@14.5.0/swiper-bundle.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/img-comparison-slider@8.0.7/dist/styles.css">
   <link rel="stylesheet" href="css/brand.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/animations.css">
 </head>
-<body>
-  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
-    <symbol id="i-phone" viewBox="0 0 24 24">
-      <path d="M6.7 3.5H4.9A1.9 1.9 0 0 0 3 5.4C3 13.9 10.1 21 18.6 21a1.9 1.9 0 0 0 1.9-1.9v-1.8a1.3 1.3 0 0 0-1-1.3l-2.9-.7a1.3 1.3 0 0 0-1.3.4l-1 1.1a12.4 12.4 0 0 1-5-5l1.1-1a1.3 1.3 0 0 0 .4-1.3l-.7-2.9a1.3 1.3 0 0 0-1.3-1Z"/>
-    </symbol>
-    <symbol id="i-chat" viewBox="0 0 24 24">
-      <path d="M20.5 11.7a8.2 8.2 0 0 1-12 7.3L4 20.5l1.4-4.3a8.2 8.2 0 1 1 15.1-4.5Z"/>
-      <path d="M8.7 12h.01M12 12h.01M15.3 12h.01"/>
-    </symbol>
-    <symbol id="i-calendar" viewBox="0 0 24 24">
-      <rect x="3.5" y="5.2" width="17" height="15.3" rx="2.6"/>
-      <path d="M3.5 10.2h17M8.3 3.4v3.4M15.7 3.4v3.4"/>
-    </symbol>
-  </svg>
-
+<body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
   <a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
 
-  <header class="site-header" data-header>
+  <header class="site-header transition-colors duration-200" data-header :class="scrolled ? 'border-line' : 'border-transparent'">
     <div class="wrap header-inner">
       <a class="brand" href="index.html" aria-label="Gulf Standard home">
         <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -48,32 +39,32 @@
         <span class="brand-name">Gulf Standard</span>
       </a>
 
-      <nav class="nav" id="site-nav" aria-label="Main">
+      <nav class="nav" id="site-nav" aria-label="Main" :aria-label="lang === 'es' ? 'Principal' : 'Main'" :class="{ 'is-open': menuOpen }" @click="if ($event.target.closest('a')) menuOpen = false">
         <ul class="nav-list">
-          
-          <li><a href="services.html"><span data-en="Services" data-es="Servicios">Services</span></a></li>
-          
-          <li><a href="gallery.html"><span data-en="Gallery" data-es="Galería">Gallery</span></a></li>
-          
-          <li><a href="booking.html"><span data-en="Booking" data-es="Reservar">Booking</span></a></li>
-          
-          <li><a href="contact.html"><span data-en="Contact" data-es="Contacto">Contact</span></a></li>
-          
+
+          <li><a href="services.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Services" data-es="Servicios">Services</span></a></li>
+
+          <li><a href="gallery.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Gallery" data-es="Galería">Gallery</span></a></li>
+
+          <li><a href="booking.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Booking" data-es="Reservar">Booking</span></a></li>
+
+          <li><a href="contact.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Contact" data-es="Contacto">Contact</span></a></li>
+
         </ul>
-        <div class="lang" role="group" aria-label="Language">
-          <button class="lang-btn" type="button" data-lang="en" aria-pressed="true" lang="en">EN</button>
+        <div class="lang" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('en')" :class="lang === 'en' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'en'" lang="en">EN</button>
           <span class="lang-sep" aria-hidden="true">/</span>
-          <button class="lang-btn" type="button" data-lang="es" aria-pressed="false" lang="es">ES</button>
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('es')" :class="lang === 'es' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'es'" lang="es">ES</button>
         </div>
       </nav>
 
       <div class="header-actions">
-        <a class="btn btn-primary btn-call" href="tel:+18135550147">
-          <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+        <a class="btn btn-primary btn-call transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:+18135550147">
+          <i data-lucide="phone" class="icon" aria-hidden="true"></i>
           <span data-en="Call" data-es="Llamar">Call</span>
           <span class="call-num">(813) 555-0147</span>
         </a>
-        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">
+        <button class="menu-btn transition-colors duration-200 hover:border-ink-faint active:bg-bone" type="button" @click="toggleMenu()" :aria-expanded="menuOpen" aria-controls="site-nav">
           <span class="menu-icon" aria-hidden="true"></span>
           <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
         </button>
@@ -82,206 +73,71 @@
   </header>
 
   <main id="main">
-    <section class="intro wrap" aria-labelledby="intro-title">
+    <section class="intro wrap" aria-labelledby="intro-title" data-hero>
       <div class="intro-copy">
+        <p class="hero-kicker" data-hero-kicker>
+          <span class="hero-kicker-dot" aria-hidden="true"></span>
+          <span data-en="Auto detailing in Tampa" data-es="Detallado automotriz en Tampa">Auto detailing in Tampa</span>
+        </p>
         <h1 class="display" id="intro-title">
-          <span class="line"><span>Clean that</span></span><span class="line"><span>survives</span></span><span class="line"><span>Florida</span></span>
+          <span class="line"><span data-hero-line>Clean that</span></span><span class="line"><span data-hero-line>survives</span></span><span class="line"><span data-hero-line>Florida</span></span>
         </h1>
-        <p class="lede intro-lede">Paint, interior and protection work for cars that live outside, in this sun, near this water. A detailing studio in Tampa.</p>
-        <p class="intro-meta">Studio on Sample Street, with mobile service across Hillsborough County</p>
-      </div>
-
-      <div class="intro-panel" aria-hidden="true">
-        <div class="panel-sun-group">
-          <div class="panel-sun"></div>
-          <div class="panel-reflection"></div>
+        <p class="lede intro-lede" data-hero-lede data-en="Paint, interior and protection work for cars that live outside, in this sun, near this water. A detailing studio in Tampa." data-es="Trabajo de pintura, interiores y protección para autos que viven afuera, bajo este sol y cerca de esta agua. Un estudio de detallado en Tampa.">Paint, interior and protection work for cars that live outside, in this sun, near this water. A detailing studio in Tampa.</p>
+        <div class="hero-actions" data-hero-actions>
+          <a class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:+18135550147">
+            <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+            <span data-en="Call" data-es="Llamar">Call</span>
+          </a>
+          <a class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" href="https://wa.me/18135550147" target="_blank" rel="noopener">
+            <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+            <span>WhatsApp</span>
+          </a>
+          <a class="btn btn-quiet transition-colors duration-200 hover:text-teal active:opacity-70" href="booking.html">
+            <span data-en="Get a quote" data-es="Pide una cotización">Get a quote</span>
+            <i data-lucide="arrow-up-right" class="icon" aria-hidden="true"></i>
+          </a>
         </div>
-        <div class="panel-horizon"></div>
-        <div class="panel-edge"></div>
-        <div class="panel-sheen"></div>
-        <div class="panel-sweep"></div>
-        <svg class="hero-car" viewBox="0 0 760 390" preserveAspectRatio="xMidYMax meet" role="presentation" focusable="false" aria-hidden="true">
-  <defs>
-    <linearGradient id="car-paint" x1="0" y1="136" x2="0" y2="262" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff8e9"/>
-      <stop offset="0.16" stop-color="#f6ecd6"/>
-      <stop offset="0.4" stop-color="#ecdcc0"/>
-      <stop offset="0.58" stop-color="#d9c9a9"/>
-      <stop offset="0.74" stop-color="#b8b49b"/>
-      <stop offset="0.88" stop-color="#8ba096"/>
-      <stop offset="1" stop-color="#5b7d75"/>
-    </linearGradient>
-
-    <linearGradient id="car-sky" x1="0" y1="130" x2="0" y2="220" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffe7c0" stop-opacity="0.6"/>
-      <stop offset="1" stop-color="#ffe7c0" stop-opacity="0"/>
-    </linearGradient>
-
-    <linearGradient id="car-side-shade" x1="0" y1="188" x2="0" y2="252" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#6b7f73" stop-opacity="0"/>
-      <stop offset="0.62" stop-color="#6b7f73" stop-opacity="0.1"/>
-      <stop offset="1" stop-color="#274a47" stop-opacity="0.28"/>
-    </linearGradient>
-
-    <linearGradient id="car-glass" x1="0" y1="140" x2="0" y2="190" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#f0d9b7" stop-opacity="0.82"/>
-      <stop offset="0.32" stop-color="#87998e" stop-opacity="0.92"/>
-      <stop offset="0.7" stop-color="#214948"/>
-      <stop offset="1" stop-color="#0c2e31"/>
-    </linearGradient>
-
-    <linearGradient id="car-sheen" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
-      <stop offset="0.5" stop-color="#fff" stop-opacity="0.48"/>
-      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-    </linearGradient>
-
-    <linearGradient id="car-rim" x1="0" y1="-32" x2="0" y2="32" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#f0f1e6"/>
-      <stop offset="0.45" stop-color="#aab7ad"/>
-      <stop offset="1" stop-color="#5f7670"/>
-    </linearGradient>
-
-    <radialGradient id="car-tire" cx="0.42" cy="0.36" r="0.72">
-      <stop offset="0" stop-color="#2b3a37"/>
-      <stop offset="0.7" stop-color="#111d1c"/>
-      <stop offset="1" stop-color="#071211"/>
-    </radialGradient>
-
-    <linearGradient id="car-reflect-fade" x1="0" y1="306" x2="0" y2="390" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff" stop-opacity="0.7"/>
-      <stop offset="0.55" stop-color="#fff" stop-opacity="0.2"/>
-      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-    </linearGradient>
-
-    <radialGradient id="car-light-pool" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#f6c78c" stop-opacity="0.34"/>
-      <stop offset="1" stop-color="#f6c78c" stop-opacity="0"/>
-    </radialGradient>
-
-    <clipPath id="car-body-clip">
-      <path d="M 70 248 C 68 234 74 222 88 216 L 266 196 C 284 170 318 148 362 140 L 474 138 C 524 140 564 162 606 194 L 676 202 C 700 206 712 220 714 236 C 715 246 710 254 700 257 L 668 260 L 116 260 C 94 260 78 257 70 252 C 68 252 70 250 70 248 Z"/>
-    </clipPath>
-
-    <mask id="car-reflect-mask">
-      <rect x="0" y="306" width="760" height="84" fill="url(#car-reflect-fade)"/>
-    </mask>
-
-    <filter id="car-blur-8" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="8"/>
-    </filter>
-    <filter id="car-blur-4" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="4"/>
-    </filter>
-
-    <g id="car-wheel">
-      <circle r="50" fill="url(#car-tire)"/>
-      <circle r="47" fill="none" stroke="#e9eee5" stroke-opacity="0.14" stroke-width="1.5"/>
-      <circle r="33" fill="#1a2a28"/>
-      <circle r="31" fill="url(#car-rim)"/>
-      <g stroke="#142321" stroke-width="2.5" stroke-linecap="round" opacity="0.92">
-        <line y1="-27" y2="-10"/>
-        <line y1="-27" y2="-10" transform="rotate(36)"/>
-        <line y1="-27" y2="-10" transform="rotate(72)"/>
-        <line y1="-27" y2="-10" transform="rotate(108)"/>
-        <line y1="-27" y2="-10" transform="rotate(144)"/>
-        <line y1="-27" y2="-10" transform="rotate(180)"/>
-        <line y1="-27" y2="-10" transform="rotate(216)"/>
-        <line y1="-27" y2="-10" transform="rotate(252)"/>
-        <line y1="-27" y2="-10" transform="rotate(288)"/>
-        <line y1="-27" y2="-10" transform="rotate(324)"/>
-      </g>
-      <circle r="7.4" fill="#a75f39"/>
-      <circle r="3" fill="#f6e8cf"/>
-    </g>
-  </defs>
-
-  <ellipse cx="604" cy="310" rx="172" ry="30" fill="url(#car-light-pool)" filter="url(#car-blur-8)"/>
-
-  <ellipse cx="380" cy="306" rx="312" ry="14" fill="#03191a" opacity="0.55" filter="url(#car-blur-8)"/>
-  <ellipse cx="184" cy="306" rx="52" ry="6" fill="#03191a" opacity="0.6" filter="url(#car-blur-4)"/>
-  <ellipse cx="588" cy="306" rx="52" ry="6" fill="#03191a" opacity="0.6" filter="url(#car-blur-4)"/>
-
-  <g id="car">
-    <path d="M 70 248 C 68 234 74 222 88 216 L 266 196 C 284 170 318 148 362 140 L 474 138 C 524 140 564 162 606 194 L 676 202 C 700 206 712 220 714 236 C 715 246 710 254 700 257 L 668 260 L 116 260 C 94 260 78 257 70 252 C 68 252 70 250 70 248 Z" fill="url(#car-paint)"/>
-
-    <rect x="0" y="128" width="760" height="100" fill="url(#car-sky)" clip-path="url(#car-body-clip)"/>
-    <path d="M 70 210 L 714 210" stroke="#ffe9c8" stroke-opacity="0.45" stroke-width="1.2" clip-path="url(#car-body-clip)"/>
-    <path d="M 70 228 L 714 228 L 714 260 L 70 260 Z" fill="#2f5350" opacity="0.14" clip-path="url(#car-body-clip)"/>
-    <rect x="90" y="188" width="610" height="66" fill="url(#car-side-shade)" opacity="0.55" clip-path="url(#car-body-clip)"/>
-
-    <ellipse cx="656" cy="212" rx="82" ry="30" fill="#ffd8a3" opacity="0.2" clip-path="url(#car-body-clip)" filter="url(#car-blur-8)"/>
-
-    <rect class="car-sheen" x="-240" y="120" width="150" height="144" fill="url(#car-sheen)" clip-path="url(#car-body-clip)"/>
-
-    <circle cx="184" cy="256" r="57" fill="#081b1c"/>
-    <circle cx="588" cy="256" r="57" fill="#081b1c"/>
-
-    <use href="#car-wheel" transform="translate(184 256)"/>
-    <use href="#car-wheel" transform="translate(588 256)"/>
-
-    <path d="M 127 256 A 57 57 0 0 1 241 256" fill="none" stroke="#f7efdd" stroke-opacity="0.32" stroke-width="1.8"/>
-    <path d="M 531 256 A 57 57 0 0 1 645 256" fill="none" stroke="#f7efdd" stroke-opacity="0.32" stroke-width="1.8"/>
-    <path d="M 123 256 A 61 61 0 0 1 245 256" fill="none" stroke="#4c6861" stroke-opacity="0.26" stroke-width="2"/>
-    <path d="M 527 256 A 61 61 0 0 1 649 256" fill="none" stroke="#4c6861" stroke-opacity="0.26" stroke-width="2"/>
-
-    <path d="M 300 188 C 320 162 348 146 382 142 L 472 140 C 502 142 530 156 554 176 L 566 188 Z" fill="url(#car-glass)"/>
-
-    <path d="M 330 188 L 390 148 L 418 148 L 358 188 Z" fill="#fff" opacity="0.08"/>
-    <path d="M 484 188 L 506 148 L 522 148 L 500 188 Z" fill="#fff" opacity="0.06"/>
-
-    <path d="M 300 188 C 320 162 348 146 382 142 L 472 140 C 502 142 530 156 554 176 L 566 188" fill="none" stroke="#fff4dd" stroke-opacity="0.65" stroke-width="1.6"/>
-    <path d="M 304 189 L 562 189" stroke="#fff4dd" stroke-opacity="0.3" stroke-width="1.1"/>
-
-    <path d="M 96 224 C 240 214 520 214 704 226" fill="none" stroke="#fff6e4" stroke-opacity="0.3" stroke-width="1.4"/>
-    <path d="M 106 232 C 250 224 500 224 690 234" fill="none" stroke="#35544f" stroke-opacity="0.24" stroke-width="1.5"/>
-
-    <path d="M 246 244 C 320 238 470 238 536 244 L 536 260 C 470 254 320 254 246 260 Z" fill="#36534e" opacity="0.22" clip-path="url(#car-body-clip)"/>
-    <path d="M 120 252 L 660 252" stroke="#fff1d6" stroke-opacity="0.24" stroke-width="1.1"/>
-    <path d="M 94 222 C 116 218 140 218 162 224" fill="none" stroke="#fff4dc" stroke-opacity="0.28" stroke-width="1.3"/>
-    <path d="M 592 218 C 620 215 646 218 674 226" fill="none" stroke="#fff4dc" stroke-opacity="0.22" stroke-width="1.3"/>
-
-    <path d="M 266 196 C 284 170 318 148 362 140 L 474 138 C 524 140 564 162 606 194" fill="none" stroke="#ffe9c6" stroke-opacity="0.72" stroke-width="2"/>
-
-    <path d="M 540 189 L 540 252" stroke="#123636" stroke-opacity="0.42" stroke-width="1.3"/>
-
-    <rect x="432" y="203" width="31" height="5" rx="2.5" fill="#3d615c" opacity="0.7"/>
-
-    <path d="M 328 178 l -18 -4 c -8 -2 -14 3 -14 9 c 0 6 6 10 13 8 l 19 -7 Z" fill="#e8dfc9" stroke="#b9b19b" stroke-width="1"/>
-    <path d="M 319 175 l 8 2 l -5 7 l -8 -2 Z" fill="#2b4b49" opacity="0.65"/>
-
-    <ellipse cx="98" cy="221" rx="27" ry="6" fill="#ffe6b4" opacity="0.24" filter="url(#car-blur-4)"/>
-    <path d="M 74 214 C 90 209 108 208 124 211 L 126 223 C 108 221 90 223 76 228 Z" fill="#1e4240" opacity="0.75"/>
-    <path d="M 79 216 C 93 212 108 211 121 214 L 122 220 C 107 218 92 220 80 224 Z" fill="#ffeccb"/>
-    <path d="M 76 228 C 90 224 108 223 124 224" stroke="#fff4dc" stroke-opacity="0.35" stroke-width="1.2"/>
-
-    <rect x="238" y="222" width="13" height="4" rx="2" fill="#d08a52" opacity="0.72"/>
-    <rect x="682" y="232" width="12" height="4" rx="2" fill="#b45139" opacity="0.6"/>
-
-    <ellipse cx="708" cy="216" rx="15" ry="4" fill="#d86a4a" opacity="0.22" filter="url(#car-blur-4)"/>
-    <path d="M 694 208 L 712 212 C 714 216 713 220 710 222 L 692 218 C 691 215 692 211 694 208 Z" fill="#5e2a22"/>
-    <path d="M 698 211 L 710 214 L 709 219 L 696 217 Z" fill="#d05f43"/>
-
-    <path d="M 72 236 C 86 233 104 233 118 236 L 118 243 C 104 240 88 240 74 243 Z" fill="#173b3a" opacity="0.55"/>
-    <path d="M 664 252 L 706 252" stroke="#123b3b" stroke-width="2" stroke-linecap="round" opacity="0.48"/>
-    <path d="M 242 252 L 528 252" stroke="#0d2f30" stroke-width="2" stroke-linecap="round" opacity="0.34"/>
-  </g>
-
-  <use href="#car" transform="translate(0 612) scale(1 -1)" mask="url(#car-reflect-mask)" opacity="0.3" filter="url(#car-blur-4)"/>
-</svg>
-
-        <div class="panel-grain"></div>
+        <p class="intro-meta" data-hero-meta data-en="Studio on Sample Street, with mobile service across Hillsborough County" data-es="Estudio en Sample Street, con servicio móvil en el condado de Hillsborough">Studio on Sample Street, with mobile service across Hillsborough County</p>
       </div>
+
+      <figure class="intro-panel" data-hero-media>
+        <img class="hero-photo" data-hero-photo src="assets/images/hero-paint-sunset.webp" width="1600" height="2400" alt="Sunset clouds reflected in the glossy black paint of a car hood" fetchpriority="high" decoding="async">
+        <div class="hero-shade" aria-hidden="true"></div>
+        <figcaption class="hero-caption">
+          <span class="hero-caption-dot" aria-hidden="true"></span>
+          <span>Gulf Standard</span>
+          <span class="hero-caption-sep" aria-hidden="true">/</span>
+          <span>Tampa, FL</span>
+        </figcaption>
+      </figure>
     </section>
 
     <section class="note wrap" aria-labelledby="note-title">
-      <div class="note-inner">
-        <h2 id="note-title">How we work</h2>
+      <div class="note-inner" data-reveal>
+        <h2 id="note-title" data-en="How we work" data-es="Cómo trabajamos">How we work</h2>
         <div class="note-copy">
-          <p>Most of what we see is daily wear: dull paint, sun damage, sand in the carpets, a lease coming due. We quote the work before we start, and we tell you when a cheaper option will do the same job.</p>
-          <p>Drop the car at the studio or we come to you. Most cars are back the same day.</p>
-          <a class="text-link" href="services.html">See the services</a>
+          <p data-en="Most of what we see is daily wear: dull paint, sun damage, sand in the carpets, a lease coming due. We quote the work before we start, and we tell you when a cheaper option will do the same job." data-es="Casi todo lo que vemos es desgaste diario: pintura opaca, daño del sol, arena en las alfombras, un contrato que termina. Cotizamos antes de empezar y te decimos cuando una opción más económica hace el mismo trabajo.">Most of what we see is daily wear: dull paint, sun damage, sand in the carpets, a lease coming due. We quote the work before we start, and we tell you when a cheaper option will do the same job.</p>
+          <p data-en="Drop the car at the studio or we come to you across Hillsborough County. Most cars are back the same day." data-es="Deja el auto en el estudio o vamos a donde estés en el condado de Hillsborough. La mayoría de los autos regresan el mismo día.">Drop the car at the studio or we come to you across Hillsborough County. Most cars are back the same day.</p>
+          <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="services.html"><span data-en="See the services" data-es="Ver los servicios">See the services</span></a>
         </div>
+      </div>
+    </section>
+
+    <section class="photo-strip wrap" aria-label="Detailing details" :aria-label="lang === 'es' ? 'Detalles de detallado' : 'Detailing details'" data-strip>
+      <div class="strip-grid">
+
+        <figure class="strip-item group">
+          <img class="transition-transform duration-700 group-hover:scale-[1.04]" src="assets/images/water-droplets.webp" width="1000" height="1333" alt="Beaded water droplets on a metallic grey car hood" loading="lazy" decoding="async">
+        </figure>
+
+        <figure class="strip-item group">
+          <img class="transition-transform duration-700 group-hover:scale-[1.04]" src="assets/images/polishing-panel.webp" width="1000" height="1250" alt="A hand guiding a red polisher over taped black car paint" loading="lazy" decoding="async">
+        </figure>
+
+        <figure class="strip-item group">
+          <img class="transition-transform duration-700 group-hover:scale-[1.04]" src="assets/images/interior-tan-leather.webp" width="1000" height="667" alt="Tan leather front seats inside a clean car, palm trees out the window" loading="lazy" decoding="async">
+        </figure>
+
       </div>
     </section>
   </main>
@@ -297,7 +153,7 @@
 
           <span>Gulf Standard</span>
         </p>
-        <p class="footer-line">Paint, interior and protection for Tampa cars</p>
+        <p class="footer-line" data-en="Paint, interior and protection for Tampa cars" data-es="Pintura, interiores y protección para autos de Tampa">Paint, interior and protection for Tampa cars</p>
       </div>
 
       <div class="footer-cols">
@@ -317,10 +173,10 @@
         <div class="footer-col footer-talk">
           <h2 data-en="Talk" data-es="Contacto">Talk</h2>
           <p class="footer-talk-row">
-            <a href="tel:+18135550147">(813) 555-0147</a>
-            <a href="https://wa.me/18135550147" target="_blank" rel="noopener">WhatsApp</a>
+            <a href="tel:+18135550147" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">(813) 555-0147</a>
+            <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">WhatsApp</a>
           </p>
-          <a class="footer-mail" href="mailto:hello@gulf.example">hello@gulf.example</a>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="mailto:hello@gulf.example">hello@gulf.example</a>
         </div>
       </div>
     </div>
@@ -331,24 +187,28 @@
     </div>
   </footer>
 
-  <nav class="mobile-bar" aria-label="Quick contact">
-    <a href="tel:+18135550147">
-      <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+  <nav class="mobile-bar" aria-label="Quick contact" :aria-label="lang === 'es' ? 'Contacto rápido' : 'Quick contact'">
+    <a href="tel:+18135550147" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="phone" class="icon" aria-hidden="true"></i>
       <span data-en="Call" data-es="Llamar">Call</span>
     </a>
-    <a href="https://wa.me/18135550147" target="_blank" rel="noopener">
-      <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
+    <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
       <span>WhatsApp</span>
     </a>
-    <a class="bar-book" href="booking.html">
-      <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
+    <a class="bar-book transition-colors duration-200 hover:bg-teal-deep active:bg-teal-deep" href="booking.html">
+      <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
       <span data-en="Book" data-es="Reservar">Book</span>
     </a>
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/swiper@14.5.0/swiper-bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/img-comparison-slider@8.0.7/dist/index.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
   <script src="js/main.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
   <script src="js/animations.js" defer></script>
 </body>
 </html>

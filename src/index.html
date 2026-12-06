@@ -12,58 +12,49 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- human-web-design: allow type.font-import — font families are set in data/site.json and documented in DESIGN.md -->
+  <!-- human-web-design: allow type.font-import: font families are set in data/site.js and documented in DESIGN.md -->
   <link href="{{brand.fontsHref}}" rel="stylesheet">
+  <!-- human-web-design: allow library.cdn: pinned versions are documented in DESIGN.md -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@14.5.0/swiper-bundle.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/img-comparison-slider@8.0.7/dist/styles.css">
   <link rel="stylesheet" href="css/brand.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/animations.css">
 </head>
-<body>
-  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
-    <symbol id="i-phone" viewBox="0 0 24 24">
-      <path d="M6.7 3.5H4.9A1.9 1.9 0 0 0 3 5.4C3 13.9 10.1 21 18.6 21a1.9 1.9 0 0 0 1.9-1.9v-1.8a1.3 1.3 0 0 0-1-1.3l-2.9-.7a1.3 1.3 0 0 0-1.3.4l-1 1.1a12.4 12.4 0 0 1-5-5l1.1-1a1.3 1.3 0 0 0 .4-1.3l-.7-2.9a1.3 1.3 0 0 0-1.3-1Z"/>
-    </symbol>
-    <symbol id="i-chat" viewBox="0 0 24 24">
-      <path d="M20.5 11.7a8.2 8.2 0 0 1-12 7.3L4 20.5l1.4-4.3a8.2 8.2 0 1 1 15.1-4.5Z"/>
-      <path d="M8.7 12h.01M12 12h.01M15.3 12h.01"/>
-    </symbol>
-    <symbol id="i-calendar" viewBox="0 0 24 24">
-      <rect x="3.5" y="5.2" width="17" height="15.3" rx="2.6"/>
-      <path d="M3.5 10.2h17M8.3 3.4v3.4M15.7 3.4v3.4"/>
-    </symbol>
-  </svg>
-
+<body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
   <a class="skip-link" href="#main" data-en="{{ui.skip.en}}" data-es="{{ui.skip.es}}">{{ui.skip.en}}</a>
 
-  <header class="site-header" data-header>
+  <header class="site-header transition-colors duration-200" data-header :class="scrolled ? 'border-line' : 'border-transparent'">
     <div class="wrap header-inner">
       <a class="brand" href="index.html" aria-label="{{shop.name}} home">
         {{> brand-mark}}
         <span class="brand-name">{{shop.name}}</span>
       </a>
 
-      <nav class="nav" id="site-nav" aria-label="Main">
+      <nav class="nav" id="site-nav" aria-label="Main" :aria-label="lang === 'es' ? 'Principal' : 'Main'" :class="{ 'is-open': menuOpen }" @click="if ($event.target.closest('a')) menuOpen = false">
         <ul class="nav-list">
           {{#each ui.nav}}
-          <li><a href="{{href}}"><span data-en="{{en}}" data-es="{{es}}">{{en}}</span></a></li>
+          <li><a href="{{href}}" class="transition-colors duration-200 hover:text-teal"><span data-en="{{en}}" data-es="{{es}}">{{en}}</span></a></li>
           {{/each}}
         </ul>
-        <div class="lang" role="group" aria-label="{{ui.language}}">
-          <button class="lang-btn" type="button" data-lang="en" aria-pressed="true" lang="en">EN</button>
+        <div class="lang" role="group" aria-label="{{ui.language}}" :aria-label="lang === 'es' ? 'Idioma' : '{{ui.language}}'">
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('en')" :class="lang === 'en' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'en'" lang="en">EN</button>
           <span class="lang-sep" aria-hidden="true">/</span>
-          <button class="lang-btn" type="button" data-lang="es" aria-pressed="false" lang="es">ES</button>
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('es')" :class="lang === 'es' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'es'" lang="es">ES</button>
         </div>
       </nav>
 
       <div class="header-actions">
-        <a class="btn btn-primary btn-call" href="tel:{{contact.phoneHref}}">
-          <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+        <a class="btn btn-primary btn-call transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:{{contact.phoneHref}}">
+          <i data-lucide="phone" class="icon" aria-hidden="true"></i>
           <span data-en="{{ui.call.en}}" data-es="{{ui.call.es}}">{{ui.call.en}}</span>
           <span class="call-num">{{contact.phoneDisplay}}</span>
         </a>
-        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">
+        <button class="menu-btn transition-colors duration-200 hover:border-ink-faint active:bg-bone" type="button" @click="toggleMenu()" :aria-expanded="menuOpen" aria-controls="site-nav">
           <span class="menu-icon" aria-hidden="true"></span>
           <span class="sr-only" data-en="{{ui.menu.en}}" data-es="{{ui.menu.es}}">{{ui.menu.en}}</span>
         </button>
@@ -72,37 +63,63 @@
   </header>
 
   <main id="main">
-    <section class="intro wrap" aria-labelledby="intro-title">
+    <section class="intro wrap" aria-labelledby="intro-title" data-hero>
       <div class="intro-copy">
+        <p class="hero-kicker" data-hero-kicker>
+          <span class="hero-kicker-dot" aria-hidden="true"></span>
+          <span data-en="{{shop.kicker}}" data-es="{{shop.kickerEs}}">{{shop.kicker}}</span>
+        </p>
         <h1 class="display" id="intro-title">
-          {{#each shop.headline}}<span class="line"><span>{{this}}</span></span>{{/each}}
+          {{#each shop.headline}}<span class="line"><span data-hero-line>{{this}}</span></span>{{/each}}
         </h1>
-        <p class="lede intro-lede">{{shop.description}}</p>
-        <p class="intro-meta">{{shop.studioLine}}</p>
+        <p class="lede intro-lede" data-hero-lede data-en="{{shop.description}}" data-es="{{shop.descriptionEs}}">{{shop.description}}</p>
+        <div class="hero-actions" data-hero-actions>
+          <a class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:{{contact.phoneHref}}">
+            <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+            <span data-en="{{ui.call.en}}" data-es="{{ui.call.es}}">{{ui.call.en}}</span>
+          </a>
+          <a class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" href="https://wa.me/{{contact.whatsappDigits}}" target="_blank" rel="noopener">
+            <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+            <span>{{ui.whatsapp}}</span>
+          </a>
+          <a class="btn btn-quiet transition-colors duration-200 hover:text-teal active:opacity-70" href="booking.html">
+            <span data-en="{{ui.quote.en}}" data-es="{{ui.quote.es}}">{{ui.quote.en}}</span>
+            <i data-lucide="arrow-up-right" class="icon" aria-hidden="true"></i>
+          </a>
+        </div>
+        <p class="intro-meta" data-hero-meta data-en="{{shop.studioLine}}" data-es="{{shop.studioLineEs}}">{{shop.studioLine}}</p>
       </div>
 
-      <div class="intro-panel" aria-hidden="true">
-        <div class="panel-sun-group">
-          <div class="panel-sun"></div>
-          <div class="panel-reflection"></div>
-        </div>
-        <div class="panel-horizon"></div>
-        <div class="panel-edge"></div>
-        <div class="panel-sheen"></div>
-        <div class="panel-sweep"></div>
-        {{> hero-car}}
-        <div class="panel-grain"></div>
-      </div>
+      <figure class="intro-panel" data-hero-media>
+        <img class="hero-photo" data-hero-photo src="{{photos.hero.src}}" width="{{photos.hero.width}}" height="{{photos.hero.height}}" alt="{{photos.hero.alt}}" fetchpriority="high" decoding="async">
+        <div class="hero-shade" aria-hidden="true"></div>
+        <figcaption class="hero-caption">
+          <span class="hero-caption-dot" aria-hidden="true"></span>
+          <span>{{shop.name}}</span>
+          <span class="hero-caption-sep" aria-hidden="true">/</span>
+          <span>{{shop.city}}</span>
+        </figcaption>
+      </figure>
     </section>
 
     <section class="note wrap" aria-labelledby="note-title">
-      <div class="note-inner">
-        <h2 id="note-title">How we work</h2>
+      <div class="note-inner" data-reveal>
+        <h2 id="note-title" data-en="{{note.heading.en}}" data-es="{{note.heading.es}}">{{note.heading.en}}</h2>
         <div class="note-copy">
-          <p>Most of what we see is daily wear: dull paint, sun damage, sand in the carpets, a lease coming due. We quote the work before we start, and we tell you when a cheaper option will do the same job.</p>
-          <p>Drop the car at the studio or we come to you. Most cars are back the same day.</p>
-          <a class="text-link" href="services.html">See the services</a>
+          <p data-en="{{note.body1.en}}" data-es="{{note.body1.es}}">{{note.body1.en}}</p>
+          <p data-en="{{note.body2.en}}" data-es="{{note.body2.es}}">{{note.body2.en}}</p>
+          <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="services.html"><span data-en="{{note.link.en}}" data-es="{{note.link.es}}">{{note.link.en}}</span></a>
         </div>
+      </div>
+    </section>
+
+    <section class="photo-strip wrap" aria-label="Detailing details" :aria-label="lang === 'es' ? 'Detalles de detallado' : 'Detailing details'" data-strip>
+      <div class="strip-grid">
+        {{#each photos.strip}}
+        <figure class="strip-item group">
+          <img class="transition-transform duration-700 group-hover:scale-[1.04]" src="{{src}}" width="{{width}}" height="{{height}}" alt="{{alt}}" loading="lazy" decoding="async">
+        </figure>
+        {{/each}}
       </div>
     </section>
   </main>
@@ -114,7 +131,7 @@
           {{> brand-mark}}
           <span>{{shop.name}}</span>
         </p>
-        <p class="footer-line">{{shop.tagline}}</p>
+        <p class="footer-line" data-en="{{shop.tagline}}" data-es="{{shop.taglineEs}}">{{shop.tagline}}</p>
       </div>
 
       <div class="footer-cols">
@@ -134,10 +151,10 @@
         <div class="footer-col footer-talk">
           <h2 data-en="{{ui.footer.talk.en}}" data-es="{{ui.footer.talk.es}}">{{ui.footer.talk.en}}</h2>
           <p class="footer-talk-row">
-            <a href="tel:{{contact.phoneHref}}">{{contact.phoneDisplay}}</a>
-            <a href="https://wa.me/{{contact.whatsappDigits}}" target="_blank" rel="noopener">WhatsApp</a>
+            <a href="tel:{{contact.phoneHref}}" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">{{contact.phoneDisplay}}</a>
+            <a href="https://wa.me/{{contact.whatsappDigits}}" target="_blank" rel="noopener" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">{{ui.whatsapp}}</a>
           </p>
-          <a class="footer-mail" href="mailto:{{contact.email}}">{{contact.email}}</a>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="mailto:{{contact.email}}">{{contact.email}}</a>
         </div>
       </div>
     </div>
@@ -148,24 +165,28 @@
     </div>
   </footer>
 
-  <nav class="mobile-bar" aria-label="Quick contact">
-    <a href="tel:{{contact.phoneHref}}">
-      <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+  <nav class="mobile-bar" aria-label="Quick contact" :aria-label="lang === 'es' ? 'Contacto rápido' : 'Quick contact'">
+    <a href="tel:{{contact.phoneHref}}" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="phone" class="icon" aria-hidden="true"></i>
       <span data-en="{{ui.call.en}}" data-es="{{ui.call.es}}">{{ui.call.en}}</span>
     </a>
-    <a href="https://wa.me/{{contact.whatsappDigits}}" target="_blank" rel="noopener">
-      <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
-      <span>WhatsApp</span>
+    <a href="https://wa.me/{{contact.whatsappDigits}}" target="_blank" rel="noopener" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+      <span>{{ui.whatsapp}}</span>
     </a>
-    <a class="bar-book" href="booking.html">
-      <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
+    <a class="bar-book transition-colors duration-200 hover:bg-teal-deep active:bg-teal-deep" href="booking.html">
+      <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
       <span data-en="{{ui.book.en}}" data-es="{{ui.book.es}}">{{ui.book.en}}</span>
     </a>
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/swiper@14.5.0/swiper-bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/img-comparison-slider@8.0.7/dist/index.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
   <script src="js/main.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
   <script src="js/animations.js" defer></script>
 </body>
 </html>

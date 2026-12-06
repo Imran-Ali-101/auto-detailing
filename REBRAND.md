@@ -2,11 +2,13 @@
 
 One file holds the shop facts. Edit it, run the build, replace the favicon and any photos.
 
-## 1. Edit `data/site.json`
+## 1. Edit `data/site.js`
 
 | Area | Keys | Notes |
 | --- | --- | --- |
-| Shop | `shop.name`, `shop.tagline`, `shop.description`, `shop.studioLine`, `shop.headline` | Headline is an array, one line per entry. |
+| Shop | `shop.name`, `shop.tagline`, `shop.taglineEs`, `shop.description`, `shop.descriptionEs`, `shop.city`, `shop.studioLine`, `shop.studioLineEs`, `shop.headline`, `shop.kicker`, `shop.kickerEs` | Headline is an array, one line per entry. City is used in the hero caption. |
+| Note | `note.heading`, `note.body1`, `note.body2`, `note.link` | The short "How we work" block under the hero. Each key holds an `en` and an `es` string. |
+| Photos | `photos.hero`, `photos.strip[]` | Local file path, intrinsic width and height, alt text and the Unsplash credit. See section 3. |
 | SEO | `seo.title`, `seo.description` | Used in the title tag, meta description and Open Graph tags. |
 | Phone | `contact.phoneDisplay`, `contact.phoneHref` | Display is what people read. Href is digits with country code, no spaces. |
 | WhatsApp | `contact.whatsappDigits` | Country code plus number, digits only. No plus sign. |
@@ -44,17 +46,43 @@ This writes:
 
 - Root HTML files from `src/*.html`
 - `css/brand.css` from the colour and font keys
+- `js/tailwind.config.js` from the same colour, font, radius and spacing keys
 
-Both are committed so the site still works on any static host without Node. Do not edit the
-root HTML by hand; edit `src/index.html` or the page template, then rebuild.
+All three are committed so the site still works on any static host without Node. Do not edit the
+generated files by hand; edit `src/index.html` or `data/site.js`, then rebuild.
 
 ## 3. Replace the mark and images
 
 - `assets/favicon.svg`: the copper sun over a teal horizon. Replace it with the shop mark.
 - `src/partials/brand-mark.svg`: the header and footer mark.
-- `src/partials/hero-car.svg`: the hero car illustration. Keep the same viewBox and class names
-  if you replace it, or adjust `.hero-car` in `css/components.css`.
-- Gallery photos: add real work photos in the gallery phase. Never use stock cars as the shop's work.
+- `assets/images/`: four local WebP photos used by the hero and the photo strip. Keep the file
+  names or update `photos` in `data/site.js` at the same time.
+- `CREDITS.md`: photographer name and Unsplash link for every photo. Add a row when you add a file.
+
+### Swapping a photo
+
+1. Pick a frame with no readable licence plate, no brand badge as the subject and no identifiable
+   face. Warm or neutral light, never a black studio void.
+2. Export WebP. Hero about 1600px wide, every below-fold photo about 1000px wide.
+3. Save it in `assets/images/` and update the matching entry in `data/site.js`:
+
+   ```js
+   hero: {
+     src: 'assets/images/your-hero.webp',
+     width: 1600,
+     height: 2400,
+     alt: 'What is in the frame, not what the shop sells',
+     credit: { name: 'Photographer', url: 'https://unsplash.com/photos/...' }
+   }
+   ```
+
+4. Set `width` and `height` to the real pixel size so the page reserves space before the image
+   loads. Keep `loading="lazy"` on everything below the fold; the hero stays eager with
+   `fetchpriority="high"`.
+5. Update `CREDITS.md`, then run `npm run build`.
+
+The shipping photos are atmosphere for a sample template. They are never presented as the shop's
+own before/after work. Replace them with the shop's real detail photos when those exist.
 
 ## 4. Check before launch
 
@@ -67,7 +95,7 @@ root HTML by hand; edit `src/index.html` or the page template, then rebuild.
 - Fonts load, or the fallback stack is acceptable.
 - Visit 390px and 1280px widths. Check the footer Talk row, the mobile bar and the menu.
 - Tab through the page. The skip link, menu, language toggle and links must show a focus ring.
-- Turn on reduced motion. The car, headline and note must all be visible without animation.
+- Turn on reduced motion. The photo, headline and note must all be visible without animation.
 - Run the site with JavaScript disabled once. The generated HTML should still show the shop name,
   phone, address, hours and page copy.
 

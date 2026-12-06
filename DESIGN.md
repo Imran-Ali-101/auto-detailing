@@ -2,24 +2,27 @@
 
 ## Direction
 
-Calm, sunlit, local. The reference is a photographer's light test taped to a studio wall,
-not a car forum, not a SaaS landing page. One large surface holds the light; everything else
-is quiet type on a warm off-white page. The studio writes and speaks like a person.
+Calm, sunlit, local. The reference is a photographer's light test taped to a studio wall, not a
+car forum and not a SaaS landing page. One large photograph carries the light; everything else is
+quiet type on a warm off-white page. The studio writes and speaks like a person.
 
 Three things should be recognisable at a glance:
 
 1. A bone page with deep Gulf teal ink and one small copper accent.
 2. Outfit set very large with tight tracking, against Plus Jakarta Sans at reading size.
-3. A single soft light panel in the hero: grain, a horizon line, a sun, one pass of light,
-   and a clean side-view car in warm paint.
+3. A tall photograph of glossy paint holding the last warm light, with three quiet detail frames
+   below it: water, polishing, interior.
 
-Deliberately absent: black backgrounds, red accents, carbon fibre, chrome UI effects, neon, checkered
-flags, stock tool icons, gradient headlines, stat rows, eyebrow labels, monospace captions.
+Deliberately absent: black backgrounds, red accents, carbon fibre, chrome UI effects, neon,
+checkered flags, stock tool icons, gradient headlines, stat rows, card walls and label rows.
+
+One small hero kicker is the only eyebrow on the page.
 
 ## Palette
 
-Light theme only for now. Roles are named so dark mode can be added later without touching components.
-The hex values below are the shipped defaults; edit them in `data/site.json` and run the build.
+Light theme only for now. Roles are named so dark mode can be added later without touching
+components. The hex values below are the shipped defaults; edit them in `data/site.js` and run the
+build.
 
 | Token | Hex | Role |
 | --- | --- | --- |
@@ -35,25 +38,38 @@ The hex values below are the shipped defaults; edit them in `data/site.json` and
 | `--line` | `#DADDD3` | Hairlines and borders. |
 | `--line-strong` | `#C4C9BC` | Underlines that need to read as structure. |
 
-WhatsApp and phone actions get the same visual weight. Teal is the only action colour,
-so the page does not turn into a wall of buttons.
+WhatsApp and phone actions get the same visual weight. Teal is the only action colour, so the page
+does not turn into a wall of buttons.
 
 ## Type
 
 - **Display: Outfit** 500 and 600. Tight tracking (`-0.035em`) at large sizes, line-height 0.94.
 - **Body and UI: Plus Jakarta Sans** 400, 500, 600. Base 17px, line-height 1.6.
 - Scale: 13, 15, 17, 18, 20, 32, 46, 84, fluid with `clamp()`.
-- Headings are sentence case. No all-caps labels. No letter-spaced micro type.
+- Headings are sentence case. No all-caps label rows. The one hero kicker is small, letter-spaced
+  and used once.
 - Line length: 34 to 38 characters for the hero lede, 62 to 66 for body paragraphs.
 
-## Hero art
+## Photography
 
-The panel is one square of Tampa light: warm sky at the top, a copper sun just above the
-horizon, deep teal water, and a pale gold coupe in side view on the near edge. The car is
-drawn in SVG, not a photograph. Its paint carries a warm sky reflection on the roof and a teal
-water reflection along the lower body; a single clipped highlight travels across the paint on
-load. The car is deliberately simple: one sweeping roofline, one side window, large silver
-wheels, slim lights. No badges, no spoilers, no cartoon outlines.
+All photos are local WebP files in `assets/images`. Credits and source links live in `CREDITS.md`.
+The set is chosen for Gulf light and for the work itself, not for a particular car brand.
+
+| Slot | File | Crop | Role |
+| --- | --- | --- | --- |
+| Hero | `hero-paint-sunset.webp` | 1600 wide, tall 2:3 original | Glossy paint holding a sunset. It sets the climate before the copy does. |
+| Strip 1 | `water-droplets.webp` | 1000 wide | Beading on a grey hood, the first proof of surface care. |
+| Strip 2 | `polishing-panel.webp` | 1000 wide, 4:5 | A hand polisher on a taped panel, the work itself. |
+| Strip 3 | `interior-tan-leather.webp` | 1000 wide | Clean tan leather, the interior half of the offer. |
+
+Rules for every photo:
+
+- No readable licence plates, brand badges as the subject, or identifiable faces.
+- Warm or neutral light. No blue neon, no black studio voids.
+- Hero is 1600px wide and eager-loaded with `fetchpriority="high"`.
+- Everything below the fold is 1000px wide, `loading="lazy"`, with intrinsic `width` and `height`.
+- Alt text says what is in the frame, not what the shop sells.
+- The photos are atmosphere for a sample template, never presented as the shop's own work.
 
 ## Space and layout
 
@@ -61,32 +77,64 @@ wheels, slim lights. No badges, no spoilers, no cartoon outlines.
 - Page gutter: `clamp(20px, 5vw, 56px)`. Content width 1200px.
 - Section rhythm: `clamp(64px, 9vw, 128px)`.
 - Everything is left aligned on a single optical line. No centred hero, no centred section text.
-- Desktop hero: 55 by 45 split, copy left, light panel right, panel bottom aligned to the lede.
-- Mobile order: headline, lede, studio line, light panel. Panel is wide, not tall.
+- Desktop hero: about a 51 by 49 split, copy left, tall photo right. The photo column is 4:5.
+- Mobile order: photo first, then kicker, headline, lede, actions and quote link. The studio line is
+  desktop only; the footer carries the address and the note covers mobile service. The photo is 4:3
+  so the headline still enters the first screen.
+- The photo strip is three columns on desktop, one wide frame plus two squares on small screens.
+  It is a quiet band, not a gallery.
 
 ## Radius and depth
 
 - `--r-sm` 8px, `--r-md` 12px, `--r-lg` 20px. Buttons 10px. No pill buttons on desktop.
-- Depth is almost flat. One soft long shadow under the light panel; one hairline at a time.
-- The header is solid bone so moving content never bleeds through it. The sticky mobile bar uses a light blur because it sits over scrolling content.
+- Depth is almost flat. One soft long shadow under the hero photo; one hairline at a time.
+- The header is solid bone so moving content never bleeds through it. The sticky mobile bar uses a
+  light blur because it sits over scrolling content.
+
+## Libraries
+
+Pinned from CDNs, no bundler and no local `node_modules` at runtime.
+
+| Library | Version | Role |
+| --- | --- | --- |
+| Tailwind Play CDN | 3.4.17 | Utilities, hover, press and state classes. |
+| Alpine.js | 3.17.6 | Menu, language toggle and scroll state. |
+| Lucide | 1.88.0 | Line icons for phone, WhatsApp and calendar. |
+| GSAP + ScrollTrigger | 3.12.5 | Hero fade-up, photo parallax and scroll reveals. |
+| Swiper | 14.5.0 | Loaded and initialised for the future gallery. No gallery section yet. |
+| img-comparison-slider | 8.0.7 | Loaded and initialised for the future before/after section. No section yet. |
+
+Tailwind reads `js/tailwind.config.js`, which is generated from `data/site.js` by `build.mjs`.
+Preflight is disabled because `css/base.css` already owns the reset. `base.css` declares the small
+set of `--tw-*` defaults that the transform utilities need without preflight, so hover scale and
+press translate still work. The Play CDN warning in the console is expected for this static
+template; a production build can swap it for a compiled stylesheet without changing any markup.
 
 ## Buttons and links
 
-- Primary: solid teal, bone text, 44px tall, 10px radius, 1px press movement.
-- Secondary: transparent with a `--line-strong` border.
-- Text links: underline from the line colour, copper on hover. No arrows appended to labels.
+- Primary: solid teal, bone text, 44px tall, 10px radius. Hover darkens to deep teal, press moves
+  down 1px.
+- Secondary: transparent with a `--line-strong` border. Hover moves the border and label to teal.
+- Quote link: plain text with one arrow. Hover moves to teal.
+- Text links: underline from the line colour, copper on hover.
 - Nav links: 1.5px copper underline that grows from the left on hover. Current page keeps it.
+- All colour, border and press changes are Tailwind utilities on the element. The custom CSS keeps
+  the drawer transition, the menu icon morph, the nav underline and the focus ring, which utilities
+  cannot express as cleanly.
 - Focus: 2px copper outline, 3px offset, visible on bone, paper and teal.
 
 ## Motion
 
-Quiet and physical, like light moving across a panel. One orchestrated page load:
-header settles, headline lines rise out of their masks, lede follows, the light panel fades
-in, the car settles, then one soft highlight passes across the water and a second, tighter
-highlight crosses the car paint. 600 to 1200ms, `cubic-bezier(.16,1,.3,1)`.
-No fade-up on every section. Scroll motion only where it explains something.
-The sun drifts by 2 to 3 percent on a 14 second loop, barely visible.
-Everything is disabled under `prefers-reduced-motion`.
+Quiet and physical, like light moving across a panel.
+
+- One page-load timeline: hero kicker, three masked headline lines, lede, actions and studio line
+  rise in order. The photo fades in at the same time.
+- Scroll motion is limited to the hero photo parallax and quiet reveals for the note and photo
+  strip.
+- A `[data-story]` hook is reserved for the Sun, Rain, Salt block. It animates its
+  `[data-story-line]` children on scroll when that block is added.
+- No perpetual loops, no scroll-jacking and no motion on every section.
+- Everything is disabled under `prefers-reduced-motion`, and content is visible without GSAP.
 
 ## Do
 
@@ -99,18 +147,20 @@ Everything is disabled under `prefers-reduced-motion`.
 
 - No dark theme, dark sections or inverted cards.
 - No red, orange gradients, chrome, gloss or checker plate.
-- No eyebrow labels, numbered steps outside real sequences, or 01 and 02 decoration.
+- No label rows, numbered steps outside real sequences, or 01 and 02 decoration.
 - No emoji icons. No star ratings or review counts until real ones exist.
 - No headline ending in a full stop.
 - No em dashes in marketing prose.
 - No invented proof of any kind.
+- No stock car presented as the shop's own detail work.
 
 ## Rebranding checklist
 
-Edit `data/site.json` for the shop name, tagline, phone, WhatsApp number, email, address,
-hours, service areas, packages, prices, reviews, social links, colours, fonts and SEO copy.
-Replace `assets/favicon.svg`. Then run `npm run build` and commit the generated HTML and
-`css/brand.css`. The full checklist lives in `REBRAND.md`.
+Edit `data/site.js` for the shop name, tagline, kicker, phone, WhatsApp number, email, address,
+hours, service areas, packages, prices, reviews, social links, colours, fonts, photos and SEO copy.
+Replace `assets/favicon.svg`, the photos in `assets/images` and the credits in `CREDITS.md`. Then
+run `npm run build` and commit the generated HTML, `css/brand.css` and `js/tailwind.config.js`. The
+full checklist lives in `REBRAND.md`.
 
 ## Dark mode slot
 

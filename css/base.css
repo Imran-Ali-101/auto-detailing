@@ -8,6 +8,21 @@
   box-sizing: border-box;
 }
 
+/* Tailwind preflight is disabled, so the transform utilities need their
+   default custom properties declared here. Without these, translate and
+   scale classes compute to an invalid transform. */
+*,
+*::before,
+*::after {
+  --tw-translate-x: 0;
+  --tw-translate-y: 0;
+  --tw-rotate: 0;
+  --tw-skew-x: 0;
+  --tw-skew-y: 0;
+  --tw-scale-x: 1;
+  --tw-scale-y: 1;
+}
+
 * {
   margin: 0;
 }
@@ -28,10 +43,6 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-}
-
-body.nav-open {
-  overflow: hidden;
 }
 
 h1,
@@ -140,23 +151,28 @@ button {
   color: var(--text);
   font-size: var(--text-sm);
   font-weight: 500;
-  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
-.text-link:hover {
-  border-color: var(--copper);
-  color: var(--teal);
-}
-
-.icon {
-  width: 1.25em;
-  height: 1.25em;
+.icon,
+svg.lucide {
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
   flex: none;
+}
+
+.mobile-bar svg.lucide {
+  width: 19px;
+  height: 19px;
+  color: var(--teal);
+}
+
+.mobile-bar .bar-book svg.lucide {
+  color: currentColor;
 }
 
 .sr-only {

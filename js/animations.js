@@ -1,4 +1,6 @@
 (function () {
+  'use strict';
+
   if (!window.gsap) return;
 
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -7,53 +9,84 @@
   var hasScroll = !!window.ScrollTrigger;
   if (hasScroll) gsap.registerPlugin(ScrollTrigger);
 
-  var header = document.querySelector('.site-header');
-  var lines = gsap.utils.toArray('.intro .line > span');
-  var tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+  /* Hero text fade-up, requested as part of the first view. */
+  var heroLines = gsap.utils.toArray('[data-hero-line]');
+  var timeline = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
-  if (header) {
-    tl.from(header, { y: -14, opacity: 0, duration: 0.55 }, 0);
-  }
-
-  if (lines.length) {
-    tl.from(lines, { yPercent: 112, duration: 1.05, stagger: 0.08 }, 0.12);
-  }
-
-  tl.from('.intro-lede', { y: 16, opacity: 0, duration: 0.8 }, 0.4)
-    .from('.intro-meta', { y: 10, opacity: 0, duration: 0.7 }, 0.52)
-    .from('.intro-panel', { opacity: 0, scale: 1.035, duration: 1.2 }, 0.2)
-    .from('.hero-car', { y: 18, opacity: 0, duration: 1.05 }, 0.34)
-    .fromTo(
-      '.panel-sweep',
-      { xPercent: -180, opacity: 0 },
-      { xPercent: 380, opacity: 1, duration: 1.5, ease: 'power2.inOut' },
-      0.72
+  timeline
+    .from('[data-hero-kicker]', { y: 12, opacity: 0, duration: 0.6 }, 0)
+    .from('[data-hero-media]', { opacity: 0, duration: 0.9 }, 0)
+    .from(heroLines, { yPercent: 112, duration: 1, stagger: 0.08 }, 0.05)
+    .from('[data-hero-lede]', { y: 16, opacity: 0, duration: 0.75 }, 0.35)
+    .from(
+      '[data-hero-actions] a',
+      { y: 12, opacity: 0, duration: 0.6, stagger: 0.07, clearProps: 'transform,opacity' },
+      0.45
     )
-    .fromTo(
-      '.car-sheen',
-      { x: -280, opacity: 0 },
-      { x: 860, opacity: 1, duration: 1.5, ease: 'power2.inOut' },
-      1.05
-    );
+    .from('[data-hero-meta]', { y: 10, opacity: 0, duration: 0.6 }, 0.55);
 
-  gsap.to('.panel-sun-group', {
-    xPercent: 1.6,
-    yPercent: -1.2,
-    duration: 14,
-    ease: 'sine.inOut',
-    yoyo: true,
-    repeat: -1
+  if (!hasScroll) return;
+
+  /* Subtle parallax on the hero photo. The image is scaled in CSS so the
+     edges never show while it moves. */
+  gsap.to('[data-hero-photo]', {
+    yPercent: 5,
+    scale: 1.06,
+    ease: 'none',
+    scrollTrigger: {
+      trigger: '[data-hero]',
+      start: 'top top',
+      end: 'bottom top',
+      scrub: 0.6
+    }
   });
 
-  if (hasScroll) {
-    gsap.from('.note-inner', {
-      y: 26,
-      duration: 0.9,
+  /* Quiet reveals for the note and the photo strip. */
+  gsap.utils.toArray('[data-reveal]').forEach(function (element) {
+    gsap.from(element, {
+      y: 24,
+      opacity: 0,
+      duration: 0.8,
       ease: 'power2.out',
       scrollTrigger: {
-        trigger: '.note',
-        start: 'top 84%'
+        trigger: element,
+        start: 'top 88%'
+      }
+    });
+  });
+
+  var strip = document.querySelector('[data-strip]');
+  if (strip) {
+    gsap.from(strip.querySelectorAll('.strip-item'), {
+      y: 20,
+      opacity: 0,
+      duration: 0.7,
+      stagger: 0.08,
+      ease: 'power2.out',
+      scrollTrigger: {
+        trigger: strip,
+        start: 'top 90%'
       }
     });
   }
+
+  /* Reserved for the Sun, Rain, Salt story block. The selector is empty for
+     now; when the block is added, its lines animate on scroll. */
+  gsap.utils.toArray('[data-story]').forEach(function (section) {
+    var lines = section.querySelectorAll('[data-story-line]');
+    if (!lines.length) return;
+
+    gsap.from(lines, {
+      yPercent: 32,
+      opacity: 0.25,
+      stagger: 0.06,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: section,
+        start: 'top 75%',
+        end: 'bottom 45%',
+        scrub: true
+      }
+    });
+  });
 })();

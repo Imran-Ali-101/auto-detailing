@@ -1,10 +1,20 @@
-{
+const site = {
   "shop": {
     "name": "Gulf Standard",
     "tagline": "Paint, interior and protection for Tampa cars",
     "description": "Paint, interior and protection work for cars that live outside, in this sun, near this water. A detailing studio in Tampa.",
     "studioLine": "Studio on Sample Street, with mobile service across Hillsborough County",
-    "headline": ["Clean that", "survives", "Florida"]
+    "headline": [
+      "Clean that",
+      "survives",
+      "Florida"
+    ],
+    "kicker": "Auto detailing in Tampa",
+    "kickerEs": "Detallado automotriz en Tampa",
+    "descriptionEs": "Trabajo de pintura, interiores y protección para autos que viven afuera, bajo este sol y cerca de esta agua. Un estudio de detallado en Tampa.",
+    "city": "Tampa, FL",
+    "studioLineEs": "Estudio en Sample Street, con servicio móvil en el condado de Hillsborough",
+    "taglineEs": "Pintura, interiores y protección para autos de Tampa"
   },
   "seo": {
     "title": "Gulf Standard | Auto detailing in Tampa, FL",
@@ -134,14 +144,34 @@
     "fonts": {
       "display": {
         "family": "Outfit",
-        "weights": [400, 500, 600],
+        "weights": [
+          400,
+          500,
+          600
+        ],
         "fallback": "\"Helvetica Neue\", Arial, sans-serif"
       },
       "body": {
         "family": "Plus Jakarta Sans",
-        "weights": [400, 500, 600],
+        "weights": [
+          400,
+          500,
+          600
+        ],
         "fallback": "\"Helvetica Neue\", Arial, sans-serif"
       }
+    },
+    "radii": {
+      "sm": "8px",
+      "md": "12px",
+      "lg": "20px",
+      "pill": "999px"
+    },
+    "spacing": {
+      "gutter": "clamp(20px, 5vw, 56px)",
+      "section": "clamp(64px, 9vw, 128px)",
+      "header": "64px",
+      "content": "1200px"
     }
   },
   "ui": {
@@ -197,10 +227,79 @@
         "en": "Talk",
         "es": "Contacto"
       }
-    }
+    },
+    "quote": {
+      "en": "Get a quote",
+      "es": "Pide una cotización"
+    },
+    "whatsapp": "WhatsApp"
   },
   "legal": {
     "disclaimer": "Template preview. Names, numbers, prices and reviews are placeholders.",
     "disclaimerEs": "Vista previa de plantilla. Nombres, números, precios y reseñas son de ejemplo."
+  },
+  "photos": {
+    "hero": {
+      "src": "assets/images/hero-paint-sunset.webp",
+      "width": 1600,
+      "height": 2400,
+      "alt": "Sunset clouds reflected in the glossy black paint of a car hood",
+      "credit": {
+        "name": "Rosalie Gdy",
+        "url": "https://unsplash.com/photos/sunset-clouds-reflected-on-a-car-hood-XKwR6tmOUyo"
+      }
+    },
+    "strip": [
+      {
+        "src": "assets/images/water-droplets.webp",
+        "width": 1000,
+        "height": 1333,
+        "alt": "Beaded water droplets on a metallic grey car hood",
+        "credit": {
+          "name": "Vitalii Abakumov",
+          "url": "https://unsplash.com/photos/water-droplets-on-a-metallic-gray-car-hood-tbHzrVqZzbA"
+        }
+      },
+      {
+        "src": "assets/images/polishing-panel.webp",
+        "width": 1000,
+        "height": 1250,
+        "alt": "A hand guiding a red polisher over taped black car paint",
+        "credit": {
+          "name": "Neelabh Raj",
+          "url": "https://unsplash.com/photos/red-and-black-power-tool-cw1914zDHUs"
+        }
+      },
+      {
+        "src": "assets/images/interior-tan-leather.webp",
+        "width": 1000,
+        "height": 667,
+        "alt": "Tan leather front seats inside a clean car, palm trees out the window",
+        "credit": {
+          "name": "Patrick Konior",
+          "url": "https://unsplash.com/photos/the-interior-of-a-car-with-brown-leather-seats-EJDU3WSWqFM"
+        }
+      }
+    ]
+  },
+  "note": {
+    "heading": {
+      "en": "How we work",
+      "es": "Cómo trabajamos"
+    },
+    "body1": {
+      "en": "Most of what we see is daily wear: dull paint, sun damage, sand in the carpets, a lease coming due. We quote the work before we start, and we tell you when a cheaper option will do the same job.",
+      "es": "Casi todo lo que vemos es desgaste diario: pintura opaca, daño del sol, arena en las alfombras, un contrato que termina. Cotizamos antes de empezar y te decimos cuando una opción más económica hace el mismo trabajo."
+    },
+    "body2": {
+      "en": "Drop the car at the studio or we come to you across Hillsborough County. Most cars are back the same day.",
+      "es": "Deja el auto en el estudio o vamos a donde estés en el condado de Hillsborough. La mayoría de los autos regresan el mismo día."
+    },
+    "link": {
+      "en": "See the services",
+      "es": "Ver los servicios"
+    }
   }
-}
+};
+
+export default site;
