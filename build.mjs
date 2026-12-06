@@ -1,0 +1,287 @@
+#!/usr/bin/env node
+/*
+ * Build the static site from data/site.json.
+ *
+ * data/site.json is the single source of truth for shop facts, brand colours,
+ * fonts, packages, reviews and interface labels. Templates live in src/ and
+ * support:
+ *
+ *   {{path.to.value}}
+ *   {{#each path}} ... {{/each}}   with {{this}}, {{@index}}, {{@first}}, {{@last}}
+ *   {{#if path}} ... {{/if}}
+ *   {{#unless path}} ... {{/unless}}
+ *   {{> partial-name}}             pulls src/partials/partial-name.svg
+ *
+ * The generated HTML and css/brand.css are committed so the site works on any
+ * static host with no build step at request time.
+ */
+
+import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
+import { join, basename } from 'node:path';
+
+const root = process.cwd();
+const dataPath = join(root, 'data', 'site.json');
+const srcDir = join(root, 'src');
+const partialDir = join(srcDir, 'partials');
+
+const data = JSON.parse(await readFile(dataPath, 'utf8'));
+
+/* ---------- derived values ---------- */
+
+const fonts = data.brand.fonts;
+const fontHref =
+  'https://fonts.googleapis.com/css2?' +
+  [fonts.display, fonts.body]
+    .map((font) => {
+      const family = font.family.replace(/ /g, '+');
+      const weights = font.weights.join(';');
+      return `family=${family}:wght@${weights}`;
+    })
+    .join('&') +
+  '&display=swap';
+
+const context = {
+  ...data,
+  year: new Date().getFullYear(),
+  brand: {
+    ...data.brand,
+    fontsHref: fontHref,
+    themeColor: data.brand.colors.bone
+  }
+};
+
+/* ---------- tiny template engine ---------- */
+
+const escapeHtml = (value) =>
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+function tokenize(template) {
+  const tokens = [];
+  let cursor = 0;
+
+  while (cursor < template.length) {
+    const start = template.indexOf('{{', cursor);
+    if (start === -1) {
+      tokens.push({ type: 'text', value: template.slice(cursor) });
+      break;
+    }
+
+    if (start > cursor) {
+      tokens.push({ type: 'text', value: template.slice(cursor, start) });
+    }
+
+    const end = template.indexOf('}}', start + 2);
+    if (end === -1) {
+      throw new Error(`Unclosed tag at character ${start}`);
+    }
+
+    tokens.push({ type: 'tag', value: template.slice(start + 2, end).trim() });
+    cursor = end + 2;
+  }
+
+  return tokens;
+}
+
+function parse(tokens) {
+  const rootNode = { type: 'root', children: [] };
+  const stack = [rootNode];
+
+  for (const token of tokens) {
+    const current = stack[stack.length - 1];
+
+    if (token.type === 'text') {
+      current.children.push(token);
+      continue;
+    }
+
+    const tag = token.value;
+
+    if (tag.startsWith('#each ')) {
+      const node = { type: 'each', path: tag.slice(6).trim(), children: [] };
+      current.children.push(node);
+      stack.push(node);
+    } else if (tag.startsWith('#if ')) {
+      const node = { type: 'if', path: tag.slice(4).trim(), children: [] };
+      current.children.push(node);
+      stack.push(node);
+    } else if (tag.startsWith('#unless ')) {
+      const node = { type: 'unless', path: tag.slice(8).trim(), children: [] };
+      current.children.push(node);
+      stack.push(node);
+    } else if (tag === '/each' || tag === '/if' || tag === '/unless') {
+      const open = stack.pop();
+      const expected = { '/each': 'each', '/if': 'if', '/unless': 'unless' }[tag];
+      if (!open || open.type !== expected) {
+        throw new Error(`Unexpected closing tag ${tag}`);
+      }
+    } else {
+      current.children.push({ type: 'var', path: tag });
+    }
+  }
+
+  if (stack.length !== 1) {
+    throw new Error(`Unclosed block: ${stack[stack.length - 1].type}`);
+  }
+
+  return rootNode;
+}
+
+function resolve(path, scope, rootScope) {
+  if (path === 'this') {
+    if (
+      scope !== null &&
+      typeof scope === 'object' &&
+      Object.prototype.hasOwnProperty.call(scope, 'this')
+    ) {
+      return scope.this;
+    }
+    return scope;
+  }
+  if (path === '@root') return rootScope;
+  if (path.startsWith('@root.')) {
+    return path
+      .slice(6)
+      .split('.')
+      .reduce((value, key) => (value == null ? undefined : value[key]), rootScope);
+  }
+  if (path.startsWith('@')) return scope?.[path];
+
+  return path
+    .split('.')
+    .reduce((value, key) => (value == null ? undefined : value[key]), scope);
+}
+
+function renderNodes(nodes, scope, rootScope) {
+  let output = '';
+
+  for (const node of nodes) {
+    if (node.type === 'text') {
+      output += node.value;
+      continue;
+    }
+
+    if (node.type === 'var') {
+      const value = resolve(node.path, scope, rootScope);
+      output += value == null ? '' : escapeHtml(value);
+      continue;
+    }
+
+    const value = resolve(node.path, scope, rootScope);
+
+    if (node.type === 'if') {
+      if (value) output += renderNodes(node.children, scope, rootScope);
+      continue;
+    }
+
+    if (node.type === 'unless') {
+      if (!value) output += renderNodes(node.children, scope, rootScope);
+      continue;
+    }
+
+    if (node.type === 'each') {
+      const list = Array.isArray(value) ? value : [];
+      list.forEach((item, index) => {
+        const itemScope =
+          item !== null && typeof item === 'object'
+            ? {
+                ...item,
+                '@index': index,
+                '@first': index === 0,
+                '@last': index === list.length - 1
+              }
+            : {
+                this: item,
+                '@index': index,
+                '@first': index === 0,
+                '@last': index === list.length - 1
+              };
+        output += renderNodes(node.children, itemScope, rootScope);
+      });
+    }
+  }
+
+  return output;
+}
+
+async function render(template, scope) {
+  const withPartials = await expandPartials(template);
+  return renderNodes(parse(tokenize(withPartials)).children, scope, context);
+}
+
+async function expandPartials(template) {
+  const pattern = /\{\{>\s*([\w-]+)\s*\}\}/g;
+  let output = template;
+  let match;
+
+  while ((match = pattern.exec(output)) !== null) {
+    const name = match[1];
+    let partial;
+    try {
+      partial = await readFile(join(partialDir, `${name}.svg`), 'utf8');
+    } catch {
+      throw new Error(`Missing partial src/partials/${name}.svg`);
+    }
+    output = output.replace(match[0], partial);
+    pattern.lastIndex = 0;
+  }
+
+  return output;
+}
+
+/* ---------- generated brand stylesheet ---------- */
+
+const kebab = (value) =>
+  value.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
+function brandCss() {
+  const colorLines = Object.entries(data.brand.colors)
+    .map(([name, value]) => `  --brand-${kebab(name)}: ${value};`)
+    .join('\n');
+
+  const fontVars = Object.entries(data.brand.fonts)
+    .map(
+      ([role, font]) =>
+        `  --font-${role}: "${font.family}", ${font.fallback};`
+    )
+    .join('\n');
+
+  return `/* Generated by build.mjs from data/site.json. Do not edit by hand. */
+
+:root {
+${colorLines}
+
+${fontVars}
+}
+`;
+}
+
+/* ---------- run ---------- */
+
+const files = (await readdir(srcDir)).filter((file) => file.endsWith('.html'));
+
+if (!files.length) {
+  throw new Error('No HTML templates found in src/');
+}
+
+await mkdir(join(root, 'css'), { recursive: true });
+
+for (const file of files) {
+  const template = await readFile(join(srcDir, file), 'utf8');
+  const html = await render(template, context);
+
+  if (/\{\{[^}]+\}\}/.test(html)) {
+    const leftover = html.match(/\{\{[^}]+\}\}/)[0];
+    throw new Error(`${file}: unresolved token ${leftover}`);
+  }
+
+  await writeFile(join(root, file), html, 'utf8');
+  console.log(`built ${file}`);
+}
+
+await writeFile(join(root, 'css', 'brand.css'), brandCss(), 'utf8');
+console.log('built css/brand.css');

@@ -1,23 +1,24 @@
 /* =========================================================
    Gulf Standard template
-   tokens.css: the only file that should need brand edits
+   tokens.css: semantic names and sizing. Brand values are
+   generated into css/brand.css from data/site.json.
    ========================================================= */
 
 :root {
   color-scheme: light;
 
   /* Brand palette */
-  --bone: #f1f2ec;
-  --paper: #fbfbf7;
-  --ink: #15211f;
-  --ink-soft: #4f5d59;
-  --ink-faint: #79847f;
-  --teal: #14575b;
-  --teal-deep: #0b3639;
-  --copper: #b4693f;
-  --copper-light: #d89b72;
-  --line: #daddd3;
-  --line-strong: #c4c9bc;
+  --bone: var(--brand-bone);
+  --paper: var(--brand-paper);
+  --ink: var(--brand-ink);
+  --ink-soft: var(--brand-ink-soft);
+  --ink-faint: var(--brand-ink-faint);
+  --teal: var(--brand-teal);
+  --teal-deep: var(--brand-teal-deep);
+  --copper: var(--brand-copper);
+  --copper-light: var(--brand-copper-light);
+  --line: var(--brand-line);
+  --line-strong: var(--brand-line-strong);
 
   /* Semantic roles: remap these for a dark theme later */
   --bg: var(--bone);
@@ -31,13 +32,10 @@
   --border: var(--line);
   --border-strong: var(--line-strong);
   --footer-bg: var(--teal-deep);
-  --footer-text: #e9efe8;
-  --footer-soft: #a9c0b9;
+  --footer-text: var(--brand-footer-text);
+  --footer-soft: var(--brand-footer-soft);
 
-  /* Type */
-  --font-display: "Outfit", "Helvetica Neue", Arial, sans-serif;
-  --font-body: "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif;
-
+  /* Type: families come from css/brand.css */
   --text-xs: 0.8125rem;   /* 13 */
   --text-sm: 0.9375rem;   /* 15 */
   --text-base: 1.0625rem; /* 17 */

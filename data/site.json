@@ -1,0 +1,206 @@
+{
+  "shop": {
+    "name": "Gulf Standard",
+    "tagline": "Paint, interior and protection for Tampa cars",
+    "description": "Paint, interior and protection work for cars that live outside, in this sun, near this water. A detailing studio in Tampa.",
+    "studioLine": "Studio on Sample Street, with mobile service across Hillsborough County",
+    "headline": ["Clean that", "survives", "Florida"]
+  },
+  "seo": {
+    "title": "Gulf Standard | Auto detailing in Tampa, FL",
+    "description": "A sample template for a premium auto detailing studio in Tampa, Florida. Paint, interior and protection work for cars that live outdoors."
+  },
+  "contact": {
+    "phoneDisplay": "(813) 555-0147",
+    "phoneHref": "+18135550147",
+    "whatsappDigits": "18135550147",
+    "email": "hello@gulf.example"
+  },
+  "address": {
+    "line1": "1200 Sample Street",
+    "line2": "Tampa, FL 33602",
+    "note": "Placeholder address",
+    "noteEs": "Dirección de ejemplo"
+  },
+  "hours": [
+    {
+      "days": "Mon to Fri",
+      "time": "8am to 5pm",
+      "daysEs": "Lun a Vie",
+      "timeEs": "8am a 5pm"
+    },
+    {
+      "days": "Saturday",
+      "time": "9am to 2pm",
+      "daysEs": "Sábado",
+      "timeEs": "9am a 2pm"
+    },
+    {
+      "days": "Sunday",
+      "time": "closed",
+      "daysEs": "Domingo",
+      "timeEs": "cerrado"
+    }
+  ],
+  "serviceAreas": [
+    "Tampa",
+    "South Tampa",
+    "Hyde Park",
+    "Carrollwood",
+    "Brandon",
+    "Riverview"
+  ],
+  "packages": [
+    {
+      "name": "Wash and interior",
+      "price": "from $95",
+      "note": "Sample price",
+      "summary": "A monthly reset for a car that is already in good shape.",
+      "includes": [
+        "Hand wash and dry",
+        "Interior vacuum and wipe-down",
+        "Glass, wheels and tires"
+      ]
+    },
+    {
+      "name": "Paint correction",
+      "price": "from $325",
+      "note": "Sample price",
+      "summary": "For dull paint, swirls and the light scratches that show in sun.",
+      "includes": [
+        "Paint decontamination",
+        "Two-stage machine polish",
+        "Sealant for six months"
+      ]
+    },
+    {
+      "name": "Protection",
+      "price": "from $650",
+      "note": "Sample price",
+      "summary": "A longer layer for cars that sit outside in Florida weather.",
+      "includes": [
+        "Correction first, then coating",
+        "Glass and wheel faces",
+        "Simple care notes"
+      ]
+    }
+  ],
+  "reviews": [
+    {
+      "quote": "The car came back looking like it had been kept in a garage. They explained what the paint needed and what it did not.",
+      "attribution": "Sample review",
+      "detail": "Sedan, South Tampa",
+      "placeholder": true
+    },
+    {
+      "quote": "Sand from the beach was in every seam. They found all of it without being asked twice.",
+      "attribution": "Sample review",
+      "detail": "SUV, Hyde Park",
+      "placeholder": true
+    },
+    {
+      "quote": "Clear about the price before starting, and honest about the one panel that was not worth correcting.",
+      "attribution": "Sample review",
+      "detail": "Coupe, Carrollwood",
+      "placeholder": true
+    }
+  ],
+  "social": [
+    {
+      "label": "Instagram",
+      "url": "https://www.instagram.com/"
+    },
+    {
+      "label": "Facebook",
+      "url": "https://www.facebook.com/"
+    }
+  ],
+  "brand": {
+    "colors": {
+      "bone": "#f1f2ec",
+      "paper": "#fbfbf7",
+      "ink": "#15211f",
+      "inkSoft": "#4f5d59",
+      "inkFaint": "#79847f",
+      "teal": "#14575b",
+      "tealDeep": "#0b3639",
+      "copper": "#b4693f",
+      "copperLight": "#d89b72",
+      "line": "#daddd3",
+      "lineStrong": "#c4c9bc",
+      "footerText": "#e9efe8",
+      "footerSoft": "#a9c0b9"
+    },
+    "fonts": {
+      "display": {
+        "family": "Outfit",
+        "weights": [400, 500, 600],
+        "fallback": "\"Helvetica Neue\", Arial, sans-serif"
+      },
+      "body": {
+        "family": "Plus Jakarta Sans",
+        "weights": [400, 500, 600],
+        "fallback": "\"Helvetica Neue\", Arial, sans-serif"
+      }
+    }
+  },
+  "ui": {
+    "skip": {
+      "en": "Skip to content",
+      "es": "Saltar al contenido"
+    },
+    "menu": {
+      "en": "Menu",
+      "es": "Menú"
+    },
+    "call": {
+      "en": "Call",
+      "es": "Llamar"
+    },
+    "book": {
+      "en": "Book",
+      "es": "Reservar"
+    },
+    "language": "Language",
+    "nav": [
+      {
+        "href": "services.html",
+        "en": "Services",
+        "es": "Servicios"
+      },
+      {
+        "href": "gallery.html",
+        "en": "Gallery",
+        "es": "Galería"
+      },
+      {
+        "href": "booking.html",
+        "en": "Booking",
+        "es": "Reservar"
+      },
+      {
+        "href": "contact.html",
+        "en": "Contact",
+        "es": "Contacto"
+      }
+    ],
+    "footer": {
+      "visit": {
+        "en": "Visit",
+        "es": "Visita"
+      },
+      "hours": {
+        "en": "Hours",
+        "es": "Horario"
+      },
+      "talk": {
+        "en": "Talk",
+        "es": "Contacto"
+      }
+    }
+  },
+  "legal": {
+    "disclaimer": "Template preview. Names, numbers, prices and reviews are placeholders.",
+    "disclaimerEs": "Vista previa de plantilla. Nombres, números, precios y reseñas son de ejemplo."
+  }
+}

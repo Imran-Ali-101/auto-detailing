@@ -1,7 +1,8 @@
 # Plan
 
 A reusable one-shop website template for a premium auto detailing studio in Tampa, Florida.
-Plain HTML, CSS and JavaScript. No build step, no framework, static hosting on Vercel.
+Plain HTML, CSS and JavaScript. A small dependency-free Node script fills the static pages from
+one data file. No framework, no runtime build, static hosting on Vercel.
 All content is sample content. Phone numbers, addresses, hours, prices and reviews are placeholders and must be replaced per shop.
 
 ## Pages
@@ -16,21 +17,28 @@ All content is sample content. Phone numbers, addresses, hours, prices and revie
 
 ```text
 /
-├── index.html
-├── services.html
-├── gallery.html
-├── booking.html
-├── contact.html
+├── index.html              generated, committed
+├── data/
+│   └── site.json           single source: shop facts, brand, packages, reviews, UI labels
+├── src/
+│   ├── index.html          page template
+│   └── partials/
+│       ├── brand-mark.svg
+│       └── hero-car.svg
+├── build.mjs               zero-dependency generator
+├── package.json
 ├── css/
-│   ├── tokens.css        brand tokens: colour, type, space, radius, motion
-│   ├── base.css          reset, typography, layout, focus, utilities
-│   ├── components.css    header, nav, buttons, footer, sticky bar
-│   └── animations.css    motion rules and reduced-motion fallbacks
+│   ├── brand.css           generated from data/site.json
+│   ├── tokens.css          semantic names, type scale, space, motion
+│   ├── base.css            reset, typography, layout, focus, utilities
+│   ├── components.css      header, nav, buttons, hero, footer, sticky bar
+│   └── animations.css      motion rules and reduced-motion fallbacks
 ├── js/
-│   ├── main.js           menu, language toggle, header state
-│   └── animations.js     GSAP + ScrollTrigger page load and scroll work
+│   ├── main.js             menu, language toggle, header state
+│   └── animations.js       GSAP + ScrollTrigger page load and scroll work
 ├── assets/
 │   └── favicon.svg
+├── REBRAND.md
 ├── PLAN.md
 └── DESIGN.md
 ```
@@ -38,10 +46,24 @@ All content is sample content. Phone numbers, addresses, hours, prices and revie
 GSAP 3.12.5 and ScrollTrigger 3.12.5 are loaded from jsDelivr with exact versions.
 Fonts come from Google Fonts. No other external assets.
 
+## Single source of truth
+
+`data/site.json` holds the shop name, tagline, description, headline, phone, WhatsApp number,
+email, address, hours, service areas, packages, prices, reviews, social links, brand colours,
+fonts, SEO copy and interface labels.
+
+`npm run build` reads `data/site.json` and writes the root HTML files plus `css/brand.css`.
+Templates live in `src/`; generated files are committed, so the site works on any static host
+without running Node at request time. The generated HTML contains real text, which keeps it
+readable without JavaScript and available to search engines.
+
+To rebrand the template, edit `data/site.json`, replace `assets/favicon.svg`, then run the build.
+See `REBRAND.md` for the checklist.
+
 ## Build order
 
-1. Foundation: tokens, base styles, header, footer, sticky mobile bar, home page shell.
-2. Hero: clear promise, call and WhatsApp actions, quote request.
+1. Foundation: tokens, base styles, header, footer, sticky mobile bar, home page shell, data layer and build script.
+2. Hero: clear promise, car illustration, call and WhatsApp actions, quote request.
 3. Three-step price estimate: vehicle size, condition, rough range. No email required to see a range.
 4. Signature moment: one Sun, Rain and Salt scrub control.
 5. Packages: three clear options, with a ceramic coating toggle.

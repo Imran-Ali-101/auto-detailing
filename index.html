@@ -5,12 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gulf Standard | Auto detailing in Tampa, FL</title>
   <meta name="description" content="A sample template for a premium auto detailing studio in Tampa, Florida. Paint, interior and protection work for cars that live outdoors.">
+  <meta property="og:title" content="Gulf Standard | Auto detailing in Tampa, FL">
+  <meta property="og:description" content="A sample template for a premium auto detailing studio in Tampa, Florida. Paint, interior and protection work for cars that live outdoors.">
+  <meta property="og:type" content="website">
   <meta name="theme-color" content="#f1f2ec">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- human-web-design: allow type.font-import — Outfit and Plus Jakarta Sans are the chosen pair, documented in DESIGN.md -->
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- human-web-design: allow type.font-import — font families are set in data/site.json and documented in DESIGN.md -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/brand.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
@@ -31,24 +35,30 @@
     </symbol>
   </svg>
 
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
 
   <header class="site-header" data-header>
     <div class="wrap header-inner">
       <a class="brand" href="index.html" aria-label="Gulf Standard home">
         <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
-          <path class="mark-line" d="M2.6 15.1h18.8"/>
-        </svg>
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
         <span class="brand-name">Gulf Standard</span>
       </a>
 
       <nav class="nav" id="site-nav" aria-label="Main">
         <ul class="nav-list">
+          
           <li><a href="services.html"><span data-en="Services" data-es="Servicios">Services</span></a></li>
+          
           <li><a href="gallery.html"><span data-en="Gallery" data-es="Galería">Gallery</span></a></li>
+          
           <li><a href="booking.html"><span data-en="Booking" data-es="Reservar">Booking</span></a></li>
+          
           <li><a href="contact.html"><span data-en="Contact" data-es="Contacto">Contact</span></a></li>
+          
         </ul>
         <div class="lang" role="group" aria-label="Language">
           <button class="lang-btn" type="button" data-lang="en" aria-pressed="true" lang="en">EN</button>
@@ -75,9 +85,7 @@
     <section class="intro wrap" aria-labelledby="intro-title">
       <div class="intro-copy">
         <h1 class="display" id="intro-title">
-          <span class="line"><span>Clean that</span></span>
-          <span class="line"><span>survives</span></span>
-          <span class="line"><span>Florida</span></span>
+          <span class="line"><span>Clean that</span></span><span class="line"><span>survives</span></span><span class="line"><span>Florida</span></span>
         </h1>
         <p class="lede intro-lede">Paint, interior and protection work for cars that live outside, in this sun, near this water. A detailing studio in Tampa.</p>
         <p class="intro-meta">Studio on Sample Street, with mobile service across Hillsborough County</p>
@@ -89,8 +97,179 @@
           <div class="panel-reflection"></div>
         </div>
         <div class="panel-horizon"></div>
+        <div class="panel-edge"></div>
         <div class="panel-sheen"></div>
         <div class="panel-sweep"></div>
+        <svg class="hero-car" viewBox="0 0 760 390" preserveAspectRatio="xMidYMax meet" role="presentation" focusable="false" aria-hidden="true">
+  <defs>
+    <linearGradient id="car-paint" x1="0" y1="136" x2="0" y2="262" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff8e9"/>
+      <stop offset="0.16" stop-color="#f6ecd6"/>
+      <stop offset="0.4" stop-color="#ecdcc0"/>
+      <stop offset="0.58" stop-color="#d9c9a9"/>
+      <stop offset="0.74" stop-color="#b8b49b"/>
+      <stop offset="0.88" stop-color="#8ba096"/>
+      <stop offset="1" stop-color="#5b7d75"/>
+    </linearGradient>
+
+    <linearGradient id="car-sky" x1="0" y1="130" x2="0" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe7c0" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffe7c0" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="car-side-shade" x1="0" y1="188" x2="0" y2="252" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6b7f73" stop-opacity="0"/>
+      <stop offset="0.62" stop-color="#6b7f73" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#274a47" stop-opacity="0.28"/>
+    </linearGradient>
+
+    <linearGradient id="car-glass" x1="0" y1="140" x2="0" y2="190" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f0d9b7" stop-opacity="0.82"/>
+      <stop offset="0.32" stop-color="#87998e" stop-opacity="0.92"/>
+      <stop offset="0.7" stop-color="#214948"/>
+      <stop offset="1" stop-color="#0c2e31"/>
+    </linearGradient>
+
+    <linearGradient id="car-sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.48"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="car-rim" x1="0" y1="-32" x2="0" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f0f1e6"/>
+      <stop offset="0.45" stop-color="#aab7ad"/>
+      <stop offset="1" stop-color="#5f7670"/>
+    </linearGradient>
+
+    <radialGradient id="car-tire" cx="0.42" cy="0.36" r="0.72">
+      <stop offset="0" stop-color="#2b3a37"/>
+      <stop offset="0.7" stop-color="#111d1c"/>
+      <stop offset="1" stop-color="#071211"/>
+    </radialGradient>
+
+    <linearGradient id="car-reflect-fade" x1="0" y1="306" x2="0" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.7"/>
+      <stop offset="0.55" stop-color="#fff" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+
+    <radialGradient id="car-light-pool" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f6c78c" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#f6c78c" stop-opacity="0"/>
+    </radialGradient>
+
+    <clipPath id="car-body-clip">
+      <path d="M 70 248 C 68 234 74 222 88 216 L 266 196 C 284 170 318 148 362 140 L 474 138 C 524 140 564 162 606 194 L 676 202 C 700 206 712 220 714 236 C 715 246 710 254 700 257 L 668 260 L 116 260 C 94 260 78 257 70 252 C 68 252 70 250 70 248 Z"/>
+    </clipPath>
+
+    <mask id="car-reflect-mask">
+      <rect x="0" y="306" width="760" height="84" fill="url(#car-reflect-fade)"/>
+    </mask>
+
+    <filter id="car-blur-8" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <filter id="car-blur-4" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+
+    <g id="car-wheel">
+      <circle r="50" fill="url(#car-tire)"/>
+      <circle r="47" fill="none" stroke="#e9eee5" stroke-opacity="0.14" stroke-width="1.5"/>
+      <circle r="33" fill="#1a2a28"/>
+      <circle r="31" fill="url(#car-rim)"/>
+      <g stroke="#142321" stroke-width="2.5" stroke-linecap="round" opacity="0.92">
+        <line y1="-27" y2="-10"/>
+        <line y1="-27" y2="-10" transform="rotate(36)"/>
+        <line y1="-27" y2="-10" transform="rotate(72)"/>
+        <line y1="-27" y2="-10" transform="rotate(108)"/>
+        <line y1="-27" y2="-10" transform="rotate(144)"/>
+        <line y1="-27" y2="-10" transform="rotate(180)"/>
+        <line y1="-27" y2="-10" transform="rotate(216)"/>
+        <line y1="-27" y2="-10" transform="rotate(252)"/>
+        <line y1="-27" y2="-10" transform="rotate(288)"/>
+        <line y1="-27" y2="-10" transform="rotate(324)"/>
+      </g>
+      <circle r="7.4" fill="#a75f39"/>
+      <circle r="3" fill="#f6e8cf"/>
+    </g>
+  </defs>
+
+  <ellipse cx="604" cy="310" rx="172" ry="30" fill="url(#car-light-pool)" filter="url(#car-blur-8)"/>
+
+  <ellipse cx="380" cy="306" rx="312" ry="14" fill="#03191a" opacity="0.55" filter="url(#car-blur-8)"/>
+  <ellipse cx="184" cy="306" rx="52" ry="6" fill="#03191a" opacity="0.6" filter="url(#car-blur-4)"/>
+  <ellipse cx="588" cy="306" rx="52" ry="6" fill="#03191a" opacity="0.6" filter="url(#car-blur-4)"/>
+
+  <g id="car">
+    <path d="M 70 248 C 68 234 74 222 88 216 L 266 196 C 284 170 318 148 362 140 L 474 138 C 524 140 564 162 606 194 L 676 202 C 700 206 712 220 714 236 C 715 246 710 254 700 257 L 668 260 L 116 260 C 94 260 78 257 70 252 C 68 252 70 250 70 248 Z" fill="url(#car-paint)"/>
+
+    <rect x="0" y="128" width="760" height="100" fill="url(#car-sky)" clip-path="url(#car-body-clip)"/>
+    <path d="M 70 210 L 714 210" stroke="#ffe9c8" stroke-opacity="0.45" stroke-width="1.2" clip-path="url(#car-body-clip)"/>
+    <path d="M 70 228 L 714 228 L 714 260 L 70 260 Z" fill="#2f5350" opacity="0.14" clip-path="url(#car-body-clip)"/>
+    <rect x="90" y="188" width="610" height="66" fill="url(#car-side-shade)" opacity="0.55" clip-path="url(#car-body-clip)"/>
+
+    <ellipse cx="656" cy="212" rx="82" ry="30" fill="#ffd8a3" opacity="0.2" clip-path="url(#car-body-clip)" filter="url(#car-blur-8)"/>
+
+    <rect class="car-sheen" x="-240" y="120" width="150" height="144" fill="url(#car-sheen)" clip-path="url(#car-body-clip)"/>
+
+    <circle cx="184" cy="256" r="57" fill="#081b1c"/>
+    <circle cx="588" cy="256" r="57" fill="#081b1c"/>
+
+    <use href="#car-wheel" transform="translate(184 256)"/>
+    <use href="#car-wheel" transform="translate(588 256)"/>
+
+    <path d="M 127 256 A 57 57 0 0 1 241 256" fill="none" stroke="#f7efdd" stroke-opacity="0.32" stroke-width="1.8"/>
+    <path d="M 531 256 A 57 57 0 0 1 645 256" fill="none" stroke="#f7efdd" stroke-opacity="0.32" stroke-width="1.8"/>
+    <path d="M 123 256 A 61 61 0 0 1 245 256" fill="none" stroke="#4c6861" stroke-opacity="0.26" stroke-width="2"/>
+    <path d="M 527 256 A 61 61 0 0 1 649 256" fill="none" stroke="#4c6861" stroke-opacity="0.26" stroke-width="2"/>
+
+    <path d="M 300 188 C 320 162 348 146 382 142 L 472 140 C 502 142 530 156 554 176 L 566 188 Z" fill="url(#car-glass)"/>
+
+    <path d="M 330 188 L 390 148 L 418 148 L 358 188 Z" fill="#fff" opacity="0.08"/>
+    <path d="M 484 188 L 506 148 L 522 148 L 500 188 Z" fill="#fff" opacity="0.06"/>
+
+    <path d="M 300 188 C 320 162 348 146 382 142 L 472 140 C 502 142 530 156 554 176 L 566 188" fill="none" stroke="#fff4dd" stroke-opacity="0.65" stroke-width="1.6"/>
+    <path d="M 304 189 L 562 189" stroke="#fff4dd" stroke-opacity="0.3" stroke-width="1.1"/>
+
+    <path d="M 96 224 C 240 214 520 214 704 226" fill="none" stroke="#fff6e4" stroke-opacity="0.3" stroke-width="1.4"/>
+    <path d="M 106 232 C 250 224 500 224 690 234" fill="none" stroke="#35544f" stroke-opacity="0.24" stroke-width="1.5"/>
+
+    <path d="M 246 244 C 320 238 470 238 536 244 L 536 260 C 470 254 320 254 246 260 Z" fill="#36534e" opacity="0.22" clip-path="url(#car-body-clip)"/>
+    <path d="M 120 252 L 660 252" stroke="#fff1d6" stroke-opacity="0.24" stroke-width="1.1"/>
+    <path d="M 94 222 C 116 218 140 218 162 224" fill="none" stroke="#fff4dc" stroke-opacity="0.28" stroke-width="1.3"/>
+    <path d="M 592 218 C 620 215 646 218 674 226" fill="none" stroke="#fff4dc" stroke-opacity="0.22" stroke-width="1.3"/>
+
+    <path d="M 266 196 C 284 170 318 148 362 140 L 474 138 C 524 140 564 162 606 194" fill="none" stroke="#ffe9c6" stroke-opacity="0.72" stroke-width="2"/>
+
+    <path d="M 540 189 L 540 252" stroke="#123636" stroke-opacity="0.42" stroke-width="1.3"/>
+
+    <rect x="432" y="203" width="31" height="5" rx="2.5" fill="#3d615c" opacity="0.7"/>
+
+    <path d="M 328 178 l -18 -4 c -8 -2 -14 3 -14 9 c 0 6 6 10 13 8 l 19 -7 Z" fill="#e8dfc9" stroke="#b9b19b" stroke-width="1"/>
+    <path d="M 319 175 l 8 2 l -5 7 l -8 -2 Z" fill="#2b4b49" opacity="0.65"/>
+
+    <ellipse cx="98" cy="221" rx="27" ry="6" fill="#ffe6b4" opacity="0.24" filter="url(#car-blur-4)"/>
+    <path d="M 74 214 C 90 209 108 208 124 211 L 126 223 C 108 221 90 223 76 228 Z" fill="#1e4240" opacity="0.75"/>
+    <path d="M 79 216 C 93 212 108 211 121 214 L 122 220 C 107 218 92 220 80 224 Z" fill="#ffeccb"/>
+    <path d="M 76 228 C 90 224 108 223 124 224" stroke="#fff4dc" stroke-opacity="0.35" stroke-width="1.2"/>
+
+    <rect x="238" y="222" width="13" height="4" rx="2" fill="#d08a52" opacity="0.72"/>
+    <rect x="682" y="232" width="12" height="4" rx="2" fill="#b45139" opacity="0.6"/>
+
+    <ellipse cx="708" cy="216" rx="15" ry="4" fill="#d86a4a" opacity="0.22" filter="url(#car-blur-4)"/>
+    <path d="M 694 208 L 712 212 C 714 216 713 220 710 222 L 692 218 C 691 215 692 211 694 208 Z" fill="#5e2a22"/>
+    <path d="M 698 211 L 710 214 L 709 219 L 696 217 Z" fill="#d05f43"/>
+
+    <path d="M 72 236 C 86 233 104 233 118 236 L 118 243 C 104 240 88 240 74 243 Z" fill="#173b3a" opacity="0.55"/>
+    <path d="M 664 252 L 706 252" stroke="#123b3b" stroke-width="2" stroke-linecap="round" opacity="0.48"/>
+    <path d="M 242 252 L 528 252" stroke="#0d2f30" stroke-width="2" stroke-linecap="round" opacity="0.34"/>
+  </g>
+
+  <use href="#car" transform="translate(0 612) scale(1 -1)" mask="url(#car-reflect-mask)" opacity="0.3" filter="url(#car-blur-4)"/>
+</svg>
+
         <div class="panel-grain"></div>
       </div>
     </section>
@@ -112,9 +291,10 @@
       <div class="footer-brand">
         <p class="footer-mark">
           <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
-            <path class="mark-line" d="M2.6 15.1h18.8"/>
-          </svg>
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
           <span>Gulf Standard</span>
         </p>
         <p class="footer-line">Paint, interior and protection for Tampa cars</p>
@@ -130,16 +310,16 @@
         <div class="footer-col">
           <h2 data-en="Hours" data-es="Horario">Hours</h2>
           <p>
-            <span data-en="Mon to Fri, 8am to 5pm" data-es="Lun a Vie, 8am a 5pm">Mon to Fri, 8am to 5pm</span><br>
-            <span data-en="Saturday, 9am to 2pm" data-es="Sábado, 9am a 2pm">Saturday, 9am to 2pm</span><br>
-            <span data-en="Sunday, closed" data-es="Domingo, cerrado">Sunday, closed</span>
+            <span data-en="Mon to Fri, 8am to 5pm" data-es="Lun a Vie, 8am a 5pm">Mon to Fri, 8am to 5pm</span><br><span data-en="Saturday, 9am to 2pm" data-es="Sábado, 9am a 2pm">Saturday, 9am to 2pm</span><br><span data-en="Sunday, closed" data-es="Domingo, cerrado">Sunday, closed</span>
           </p>
         </div>
 
         <div class="footer-col footer-talk">
           <h2 data-en="Talk" data-es="Contacto">Talk</h2>
-          <a href="tel:+18135550147">(813) 555-0147</a>
-          <a href="https://wa.me/18135550147" target="_blank" rel="noopener">WhatsApp</a>
+          <p class="footer-talk-row">
+            <a href="tel:+18135550147">(813) 555-0147</a>
+            <a href="https://wa.me/18135550147" target="_blank" rel="noopener">WhatsApp</a>
+          </p>
           <a class="footer-mail" href="mailto:hello@gulf.example">hello@gulf.example</a>
         </div>
       </div>

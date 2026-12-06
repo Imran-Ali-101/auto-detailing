@@ -10,14 +10,16 @@ Three things should be recognisable at a glance:
 
 1. A bone page with deep Gulf teal ink and one small copper accent.
 2. Outfit set very large with tight tracking, against Plus Jakarta Sans at reading size.
-3. A single soft light panel in the hero: grain, a horizon line, a sun, one pass of light.
+3. A single soft light panel in the hero: grain, a horizon line, a sun, one pass of light,
+   and a clean side-view car in warm paint.
 
-Deliberately absent: black backgrounds, red accents, carbon fibre, chrome, neon, checkered
+Deliberately absent: black backgrounds, red accents, carbon fibre, chrome UI effects, neon, checkered
 flags, stock tool icons, gradient headlines, stat rows, eyebrow labels, monospace captions.
 
 ## Palette
 
 Light theme only for now. Roles are named so dark mode can be added later without touching components.
+The hex values below are the shipped defaults; edit them in `data/site.json` and run the build.
 
 | Token | Hex | Role |
 | --- | --- | --- |
@@ -43,6 +45,15 @@ so the page does not turn into a wall of buttons.
 - Scale: 13, 15, 17, 18, 20, 32, 46, 84, fluid with `clamp()`.
 - Headings are sentence case. No all-caps labels. No letter-spaced micro type.
 - Line length: 34 to 38 characters for the hero lede, 62 to 66 for body paragraphs.
+
+## Hero art
+
+The panel is one square of Tampa light: warm sky at the top, a copper sun just above the
+horizon, deep teal water, and a pale gold coupe in side view on the near edge. The car is
+drawn in SVG, not a photograph. Its paint carries a warm sky reflection on the roof and a teal
+water reflection along the lower body; a single clipped highlight travels across the paint on
+load. The car is deliberately simple: one sweeping roofline, one side window, large silver
+wheels, slim lights. No badges, no spoilers, no cartoon outlines.
 
 ## Space and layout
 
@@ -71,7 +82,8 @@ so the page does not turn into a wall of buttons.
 
 Quiet and physical, like light moving across a panel. One orchestrated page load:
 header settles, headline lines rise out of their masks, lede follows, the light panel fades
-in, then a single soft highlight passes across it once. 600 to 1200ms, `cubic-bezier(.16,1,.3,1)`.
+in, the car settles, then one soft highlight passes across the water and a second, tighter
+highlight crosses the car paint. 600 to 1200ms, `cubic-bezier(.16,1,.3,1)`.
 No fade-up on every section. Scroll motion only where it explains something.
 The sun drifts by 2 to 3 percent on a 14 second loop, barely visible.
 Everything is disabled under `prefers-reduced-motion`.
@@ -95,9 +107,10 @@ Everything is disabled under `prefers-reduced-motion`.
 
 ## Rebranding checklist
 
-Change `--bone`, `--teal`, `--copper` and the two font families in `tokens.css`, replace the
-brand mark in the header and footer, then swap copy, phone, address and prices.
-Nothing else in the components refers to a raw brand value.
+Edit `data/site.json` for the shop name, tagline, phone, WhatsApp number, email, address,
+hours, service areas, packages, prices, reviews, social links, colours, fonts and SEO copy.
+Replace `assets/favicon.svg`. Then run `npm run build` and commit the generated HTML and
+`css/brand.css`. The full checklist lives in `REBRAND.md`.
 
 ## Dark mode slot
 

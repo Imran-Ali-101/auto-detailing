@@ -444,19 +444,19 @@
 .panel-reflection {
   position: absolute;
   top: 33.1%;
-  right: 17%;
-  width: 22%;
-  height: 40%;
-  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  right: 14%;
+  width: 26%;
+  height: 60%;
+  clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%);
   background: linear-gradient(
     180deg,
-    rgba(255, 211, 158, 0.45) 0%,
-    rgba(255, 203, 146, 0.13) 46%,
-    rgba(255, 203, 146, 0.03) 76%,
+    rgba(255, 211, 158, 0.4) 0%,
+    rgba(255, 203, 146, 0.12) 42%,
+    rgba(255, 203, 146, 0.03) 74%,
     rgba(255, 203, 146, 0) 100%
   );
-  filter: blur(13px);
-  opacity: 0.45;
+  filter: blur(17px);
+  opacity: 0.34;
 }
 
 .panel-reflection::after {
@@ -505,6 +505,30 @@
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
   filter: blur(10px);
   will-change: transform;
+}
+
+.panel-edge {
+  position: absolute;
+  top: 74%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 240, 218, 0) 0%,
+    rgba(255, 240, 218, 0.2) 26%,
+    rgba(255, 240, 218, 0.14) 74%,
+    rgba(255, 240, 218, 0) 100%
+  );
+}
+
+.hero-car {
+  position: absolute;
+  left: 4%;
+  bottom: 4%;
+  width: 92%;
+  height: 64%;
+  overflow: visible;
 }
 
 .panel-grain {
@@ -679,6 +703,25 @@
   margin-top: 6px;
 }
 
+.footer-talk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 18px;
+}
+
+.footer-talk-row a {
+  display: inline;
+  width: auto;
+  margin: 0;
+}
+
+.footer-talk .footer-mail {
+  display: block;
+  width: fit-content;
+  margin-top: 6px;
+}
+
 .footer-col .muted {
   color: var(--footer-soft);
 }
@@ -695,36 +738,6 @@
   line-height: 1.6;
 }
 
-@media (min-width: 640px) {
-  .footer-talk a {
-    display: inline-block;
-    margin-top: 0;
-    margin-right: 20px;
-  }
-}
-
-@media (max-width: 639px) {
-  .footer-talk {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 16px;
-    align-items: start;
-  }
-
-  .footer-talk h2 {
-    grid-column: 1 / -1;
-    margin-bottom: 2px;
-  }
-
-  .footer-talk a {
-    margin-top: 0;
-  }
-
-  .footer-talk .footer-mail {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (min-width: 1100px) {
   .footer-cols {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -732,11 +745,6 @@
 
   .footer-talk {
     grid-column: auto;
-  }
-
-  .footer-talk a {
-    display: block;
-    margin-right: 0;
   }
 }
 

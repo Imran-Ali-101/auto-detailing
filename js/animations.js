@@ -22,11 +22,18 @@
   tl.from('.intro-lede', { y: 16, opacity: 0, duration: 0.8 }, 0.4)
     .from('.intro-meta', { y: 10, opacity: 0, duration: 0.7 }, 0.52)
     .from('.intro-panel', { opacity: 0, scale: 1.035, duration: 1.2 }, 0.2)
+    .from('.hero-car', { y: 18, opacity: 0, duration: 1.05 }, 0.34)
     .fromTo(
       '.panel-sweep',
       { xPercent: -180, opacity: 0 },
       { xPercent: 380, opacity: 1, duration: 1.5, ease: 'power2.inOut' },
       0.72
+    )
+    .fromTo(
+      '.car-sheen',
+      { x: -280, opacity: 0 },
+      { x: 860, opacity: 1, duration: 1.5, ease: 'power2.inOut' },
+      1.05
     );
 
   gsap.to('.panel-sun-group', {
