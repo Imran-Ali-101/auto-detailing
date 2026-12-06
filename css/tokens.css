@@ -1,0 +1,106 @@
+/* =========================================================
+   Gulf Standard template
+   tokens.css: the only file that should need brand edits
+   ========================================================= */
+
+:root {
+  color-scheme: light;
+
+  /* Brand palette */
+  --bone: #f1f2ec;
+  --paper: #fbfbf7;
+  --ink: #15211f;
+  --ink-soft: #4f5d59;
+  --ink-faint: #79847f;
+  --teal: #14575b;
+  --teal-deep: #0b3639;
+  --copper: #b4693f;
+  --copper-light: #d89b72;
+  --line: #daddd3;
+  --line-strong: #c4c9bc;
+
+  /* Semantic roles: remap these for a dark theme later */
+  --bg: var(--bone);
+  --surface: var(--paper);
+  --text: var(--ink);
+  --text-soft: var(--ink-soft);
+  --text-faint: var(--ink-faint);
+  --action: var(--teal);
+  --action-hover: var(--teal-deep);
+  --accent: var(--copper);
+  --border: var(--line);
+  --border-strong: var(--line-strong);
+  --footer-bg: var(--teal-deep);
+  --footer-text: #e9efe8;
+  --footer-soft: #a9c0b9;
+
+  /* Type */
+  --font-display: "Outfit", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif;
+
+  --text-xs: 0.8125rem;   /* 13 */
+  --text-sm: 0.9375rem;   /* 15 */
+  --text-base: 1.0625rem; /* 17 */
+  --text-md: 1.125rem;    /* 18 */
+  --text-lg: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  --text-xl: clamp(1.75rem, 1.35rem + 1.4vw, 2.25rem);
+  --text-2xl: clamp(2rem, 1.5rem + 1.9vw, 2.9rem);
+  --text-display: clamp(2.9rem, 1.65rem + 4.8vw, 5.25rem);
+
+  --leading-display: 0.94;
+  --leading-tight: 1.15;
+  --leading-body: 1.6;
+
+  /* Space */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+  --sp-8: 4rem;
+  --sp-9: 6rem;
+  --sp-10: 8rem;
+
+  --gutter: clamp(20px, 5vw, 56px);
+  --section-y: clamp(64px, 9vw, 128px);
+  --content: 1200px;
+  --header-h: 64px;
+
+  /* Radius */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+
+  /* Depth */
+  --shadow-panel: 0 28px 60px -30px rgba(21, 33, 31, 0.32), 0 2px 6px rgba(21, 33, 31, 0.04);
+  --shadow-menu: 0 24px 40px -24px rgba(21, 33, 31, 0.25);
+
+  /* Motion */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 180ms;
+  --dur-mid: 320ms;
+  --dur-slow: 700ms;
+
+  /* Layers */
+  --z-header: 60;
+  --z-menu: 55;
+  --z-bar: 70;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --header-h: 76px;
+  }
+}
+
+/* Future dark theme lives here. Remap semantic roles only, never components.
+[data-theme="dark"] {
+  --bg: #0d1413;
+  --surface: #141d1c;
+  --text: #eef2ed;
+  ...
+}
+*/

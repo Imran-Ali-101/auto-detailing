@@ -1,0 +1,10 @@
+/* =========================================================
+   animations.css: motion defaults
+   GSAP timelines live in js/animations.js
+   ========================================================= */
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro-panel {
+    will-change: transform, opacity;
+  }
+}
