@@ -60,7 +60,7 @@ The set is chosen for Gulf light and for the work itself, not for a particular c
 
 | Slot | File | Crop | Role |
 | --- | --- | --- | --- |
-| Hero | `hero-paint-sunset.webp` | 1600 wide, tall 2:3 original | Glossy paint holding a sunset. It sets the climate before the copy does. |
+| Hero | `hero-coastal-sunset.webp` | 1600 by 2000, 4:5 | A whole clean car in low coastal sun. Brighter than a paint close-up and readable behind the caption. |
 | Strip 1 | `water-droplets.webp` | 1000 wide | Beading on a grey hood, the first proof of surface care. |
 | Strip 2 | `polishing-panel.webp` | 1000 wide, 4:5 | A hand polisher on a taped panel, the work itself. |
 | Strip 3 | `interior-tan-leather.webp` | 1000 wide | Clean tan leather, the interior half of the offer. |

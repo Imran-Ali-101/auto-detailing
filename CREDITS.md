@@ -9,7 +9,7 @@ presented as before/after proof, a real customer car or a real detail job.
 
 | File | Subject | Photographer | Source |
 | --- | --- | --- | --- |
-| `assets/images/hero-paint-sunset.webp` | Sunset clouds reflected in glossy black paint | Rosalie Gdy | [Unsplash photo](https://unsplash.com/photos/sunset-clouds-reflected-on-a-car-hood-XKwR6tmOUyo) |
+| `assets/images/hero-coastal-sunset.webp` | A whole red convertible on a coastal road at sunset | Jorgen Hendriksen | [Unsplash photo](https://unsplash.com/photos/x9s5tVMncPg) |
 | `assets/images/water-droplets.webp` | Water beading on a metallic grey hood | Vitalii Abakumov | [Unsplash photo](https://unsplash.com/photos/water-droplets-on-a-metallic-gray-car-hood-tbHzrVqZzbA) |
 | `assets/images/polishing-panel.webp` | Hand polisher on a taped black panel | Neelabh Raj | [Unsplash photo](https://unsplash.com/photos/red-and-black-power-tool-cw1914zDHUs) |
 | `assets/images/interior-tan-leather.webp` | Tan leather seats in a clean interior | Patrick Konior | [Unsplash photo](https://unsplash.com/photos/the-interior-of-a-car-with-brown-leather-seats-EJDU3WSWqFM) |

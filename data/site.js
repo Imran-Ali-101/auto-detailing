@@ -240,13 +240,13 @@ const site = {
   },
   "photos": {
     "hero": {
-      "src": "assets/images/hero-paint-sunset.webp",
+      "src": "assets/images/hero-coastal-sunset.webp",
       "width": 1600,
-      "height": 2400,
-      "alt": "Sunset clouds reflected in the glossy black paint of a car hood",
+      "height": 2000,
+      "alt": "A clean red convertible parked on a coastal road in low golden light, the sun reflecting off the water behind it",
       "credit": {
-        "name": "Rosalie Gdy",
-        "url": "https://unsplash.com/photos/sunset-clouds-reflected-on-a-car-hood-XKwR6tmOUyo"
+        "name": "Jorgen Hendriksen",
+        "url": "https://unsplash.com/photos/x9s5tVMncPg"
       }
     },
     "strip": [
