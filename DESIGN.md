@@ -151,6 +151,11 @@ Five `<details>`/`<summary>` items. Real answers about service time, mobile serv
 lifespan in plain terms, how to prepare the car, and payment. Clicking one closes any others.
 Keyboard operable, focus ring visible, chevron rotates on open.
 
+The icon is a 24px box with two 12px bars forming a plus that becomes a minus on open. Native
+marker hidden via `list-style: none` and `::-webkit-details-marker { display: none }`. Summary
+has 56px min-height tap target. Smooth open/close via `interpolate-size: allow-keywords` and
+keyframe height/opacity animation where supported; instant under `prefers-reduced-motion`.
+
 ## Quick quote
 
 The estimate sits directly under the hero so the primary action lands on it. Desktop is a calm

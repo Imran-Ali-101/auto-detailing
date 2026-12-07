@@ -1128,12 +1128,12 @@
 
 .faq-icon {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
+  position: relative;
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   background: var(--bg);
-  transition: transform var(--dur-mid) var(--ease);
 }
 
 .faq-icon::before,
@@ -1142,11 +1142,12 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 10px;
+  width: 12px;
   height: 2px;
   background: var(--ink);
   border-radius: 2px;
   transform-origin: center;
+  transition: transform var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
 }
 
 .faq-icon::before {
@@ -1161,6 +1162,19 @@
   transform: translate(-50%, -50%) rotate(0deg);
 }
 
+.faq-item[open] .faq-icon::after {
+  opacity: 0;
+}
+
+/* Hide native disclosure triangle */
+.faq-question::-webkit-details-marker {
+  display: none;
+}
+
+.faq-question {
+  list-style: none;
+}
+
 .faq-answer {
   padding: 0 20px 18px;
   border-top: 1px solid var(--border);
@@ -1171,6 +1185,50 @@
 
 .faq-answer p {
   margin: 0;
+}
+
+/* Smooth open/close with interpolate-size where supported */
+@supports (interpolate-size: allow-keywords) {
+  .faq-item {
+    overflow: hidden;
+  }
+  .faq-answer {
+    display: block;
+    height: auto;
+    overflow: hidden;
+  }
+  .faq-item[open] .faq-answer {
+    animation: faq-open var(--dur-mid) var(--ease);
+  }
+  .faq-item:not([open]) .faq-answer {
+    animation: faq-close var(--dur-mid) var(--ease) forwards;
+  }
+}
+
+@keyframes faq-open {
+  from { height: 0; opacity: 0; }
+  to { height: auto; opacity: 1; }
+}
+
+@keyframes faq-close {
+  from { height: auto; opacity: 1; }
+  to { height: 0; opacity: 0; }
+}
+
+/* Ensure min-height tap target on summary */
+.faq-question {
+  min-height: 56px;
+}
+
+/* Reduced motion: instant */
+@media (prefers-reduced-motion: reduce) {
+  .faq-answer {
+    animation: none !important;
+  }
+  .faq-icon::before,
+  .faq-icon::after {
+    transition: none !important;
+  }
 }
 
 /* ---------- Before / after ---------- */
