@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gallery | Gulf Standard auto detailing in Tampa</title>
+  <meta name="description" content="Sample detailing photos and a before/after paint comparison from Gulf Standard, a detailing studio in Tampa, Florida.">
+  <meta property="og:title" content="Gallery | Gulf Standard auto detailing in Tampa">
+  <meta property="og:description" content="Sample detailing photos and a before/after paint comparison from Gulf Standard, a detailing studio in Tampa, Florida.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gulf Standard">
+  <meta name="theme-color" content="#f1f2ec">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- human-web-design: allow type.font-import: font families are set in data/site.js and documented in DESIGN.md -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <!-- human-web-design: allow library.cdn: pinned versions are documented in DESIGN.md -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="js/tailwind.config.js"></script>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/img-comparison-slider@8.0.7/dist/styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css">
+  <link rel="stylesheet" href="css/brand.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+
+<body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
+  <a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+
+  <header class="site-header transition-colors duration-200" data-header :class="scrolled ? 'border-line' : 'border-transparent'">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="Gulf Standard home">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+        <span class="brand-name">Gulf Standard</span>
+      </a>
+
+      <nav class="nav" id="site-nav" aria-label="Main" :aria-label="lang === 'es' ? 'Principal' : 'Main'" :class="{ 'is-open': menuOpen }" @click="if ($event.target.closest('a')) menuOpen = false">
+        <ul class="nav-list">
+
+          <li><a href="services.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Services" data-es="Servicios">Services</span></a></li>
+
+          <li><a href="gallery.html" class="transition-colors duration-200 hover:text-teal" aria-current="page"><span data-en="Gallery" data-es="Galería">Gallery</span></a></li>
+
+          <li><a href="booking.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Booking" data-es="Reservar">Booking</span></a></li>
+
+          <li><a href="contact.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Contact" data-es="Contacto">Contact</span></a></li>
+
+        </ul>
+        <div class="lang" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('en')" :class="lang === 'en' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('es')" :class="lang === 'es' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-primary btn-call transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:+18135550147">
+          <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+          <span data-en="Call" data-es="Llamar">Call</span>
+          <span class="call-num">(813) 555-0147</span>
+        </a>
+        <button class="menu-btn transition-colors duration-200 hover:border-ink-faint active:bg-bone" type="button" @click="toggleMenu()" :aria-expanded="menuOpen" aria-controls="site-nav">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+
+  <main id="main">
+    <section class="page-hero gallery-intro wrap" aria-labelledby="page-title">
+      <h1 id="page-title" data-en="The work, up close" data-es="El trabajo, de cerca">The work, up close</h1>
+      <p class="lede" data-en="A few frames of the kind of light and finish we look for. Open any photo for a closer look." data-es="Algunos cuadros de la luz y el acabado que buscamos. Abre cualquier foto para verla de cerca.">A few frames of the kind of light and finish we look for. Open any photo for a closer look.</p>
+      <p class="page-note" data-en="Sample photos for the template. Real shop photos replace them." data-es="Fotos de ejemplo para la plantilla. Las fotos reales del taller las reemplazan.">Sample photos for the template. Real shop photos replace them.</p>
+    </section>
+
+    <div class="gallery-compare">
+    <section class="compare wrap" aria-labelledby="compare-caption" data-compare>
+      <figure class="compare-figure" data-reveal>
+        <img-comparison-slider class="compare-slider" data-start="50" role="slider" tabindex="0"
+          aria-label="Before and after paint comparison"
+          data-aria-en="Before and after paint comparison" data-aria-es="Comparación de pintura antes y después"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50%">
+          <div slot="first" class="compare-pane">
+            <img src="assets/images/compare-before.webp" width="1600" height="1067" alt="Dusty, sun-faded paint on the hood and windshield of a parked vintage car" data-alt-en="Dusty, sun-faded paint on the hood and windshield of a parked vintage car" data-alt-es="Pintura polvorienta y apagada por el sol en el cofre y el parabrisas de un auto clásico estacionado" loading="lazy" decoding="async">
+            <span class="compare-tag" data-en="Before" data-es="Antes">Before</span>
+          </div>
+          <div slot="second" class="compare-pane">
+            <img src="assets/images/compare-after.webp" width="1600" height="1068" alt="Polished sage-grey paint, a chrome mirror and a fuel door on the fender of a classic car" data-alt-en="Polished sage-grey paint, a chrome mirror and a fuel door on the fender of a classic car" data-alt-es="Pintura gris salvia pulida, un espejo cromado y una tapa de combustible en el guardafango de un auto clásico" loading="lazy" decoding="async">
+            <span class="compare-tag" data-en="After" data-es="Después">After</span>
+          </div>
+          <div slot="handle" class="compare-handle" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 6 4 12l5 6"></path>
+              <path d="m15 6 5 6-5 6"></path>
+            </svg>
+          </div>
+        </img-comparison-slider>
+        <figcaption class="compare-caption" id="compare-caption">
+          <p class="compare-note" data-en="Sample photos, not a customer&#39;s car." data-es="Fotos de ejemplo, no son el auto de un cliente.">Sample photos, not a customer&#39;s car.</p>
+          <div class="compare-caption-row">
+            <p data-en="Sun-worn paint, and the kind of deep gloss a careful wash and polish brings back." data-es="Pintura castigada por el sol y el brillo profundo que devuelven un lavado y pulido cuidadosos.">Sun-worn paint, and the kind of deep gloss a careful wash and polish brings back.</p>
+
+          </div>
+        </figcaption>
+      </figure>
+    </section>
+
+    </div>
+
+    <section class="gallery-grid wrap" aria-label="Sample photos" :aria-label="lang === 'es' ? 'Fotos de ejemplo' : 'Sample photos'">
+      <a class="gallery-item group" href="assets/images/hero-coastal-sunset.webp" data-gallery-item data-title-en="Low coastal light on clean paint" data-title-es="Luz costera sobre pintura limpia" data-desc-en="A clean red convertible parked on a coastal road in low golden light, the sun reflecting off the water behind it" data-desc-es="Un convertible rojo limpio estacionado en una carretera costera con luz dorada baja, el sol reflejado en el agua detrás" aria-label="Low coastal light on clean paint" data-aria-en="Low coastal light on clean paint" data-aria-es="Luz costera sobre pintura limpia">
+        <img src="assets/images/hero-coastal-sunset.webp" width="1600" height="2000" alt="A clean red convertible parked on a coastal road in low golden light, the sun reflecting off the water behind it" data-alt-en="A clean red convertible parked on a coastal road in low golden light, the sun reflecting off the water behind it" data-alt-es="Un convertible rojo limpio estacionado en una carretera costera con luz dorada baja, el sol reflejado en el agua detrás" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="Low coastal light on clean paint" data-es="Luz costera sobre pintura limpia">Low coastal light on clean paint</span>
+      </a>
+
+
+      <a class="gallery-item group" href="assets/images/warm-rain-hood.webp" data-gallery-item data-title-en="Rain beading on a protected hood" data-title-es="Lluvia en gotas sobre un cofre protegido" data-desc-en="Rain beading on the warm-lit hood and headlight of a vintage car" data-desc-es="Gotas de lluvia sobre el cofre y el faro iluminados de un auto clásico" aria-label="Rain beading on a protected hood" data-aria-en="Rain beading on a protected hood" data-aria-es="Lluvia en gotas sobre un cofre protegido">
+        <img src="assets/images/warm-rain-hood.webp" width="1000" height="1250" alt="Rain beading on the warm-lit hood and headlight of a vintage car" data-alt-en="Rain beading on the warm-lit hood and headlight of a vintage car" data-alt-es="Gotas de lluvia sobre el cofre y el faro iluminados de un auto clásico" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="Rain beading on a protected hood" data-es="Lluvia en gotas sobre un cofre protegido">Rain beading on a protected hood</span>
+      </a>
+
+      <a class="gallery-item group" href="assets/images/polishing-panel.webp" data-gallery-item data-title-en="Polishing a taped panel" data-title-es="Pulido de un panel delimitado" data-desc-en="A hand guiding a red polisher over taped black car paint" data-desc-es="Una mano guía una pulidora roja sobre pintura negra delimitada con cinta" aria-label="Polishing a taped panel" data-aria-en="Polishing a taped panel" data-aria-es="Pulido de un panel delimitado">
+        <img src="assets/images/polishing-panel.webp" width="1000" height="1250" alt="A hand guiding a red polisher over taped black car paint" data-alt-en="A hand guiding a red polisher over taped black car paint" data-alt-es="Una mano guía una pulidora roja sobre pintura negra delimitada con cinta" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="Polishing a taped panel" data-es="Pulido de un panel delimitado">Polishing a taped panel</span>
+      </a>
+
+      <a class="gallery-item group" href="assets/images/interior-tan-leather.webp" data-gallery-item data-title-en="Tan leather after a clean" data-title-es="Piel clara después de la limpieza" data-desc-en="Tan leather front seats inside a clean car, palm trees out the window" data-desc-es="Asientos delanteros de piel clara en un auto limpio, palmeras por la ventana" aria-label="Tan leather after a clean" data-aria-en="Tan leather after a clean" data-aria-es="Piel clara después de la limpieza">
+        <img src="assets/images/interior-tan-leather.webp" width="1000" height="667" alt="Tan leather front seats inside a clean car, palm trees out the window" data-alt-en="Tan leather front seats inside a clean car, palm trees out the window" data-alt-es="Asientos delanteros de piel clara en un auto limpio, palmeras por la ventana" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="Tan leather after a clean" data-es="Piel clara después de la limpieza">Tan leather after a clean</span>
+      </a>
+
+
+
+      <a class="gallery-item group" href="assets/images/story-sun.webp" data-gallery-item data-title-en="Sun dulls the paint" data-title-es="El sol apaga el brillo" data-desc-en="Warm sunlight on the paint of a parked car" data-desc-es="Luz cálida del sol sobre la pintura de un auto estacionado" aria-label="Sun dulls the paint" data-aria-en="Sun dulls the paint" data-aria-es="El sol apaga el brillo">
+        <img src="assets/images/story-sun.webp" width="1400" height="934" alt="Warm sunlight on the paint of a parked car" data-alt-en="Warm sunlight on the paint of a parked car" data-alt-es="Luz cálida del sol sobre la pintura de un auto estacionado" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="Sun dulls the paint" data-es="El sol apaga el brillo">Sun dulls the paint</span>
+      </a>
+
+      <a class="gallery-item group" href="assets/images/story-rain.webp" data-gallery-item data-title-en="Rain leaves its marks" data-title-es="La lluvia deja marcas" data-desc-en="Rain drops beaded on a car surface on a wet day" data-desc-es="Gotas de lluvia sobre la superficie de un auto en un día húmedo" aria-label="Rain leaves its marks" data-aria-en="Rain leaves its marks" data-aria-es="La lluvia deja marcas">
+        <img src="assets/images/story-rain.webp" width="1400" height="883" alt="Rain drops beaded on a car surface on a wet day" data-alt-en="Rain drops beaded on a car surface on a wet day" data-alt-es="Gotas de lluvia sobre la superficie de un auto en un día húmedo" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="Rain leaves its marks" data-es="La lluvia deja marcas">Rain leaves its marks</span>
+      </a>
+
+      <a class="gallery-item group" href="assets/images/story-salt.webp" data-gallery-item data-title-en="Salt rides the air" data-title-es="La sal viaja en el aire" data-desc-en="A car on a winding coastal road above the sea" data-desc-es="Un auto en una carretera costera sinuosa sobre el mar" aria-label="Salt rides the air" data-aria-en="Salt rides the air" data-aria-es="La sal viaja en el aire">
+        <img src="assets/images/story-salt.webp" width="1280" height="914" alt="A car on a winding coastal road above the sea" data-alt-en="A car on a winding coastal road above the sea" data-alt-es="Un auto en una carretera costera sinuosa sobre el mar" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="Salt rides the air" data-es="La sal viaja en el aire">Salt rides the air</span>
+      </a>
+
+
+      <a class="gallery-item group" href="assets/images/compare-before.webp" data-gallery-item data-title-en="Sun-faded paint before a polish" data-title-es="Pintura apagada antes del pulido" data-desc-en="Dusty, sun-faded paint on the hood and windshield of a parked vintage car" data-desc-es="Pintura polvorienta y apagada por el sol en el cofre y el parabrisas de un auto clásico estacionado" aria-label="Sun-faded paint before a polish" data-aria-en="Sun-faded paint before a polish" data-aria-es="Pintura apagada antes del pulido">
+        <img src="assets/images/compare-before.webp" width="1600" height="1067" alt="Dusty, sun-faded paint on the hood and windshield of a parked vintage car" data-alt-en="Dusty, sun-faded paint on the hood and windshield of a parked vintage car" data-alt-es="Pintura polvorienta y apagada por el sol en el cofre y el parabrisas de un auto clásico estacionado" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="Sun-faded paint before a polish" data-es="Pintura apagada antes del pulido">Sun-faded paint before a polish</span>
+      </a>
+
+      <a class="gallery-item group" href="assets/images/compare-after.webp" data-gallery-item data-title-en="Gloss after a careful polish" data-title-es="Brillo después de un pulido cuidadoso" data-desc-en="Polished sage-grey paint, a chrome mirror and a fuel door on the fender of a classic car" data-desc-es="Pintura gris salvia pulida, un espejo cromado y una tapa de combustible en el guardafango de un auto clásico" aria-label="Gloss after a careful polish" data-aria-en="Gloss after a careful polish" data-aria-es="Brillo después de un pulido cuidadoso">
+        <img src="assets/images/compare-after.webp" width="1600" height="1068" alt="Polished sage-grey paint, a chrome mirror and a fuel door on the fender of a classic car" data-alt-en="Polished sage-grey paint, a chrome mirror and a fuel door on the fender of a classic car" data-alt-es="Pintura gris salvia pulida, un espejo cromado y una tapa de combustible en el guardafango de un auto clásico" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="Gloss after a careful polish" data-es="Brillo después de un pulido cuidadoso">Gloss after a careful polish</span>
+      </a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-top">
+      <div class="footer-brand">
+        <p class="footer-mark">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+          <span>Gulf Standard</span>
+        </p>
+        <p class="footer-line" data-en="Paint, interior and protection for Tampa cars" data-es="Pintura, interiores y protección para autos de Tampa">Paint, interior and protection for Tampa cars</p>
+      </div>
+
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h2 data-en="Visit" data-es="Visita">Visit</h2>
+          <p>1200 Sample Street<br>Tampa, FL 33602</p>
+          <p class="muted" data-en="Placeholder address" data-es="Dirección de ejemplo">Placeholder address</p>
+        </div>
+
+        <div class="footer-col">
+          <h2 data-en="Hours" data-es="Horario">Hours</h2>
+          <p>
+            <span data-en="Mon to Fri, 8am to 5pm" data-es="Lun a Vie, 8am a 5pm">Mon to Fri, 8am to 5pm</span><br><span data-en="Saturday, 9am to 2pm" data-es="Sábado, 9am a 2pm">Saturday, 9am to 2pm</span><br><span data-en="Sunday, closed" data-es="Domingo, cerrado">Sunday, closed</span>
+          </p>
+        </div>
+
+        <div class="footer-col footer-talk">
+          <h2 data-en="Talk" data-es="Contacto">Talk</h2>
+          <p class="footer-talk-row">
+            <a href="tel:+18135550147" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">(813) 555-0147</a>
+            <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">WhatsApp</a>
+          </p>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="mailto:hello@gulf.example">hello@gulf.example</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap footer-base">
+      <p>© 2026 Gulf Standard</p>
+      <p data-en="Template preview. Names, numbers, prices and reviews are placeholders." data-es="Vista previa de plantilla. Nombres, números, precios y reseñas son de ejemplo.">Template preview. Names, numbers, prices and reviews are placeholders.</p>
+    </div>
+  </footer>
+
+  <nav class="mobile-bar" aria-label="Quick contact" :aria-label="lang === 'es' ? 'Contacto rápido' : 'Quick contact'">
+    <a href="tel:+18135550147" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+      <span data-en="Call" data-es="Llamar">Call</span>
+    </a>
+    <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+      <span>WhatsApp</span>
+    </a>
+    <a class="bar-book transition-colors duration-200 hover:bg-teal-deep active:bg-teal-deep" href="booking.html">
+      <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+      <span data-en="Book" data-es="Reservar">Book</span>
+    </a>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/img-comparison-slider@8.0.7/dist/index.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/js/glightbox.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+  <script src="js/main.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
+  <script src="js/animations.js" defer></script>
+
+</body>
+</html>

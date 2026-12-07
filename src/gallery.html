@@ -1,0 +1,52 @@
+{{> site-head}}
+<body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
+{{> site-header}}
+
+  <main id="main">
+    <section class="page-hero gallery-intro wrap" aria-labelledby="page-title">
+      <h1 id="page-title" data-en="{{pages.gallery.heading.en}}" data-es="{{pages.gallery.heading.es}}">{{pages.gallery.heading.en}}</h1>
+      <p class="lede" data-en="{{pages.gallery.lede.en}}" data-es="{{pages.gallery.lede.es}}">{{pages.gallery.lede.en}}</p>
+      <p class="page-note" data-en="{{pages.gallery.note.en}}" data-es="{{pages.gallery.note.es}}">{{pages.gallery.note.en}}</p>
+    </section>
+
+    <div class="gallery-compare">
+{{> compare-slider}}
+    </div>
+
+    <section class="gallery-grid wrap" aria-label="Sample photos" :aria-label="lang === 'es' ? 'Fotos de ejemplo' : 'Sample photos'">
+      <a class="gallery-item group" href="{{photos.hero.src}}" data-gallery-item data-title-en="{{photos.hero.caption.en}}" data-title-es="{{photos.hero.caption.es}}" data-desc-en="{{photos.hero.alt}}" data-desc-es="{{photos.hero.altEs}}" aria-label="{{photos.hero.caption.en}}" data-aria-en="{{photos.hero.caption.en}}" data-aria-es="{{photos.hero.caption.es}}">
+        <img src="{{photos.hero.src}}" width="{{photos.hero.width}}" height="{{photos.hero.height}}" alt="{{photos.hero.alt}}" data-alt-en="{{photos.hero.alt}}" data-alt-es="{{photos.hero.altEs}}" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="{{photos.hero.caption.en}}" data-es="{{photos.hero.caption.es}}">{{photos.hero.caption.en}}</span>
+      </a>
+
+      {{#each photos.strip}}
+      <a class="gallery-item group" href="{{src}}" data-gallery-item data-title-en="{{caption.en}}" data-title-es="{{caption.es}}" data-desc-en="{{alt}}" data-desc-es="{{altEs}}" aria-label="{{caption.en}}" data-aria-en="{{caption.en}}" data-aria-es="{{caption.es}}">
+        <img src="{{src}}" width="{{width}}" height="{{height}}" alt="{{alt}}" data-alt-en="{{alt}}" data-alt-es="{{altEs}}" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="{{caption.en}}" data-es="{{caption.es}}">{{caption.en}}</span>
+      </a>
+      {{/each}}
+
+      {{#each story.scenes}}
+      <a class="gallery-item group" href="{{photo.src}}" data-gallery-item data-title-en="{{title.en}}" data-title-es="{{title.es}}" data-desc-en="{{photo.alt}}" data-desc-es="{{photo.altEs}}" aria-label="{{title.en}}" data-aria-en="{{title.en}}" data-aria-es="{{title.es}}">
+        <img src="{{photo.src}}" width="{{photo.width}}" height="{{photo.height}}" alt="{{photo.alt}}" data-alt-en="{{photo.alt}}" data-alt-es="{{photo.altEs}}" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="{{title.en}}" data-es="{{title.es}}">{{title.en}}</span>
+      </a>
+      {{/each}}
+
+      <a class="gallery-item group" href="{{photos.compare.before.src}}" data-gallery-item data-title-en="{{photos.compare.before.caption.en}}" data-title-es="{{photos.compare.before.caption.es}}" data-desc-en="{{photos.compare.before.alt}}" data-desc-es="{{photos.compare.before.altEs}}" aria-label="{{photos.compare.before.caption.en}}" data-aria-en="{{photos.compare.before.caption.en}}" data-aria-es="{{photos.compare.before.caption.es}}">
+        <img src="{{photos.compare.before.src}}" width="{{photos.compare.before.width}}" height="{{photos.compare.before.height}}" alt="{{photos.compare.before.alt}}" data-alt-en="{{photos.compare.before.alt}}" data-alt-es="{{photos.compare.before.altEs}}" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="{{photos.compare.before.caption.en}}" data-es="{{photos.compare.before.caption.es}}">{{photos.compare.before.caption.en}}</span>
+      </a>
+
+      <a class="gallery-item group" href="{{photos.compare.after.src}}" data-gallery-item data-title-en="{{photos.compare.after.caption.en}}" data-title-es="{{photos.compare.after.caption.es}}" data-desc-en="{{photos.compare.after.alt}}" data-desc-es="{{photos.compare.after.altEs}}" aria-label="{{photos.compare.after.caption.en}}" data-aria-en="{{photos.compare.after.caption.en}}" data-aria-es="{{photos.compare.after.caption.es}}">
+        <img src="{{photos.compare.after.src}}" width="{{photos.compare.after.width}}" height="{{photos.compare.after.height}}" alt="{{photos.compare.after.alt}}" data-alt-en="{{photos.compare.after.alt}}" data-alt-es="{{photos.compare.after.altEs}}" loading="lazy" decoding="async">
+        <span class="gallery-caption" data-en="{{photos.compare.after.caption.en}}" data-es="{{photos.compare.after.caption.es}}">{{photos.compare.after.caption.en}}</span>
+      </a>
+    </section>
+  </main>
+
+{{> site-footer}}
+{{> mobile-bar}}
+{{> site-scripts}}
+</body>
+</html>
