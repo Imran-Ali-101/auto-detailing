@@ -87,15 +87,28 @@ one photo, a 3 to 5 word headline, one plain sentence about what Tampa does to a
 "What helps" line pointing at polish, a sealant or ceramic layer, or a regular rinse. No numbers,
 no UV figures, no warranty claims.
 
-On desktop with motion allowed the stage is pinned for 280vh and scrubbed by native scroll.
-Photos crossfade with a slight scale, the copy clears before the next copy arrives, and the tint
-shifts warm, cool, sea green. A Sun, Rain and Salt button row is a real button group; it jumps to a
-scene and keeps `aria-pressed` in step with the scrub. All three scenes stay in the DOM and are
-readable by a screen reader.
+The pin only runs on a real desktop: `(min-width: 1024px) and (min-height: 640px) and
+(hover: hover) and (pointer: fine)`, with motion allowed. Width keeps tablets and phones in
+desktop-site mode on the stacked layout; height keeps short landscape windows from squeezing the
+stage; the pointer test catches touch screens that report a wide viewport. `js/animations.js` and
+`css/components.css` use the same query text, so the scrub and the pinned styles cannot disagree.
 
-At 390px the same content is three stacked scenes with quiet reveals, no pin: a pinned scrub under
-a thumb, with the fixed action bar, felt heavy. Without JS or under `prefers-reduced-motion` the
-stacked scenes show every photo and line with no pin and no animation.
+When it runs, the stage is exactly one viewport minus the header and the section heading lives
+inside it, on the same left line as the rest of the page. The photo takes 55 to 60 percent of the
+stage width and the full stage height; the copy is vertically centred beside it; the Sun, Rain and
+Salt buttons sit at the bottom of the stage. The track is 280vh, scrubbed by native scroll. Photos
+crossfade with a slight scale, the copy clears before the next copy arrives, and the tint shifts
+warm, cool, sea green. The button row is a real button group; it jumps to a scene and keeps
+`aria-pressed` in step with the scrub. All three scenes stay in the DOM and are readable by a
+screen reader.
+
+Everything else, including 390px phones, tablets, phones in desktop-site mode, short landscape
+windows and `prefers-reduced-motion`, gets the same three stacked scenes with quiet reveals, no
+pin: a pinned scrub under a thumb, with the fixed action bar, felt heavy. Without JS the stacked
+scenes show every photo and line with no pin and no animation.
+
+The "What helps" line is the point of each scene, so it is body size, not microcopy: a sentence-case
+label at 600 over the line itself at body size.
 
 The tint is the only colour change: each scene has a wash mixed from palette tokens (copper for
 sun, deep teal for rain, teal for salt). Photos are local WebP under 150 KB, credited in
@@ -267,7 +280,8 @@ Quiet and physical, like light moving across a panel.
 - No perpetual loops and no motion on every section. No wheel hijacking and no scroll snapping.
   Exactly one pinned scrub is allowed per page: the Sun, Rain and Salt story. It uses native
   scroll for its full 280vh, never captures the wheel, never changes scroll speed and never
-  snaps. It is desktop only and disappears under `prefers-reduced-motion` and without JS.
+  snaps. It only runs above 1024 by 640 with a fine pointer and no reduced-motion preference; it
+  disappears under `prefers-reduced-motion` and without JS.
 - Everything is disabled under `prefers-reduced-motion`: the step appears without motion and the
   range is written immediately. Content is visible without GSAP.
 

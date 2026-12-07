@@ -210,13 +210,13 @@
     </section>
 
     <section class="story" id="story" aria-labelledby="story-title" data-story>
-      <div class="story-head wrap">
-        <h2 id="story-title" data-en="{{story.heading.en}}" data-es="{{story.heading.es}}">{{story.heading.en}}</h2>
-        <p class="lede story-lede" data-en="{{story.lede.en}}" data-es="{{story.lede.es}}">{{story.lede.en}}</p>
-      </div>
-
       <div class="story-track wrap" data-story-track>
         <div class="story-stage" data-story-stage>
+          <div class="story-head">
+            <h2 id="story-title" data-en="{{story.heading.en}}" data-es="{{story.heading.es}}">{{story.heading.en}}</h2>
+            <p class="lede story-lede" data-en="{{story.lede.en}}" data-es="{{story.lede.es}}">{{story.lede.en}}</p>
+          </div>
+
           <div class="story-scenes">
             {{#each story.scenes}}
             <figure class="story-scene story-scene-{{id}}" data-story-scene>

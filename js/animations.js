@@ -110,6 +110,11 @@
     var status = story.querySelector('[data-story-status]');
     var storyTrigger = null;
 
+    /* Keep exactly in sync with the pinned media query in css/components.css:
+       wide enough, tall enough, a real mouse/trackpad, motion allowed. */
+    var STORY_PIN_QUERY =
+      '(min-width: 1024px) and (min-height: 640px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
+
     var setActive = function (index) {
       jumps.forEach(function (button, i) {
         button.setAttribute('aria-pressed', i === index ? 'true' : 'false');
@@ -153,14 +158,17 @@
     if (hasScroll && scenes.length === 3) {
       var storyMedia = gsap.matchMedia();
 
-      storyMedia.add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', function () {
+      storyMedia.add(STORY_PIN_QUERY, function () {
         story.classList.add('is-pinned');
 
         var timeline = gsap.timeline({
           defaults: { ease: 'none' },
           scrollTrigger: {
             trigger: story.querySelector('[data-story-track]'),
-            start: 'top top',
+            start: function () {
+              var header = document.querySelector('.site-header');
+              return 'top ' + (header ? header.offsetHeight : 0) + 'px';
+            },
             end: 'bottom bottom',
             scrub: 0.5,
             invalidateOnRefresh: true,

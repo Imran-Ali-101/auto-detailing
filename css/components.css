@@ -436,6 +436,7 @@
 .intro-panel {
   position: relative;
   order: -1;
+  width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: var(--r-lg);
@@ -619,6 +620,7 @@
   border-top: 1px solid var(--border);
   padding-block: var(--section-y);
   overflow: clip;
+  scroll-margin-top: calc(var(--header-h) + 16px);
 }
 
 .story-head {
@@ -702,17 +704,17 @@
   margin-top: var(--sp-4);
   padding-top: var(--sp-4);
   border-top: 1px solid var(--border);
-  font-size: var(--text-sm);
-  line-height: 1.5;
+  font-size: var(--text-base);
+  line-height: 1.55;
 }
 
 .story-helps-label {
   display: block;
-  margin-bottom: 3px;
-  color: var(--text-soft);
-  font-size: var(--text-xs);
+  margin-bottom: 2px;
+  color: var(--text);
+  font-size: var(--text-base);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.4;
 }
 
 .story-controls {
@@ -782,24 +784,40 @@
   }
 }
 
-/* Desktop: the stage is the pinned scene. JS adds .is-pinned only when
-   motion is allowed and the viewport is wide, so no-JS and reduced motion
-   keep the stacked layout above. */
-@media (min-width: 900px) {
+/* Pinned scrub only on a real desktop: at least 1024 wide, 640 tall, with a
+   mouse or trackpad, and motion allowed. Phones in desktop-site mode report
+   a coarse pointer, so they keep the stacked layout. Keep this query exactly
+   in sync with STORY_PIN_QUERY in js/animations.js. */
+@media (min-width: 1024px) and (min-height: 640px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .story.is-pinned .story-track {
-    max-width: none;
-    padding-inline: 0;
     height: 280vh;
   }
 
   .story.is-pinned .story-stage {
     position: sticky;
-    top: 0;
+    top: var(--header-h);
     display: flex;
     flex-direction: column;
-    height: 100svh;
-    padding: calc(var(--header-h) + 20px) var(--gutter) 28px;
+    height: calc(100svh - var(--header-h));
+    padding-block: 20px 24px;
     overflow: hidden;
+  }
+
+  .story.is-pinned .story-head {
+    flex: none;
+    max-width: none;
+    padding-bottom: clamp(12px, 2vh, 20px);
+  }
+
+  .story.is-pinned .story-head h2 {
+    max-width: 24ch;
+    font-size: var(--text-xl);
+  }
+
+  .story.is-pinned .story-lede {
+    margin-top: 6px;
+    max-width: 58ch;
+    font-size: var(--text-sm);
   }
 
   .story.is-pinned .story-scenes {
@@ -815,17 +833,17 @@
     display: grid;
     grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
     align-items: stretch;
-    gap: clamp(32px, 5vw, 72px);
-    padding: clamp(18px, 2.6vw, 34px);
+    gap: clamp(24px, 4vw, 64px);
+    padding: clamp(16px, 2vw, 28px);
     border-radius: var(--r-lg);
   }
 
   .story.is-pinned .story-photo {
-    align-self: center;
+    align-self: stretch;
     aspect-ratio: auto;
     width: 100%;
     height: 100%;
-    max-height: min(60vh, 560px);
+    max-height: none;
     border-radius: var(--r-md);
   }
 
@@ -836,7 +854,7 @@
   .story.is-pinned .story-copy {
     align-self: center;
     padding: 0;
-    max-width: 44ch;
+    max-width: 46ch;
   }
 
   .story.is-pinned .story-title {
@@ -849,8 +867,9 @@
   }
 
   .story.is-pinned .story-controls {
-    margin-top: 18px;
-    padding-top: 16px;
+    flex: none;
+    margin-top: clamp(12px, 1.6vh, 18px);
+    padding-top: clamp(10px, 1.4vh, 16px);
   }
 }
 

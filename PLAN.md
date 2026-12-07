@@ -109,6 +109,21 @@ CDN libraries and animation hooks are loaded and ready.
 
 ### Done
 
+- Sun, Rain and Salt pinned stage recomposed: the heading moved inside the stage and now shares the
+  page's left line at every width, the stage is exactly `100svh - var(--header-h)` with
+  `--header-h` padding and scroll margin, the photo fills 55 to 60 percent of the width and the full
+  stage height, the copy is vertically centred beside it, and the indicator buttons sit at the
+  bottom. No more oversized beige card with a small photo floating in empty space.
+- "What helps" is now body size: sentence-case label at 600 and the line itself at 17px, both in
+  ink instead of faint grey.
+- The pin now runs only at `(min-width: 1024px) and (min-height: 640px) and (hover: hover) and
+  (pointer: fine)` with motion allowed. `js/animations.js` and `css/components.css` carry the same
+  query text. Phones in desktop-site mode (about 980px), tablets and short landscape windows get
+  the stacked scenes.
+- Checked all three scenes at 1440x900, 1280x800, 1024x768, 900x700, 768x1024, 390x844 and
+  1280x560 in Playwright: pin on only at the first three, no clipped copy, no header overlap, no
+  horizontal overflow in the story. The pass also caught a 16px hero overflow at 900px, fixed by
+  giving `.intro-panel` an explicit 100% width.
 - Quick quote cards now hold their own layout. Flex, gap, padding, min-height, border and radius
   live in `components.css`; Tailwind only drives hover, press, `aria-pressed` colour and motion.
   The cards keep their shape if the Play CDN is slow or blocked.
@@ -175,8 +190,6 @@ CDN libraries and animation hooks are loaded and ready.
 ### Next
 
 - Build the remaining pages in the order above: services, gallery, booking and contact.
-- Finish the home sections still marked in the build order: packages, reviews, service area and
-  FAQ.
 - Replace the sample phone, address, prices, reviews and photos before a real launch.
 - Run the Spanish pass over the new labels once the remaining sections exist.
 
