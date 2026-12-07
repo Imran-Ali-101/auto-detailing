@@ -102,3 +102,35 @@ Under `prefers-reduced-motion` the control still works as a three-position switc
 Dark theme, booking backend, analytics. The token layer keeps a slot for dark mode. The gallery,
 before/after slider, packages, reviews, service area and FAQ sections are still to come; their
 CDN libraries and animation hooks are loaded and ready.
+
+## Progress
+
+### Done
+
+- Quick quote cards now hold their own layout. Flex, gap, padding, min-height, border and radius
+  live in `components.css`; Tailwind only drives hover, press, `aria-pressed` colour and motion.
+  The cards keep their shape if the Play CDN is slow or blocked.
+- Removed the quick quote eyebrow. The hero kicker is the only uppercase label left; badge, step
+  counter, price label, includes label and hero caption are sentence case.
+- Replaced the dark hood close-up with a whole red convertible in low coastal light. New local
+  file `hero-coastal-sunset.webp`, 1600 by 2000, credit in `CREDITS.md`.
+- Replaced the cold grey droplet photo with warm rain on a vintage hood. New local file
+  `warm-rain-hood.webp`, 1000 by 1250, credit in `CREDITS.md`.
+- Checked both fixes at 390px and 1280px in Playwright, including selected quote state, step 3
+  pricing and the three-photo strip with real content loaded.
+
+### Next
+
+- Build the remaining pages in the order above: services, gallery, booking and contact.
+- Finish the home sections still marked in the build order: signature moment, packages,
+  before/after slider, reviews, service area and FAQ.
+- Replace the sample phone, address, prices, reviews and photos before a real launch.
+- Run the Spanish pass over the new labels once the remaining sections exist.
+
+### Known issues
+
+- Tailwind Play CDN prints its production warning. Expected for this static template; a compiled
+  stylesheet removes it without markup changes.
+- Only the home page is generated so far. Links to other pages point at files that do not exist
+  yet.
+- The hero and strip photos are licensed Unsplash samples, not photos of this shop's work.
