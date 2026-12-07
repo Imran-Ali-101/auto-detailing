@@ -125,6 +125,12 @@ CDN libraries and animation hooks are loaded and ready.
 - New local files `compare-before.webp` and `compare-after.webp`, 1600 by 1067, 3:2, with credits
   in `CREDITS.md`. The pair is two different cars and is labelled "Sample photos, not a customer's
   car." The caption and the sample note avoid claiming one car's result.
+- Before/after frame: the dark outline was the copper focus ring, not a border. The component
+  focuses itself on pointerdown, so Chrome kept a 2px copper ring after every drag. A pointer press
+  now sets `data-pointer-focus` and suppresses the ring until the next key press or blur. The frame
+  also gained the 1px `--line-strong` hairline DESIGN.md calls for. The sample note moved directly
+  under the frame, above the caption and the "See more results" link. Checked at 390px and 1280px
+  with mouse, keyboard focus and reduced motion.
 
 ### Next
 

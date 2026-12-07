@@ -631,6 +631,7 @@
   display: block;
   width: 100%;
   overflow: hidden;
+  border: 1px solid var(--border-strong);
   border-radius: var(--r-lg);
   background: var(--line);
   touch-action: pan-y;
@@ -638,6 +639,14 @@
 
 .compare-slider:focus-visible {
   outline-offset: 4px;
+}
+
+/* The slider focuses itself on pointerdown. That would leave the copper
+   keyboard ring around the photo after every drag, so the ring is suppressed
+   after a pointer press and restored by the next key press. */
+.compare-slider[data-pointer-focus]:focus,
+.compare-slider[data-pointer-focus]:focus-visible {
+  outline: none;
 }
 
 img-comparison-slider .compare-pane {
@@ -707,15 +716,20 @@ img-comparison-slider .compare-pane[slot="first"] {
 }
 
 .compare-caption {
+  display: grid;
+  gap: 10px;
+  padding-top: var(--sp-4);
+}
+
+.compare-caption-row {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-3) var(--sp-5);
-  padding-top: var(--sp-4);
 }
 
-.compare-caption p {
+.compare-caption-row p {
   max-width: 58ch;
   margin: 0;
   color: var(--text-soft);
@@ -728,8 +742,8 @@ img-comparison-slider .compare-pane[slot="first"] {
 }
 
 .compare-note {
-  margin-top: var(--sp-2);
-  color: var(--text-soft);
+  margin: 0;
+  color: var(--text-faint);
   font-size: 0.8125rem;
   line-height: 1.4;
 }

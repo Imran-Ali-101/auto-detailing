@@ -345,6 +345,20 @@
       sync();
       element.addEventListener('slide', sync);
 
+      /* Pointer presses focus the slider. Mark them so the copper keyboard
+         ring does not stay around the photo after a drag. */
+      element.addEventListener(
+        'pointerdown',
+        function () {
+          element.setAttribute('data-pointer-focus', '');
+        },
+        { capture: true, passive: true }
+      );
+
+      element.addEventListener('blur', function () {
+        element.removeAttribute('data-pointer-focus');
+      });
+
       /*
        * The pinned slider starts its keyboard animation on keydown and only
        * moves while the key is held, so a quick arrow tap can do nothing.
@@ -353,6 +367,7 @@
       element.addEventListener(
         'keydown',
         function (event) {
+          element.removeAttribute('data-pointer-focus');
           if (typeof element.slide !== 'function') return;
 
           var value = Number(element.exposure);

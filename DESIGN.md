@@ -80,20 +80,24 @@ Rules for every photo:
 ## Before / after
 
 One wide frame sits between "How we work" and the detail strip: 4:3 on phones, about 16:9 from
-720px up. It uses the pinned `img-comparison-slider`, not a hand-built slider. The divider is a
-2px paper line, the handle is a 44px paper disc with two teal chevrons, and the Before and After
-tags are sentence case in the top corners. No gradients, no uppercase labels.
+720px up. It uses the pinned `img-comparison-slider`, not a hand-built slider. The frame has a 1px
+`--line-strong` hairline border. The divider is a 2px paper line, the handle is a 44px paper disc
+with two teal chevrons, and the Before and After tags are sentence case in the top corners. No
+gradients, no uppercase labels.
 
 The handle is keyboard operable, carries `role="slider"` with `aria-valuemin`, `aria-valuemax`,
 `aria-valuenow` and a percentage `aria-valuetext`, and takes the same copper focus ring as the rest
-of the page. Vertical swipes keep scrolling the page; only horizontal drags move the divider.
+of the page. The component focuses itself on pointerdown, so a press sets `data-pointer-focus` and
+suppresses the ring; the next key press or blur clears the flag and returns the ring for keyboard
+use. Vertical swipes keep scrolling the page; only horizontal drags move the divider.
 
 The frame nudges itself 6% and back once, the first time it scrolls into view. It does not loop and
 does nothing under `prefers-reduced-motion`.
 
 The two frames are a sample pair from two different cars, chosen for a similar era, colour and
-framing. A small "Sample photos, not a customer's car." note sits under the caption, and the caption
-says "the kind of gloss" rather than claiming the right frame is the left car after work.
+framing. The "Sample photos, not a customer's car." note sits directly under the frame, above the
+caption and the gallery link, and the caption says "the kind of gloss" rather than claiming the
+right frame is the left car after work.
 
 ## Space and layout
 
