@@ -16,8 +16,9 @@ Three things should be recognisable at a glance:
 Deliberately absent: black backgrounds, red accents, carbon fibre, chrome UI effects, neon,
 checkered flags, stock tool icons, gradient headlines, stat rows, card walls and label rows.
 
-The hero kicker and the quick-quote eyebrow are the only small uppercase labels that introduce a
-section. The step count and sample badge are interface microcopy, not decoration.
+The hero kicker is the only small uppercase label on the page. The step count and sample badge are
+sentence-case interface microcopy, not decoration. The quote section starts with its badge and
+heading, with no eyebrow line above it.
 
 ## Palette
 
@@ -91,7 +92,7 @@ Rules for every photo:
 
 The estimate sits directly under the hero so the primary action lands on it. Desktop is a calm
 two-column split: a short promise on the left, a paper card on the right. Mobile stacks the intro
-and card.
+and card. The intro opens with the sample badge, not an eyebrow label.
 
 - One question per step: vehicle, service, estimate. Big cards, not a form.
 - Options are real buttons with `aria-pressed`; the selected card gets a teal border, a faint teal

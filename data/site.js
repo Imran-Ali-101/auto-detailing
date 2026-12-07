@@ -301,10 +301,6 @@ const site = {
     }
   },
   "quote": {
-    "eyebrow": {
-      "en": "Quick quote",
-      "es": "Cotización rápida"
-    },
     "heading": {
       "en": "A real range in three taps",
       "es": "Un rango real en tres toques"
