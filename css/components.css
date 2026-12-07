@@ -776,7 +776,6 @@
 }
 
 .package-line {
-  min-height: 4.65em;
   margin-top: var(--sp-3);
   color: var(--text-soft);
   font-size: var(--text-sm);
@@ -884,6 +883,12 @@
   .package-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  /* Equal-height card alignment only on desktop, where the grid stretches
+     three columns per row. Mobile stacks one card per row and reads tighter. */
+  .package-line {
+    min-height: 4.65em;
+  }
 }
 
 /* ---------- Reviews ---------- */
@@ -927,6 +932,7 @@
 }
 
 .review-sample {
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1005,16 +1011,32 @@
 }
 
 .review-pagination .swiper-pagination-bullet {
-  width: 8px;
-  height: 8px;
-  background: var(--border-strong);
+  position: relative;
+  width: 24px;
+  height: 24px;
+  background: transparent;
   opacity: 1;
-  transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.review-pagination .swiper-pagination-bullet::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--border-strong);
+  transition: background-color var(--dur-fast) var(--ease);
 }
 
 .review-pagination .swiper-pagination-bullet-active {
+  background: transparent;
+}
+
+.review-pagination .swiper-pagination-bullet-active::before {
   background: var(--teal);
-  transform: scale(1.15);
 }
 
 /* ---------- Service area ---------- */
@@ -1070,11 +1092,9 @@
   border: 0;
 }
 
-.map-attribution {
-  padding: 8px 12px;
-  color: var(--text-faint);
-  font-size: var(--text-xs);
-  line-height: 1.4;
+.map-open {
+  display: inline-block;
+  margin-top: var(--sp-3);
 }
 
 .map-link {
