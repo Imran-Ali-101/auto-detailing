@@ -19,6 +19,8 @@
         lang: 'en',
         menuOpen: false,
         scrolled: false,
+        coating: false,
+        coatingStatus: '',
 
         quote: {
           step: 1,
@@ -43,6 +45,18 @@
           waEs: ''
         },
         _quoteTimer: null,
+        packageCfg: {
+          phone: '',
+          shop: '',
+          waEn: '',
+          waEs: '',
+          onEn: '',
+          onEs: '',
+          offEn: '',
+          offEs: '',
+          coatingEn: '',
+          coatingEs: ''
+        },
 
         init: function () {
           var self = this;
@@ -62,6 +76,21 @@
             this.quoteCfg.shop = quoteSection.dataset.shop || '';
             this.quoteCfg.waEn = quoteSection.dataset.waEn || '';
             this.quoteCfg.waEs = quoteSection.dataset.waEs || '';
+          }
+
+          var packageSection = document.querySelector('[data-packages]');
+          if (packageSection) {
+            var pkg = packageSection.dataset;
+            this.packageCfg.phone = pkg.phone || '';
+            this.packageCfg.shop = pkg.shop || '';
+            this.packageCfg.waEn = pkg.waEn || '';
+            this.packageCfg.waEs = pkg.waEs || '';
+            this.packageCfg.onEn = pkg.onEn || '';
+            this.packageCfg.onEs = pkg.onEs || '';
+            this.packageCfg.offEn = pkg.offEn || '';
+            this.packageCfg.offEs = pkg.offEs || '';
+            this.packageCfg.coatingEn = pkg.coatingEn || '';
+            this.packageCfg.coatingEs = pkg.coatingEs || '';
           }
         },
 
@@ -93,6 +122,15 @@
           document.documentElement.lang = lang;
           applyLanguage(lang);
           this.quote.announce = '';
+          if (this.coatingStatus) {
+            this.coatingStatus = this.coating
+              ? lang === 'es'
+                ? this.packageCfg.onEs
+                : this.packageCfg.onEn
+              : lang === 'es'
+                ? this.packageCfg.offEs
+                : this.packageCfg.offEn;
+          }
         },
 
         /* ---------- Quick quote ---------- */
@@ -290,6 +328,110 @@
             .replace(/\{vehicle\}/g, this.quoteMessageLabel(this.quoteVehicleLabel()))
             .replace(/\{min\}/g, this.quote.min)
             .replace(/\{max\}/g, this.quote.max);
+
+          return fallback + '?text=' + encodeURIComponent(message);
+        },
+
+        /* ---------- Packages ---------- */
+
+        packageSetCoating: function () {
+          var self = this;
+          var cfg = this.packageCfg;
+          this.coating = !this.coating;
+
+          this.coatingStatus = this.coating
+            ? this.lang === 'es'
+              ? cfg.onEs
+              : cfg.onEn
+            : this.lang === 'es'
+              ? cfg.offEs
+              : cfg.offEn;
+
+          this.$nextTick(function () {
+            if (!window.gsap) return;
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+            var section = document.querySelector('[data-packages]');
+            if (!section) return;
+
+            window.gsap.fromTo(
+              section.querySelectorAll('.package-price-amount'),
+              { y: 4, opacity: 0.35 },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.26,
+                stagger: 0.04,
+                ease: 'power2.out',
+                clearProps: 'transform,opacity'
+              }
+            );
+          });
+        },
+
+        packageCard: function (element) {
+          return element.closest('.package-card');
+        },
+
+        packageCardName: function (element) {
+          var card = this.packageCard(element);
+          if (!card) return '';
+          return this.lang === 'es' ? card.dataset.packageEs : card.dataset.packageEn;
+        },
+
+        packagePrice: function (element) {
+          return '$' + (this.coating ? element.dataset.coatingPrice : element.dataset.basePrice);
+        },
+
+        packageLine: function (element) {
+          if (this.coating) {
+            return this.lang === 'es' ? element.dataset.coatingEs : element.dataset.coatingEn;
+          }
+          return this.lang === 'es' ? element.dataset.baseEs : element.dataset.baseEn;
+        },
+
+        packageBookHref: function (element) {
+          var card = this.packageCard(element);
+          if (!card) return 'booking.html';
+          return (
+            'booking.html?package=' +
+            encodeURIComponent(card.dataset.packageId) +
+            (this.coating ? '&coating=1' : '')
+          );
+        },
+
+        packageBookAria: function (element) {
+          var name = this.packageCardName(element);
+          return this.lang === 'es'
+            ? 'Reservar el paquete ' + name
+            : 'Book the ' + name + ' package';
+        },
+
+        packageWhatsAppAria: function (element) {
+          var name = this.packageCardName(element);
+          return this.lang === 'es'
+            ? 'Preguntar por el paquete ' + name + ' por WhatsApp'
+            : 'Ask about the ' + name + ' package on WhatsApp';
+        },
+
+        packageWhatsAppHref: function (element) {
+          var fallback = 'https://wa.me/' + this.packageCfg.phone;
+          var card = this.packageCard(element);
+          var cfg = this.packageCfg;
+          var template = this.lang === 'es' ? cfg.waEs : cfg.waEn;
+
+          if (!card || !template) return fallback;
+
+          var name = this.lang === 'es' ? card.dataset.packageEs : card.dataset.packageEn;
+          var price = '$' + (this.coating ? card.dataset.coatingPrice : card.dataset.basePrice);
+          var label = this.coating
+            ? name + (this.lang === 'es' ? cfg.coatingEs : cfg.coatingEn)
+            : name;
+
+          var message = template
+            .replace(/\{shop\}/g, cfg.shop)
+            .replace(/\{package\}/g, label)
+            .replace(/\{price\}/g, price);
 
           return fallback + '?text=' + encodeURIComponent(message);
         }

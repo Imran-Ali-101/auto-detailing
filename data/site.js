@@ -60,41 +60,176 @@ const site = {
     "Brandon",
     "Riverview"
   ],
-  "packages": [
-    {
-      "name": "Wash and interior",
-      "price": "from $95",
-      "note": "Sample price",
-      "summary": "A monthly reset for a car that is already in good shape.",
-      "includes": [
-        "Hand wash and dry",
-        "Interior vacuum and wipe-down",
-        "Glass, wheels and tires"
-      ]
+  "packages": {
+    "heading": {
+      "en": "Three ways to keep it clean",
+      "es": "Tres formas de mantenerlo limpio"
     },
-    {
-      "name": "Paint correction",
-      "price": "from $325",
-      "note": "Sample price",
-      "summary": "For dull paint, swirls and the light scratches that show in sun.",
-      "includes": [
-        "Paint decontamination",
-        "Two-stage machine polish",
-        "Sealant for six months"
-      ]
+    "lede": {
+      "en": "Pick the level of clean your car needs. Ceramic coating can be added to any of them.",
+      "es": "Elige el nivel de limpieza que necesita tu auto. El recubrimiento cerámico se puede agregar a cualquiera."
     },
-    {
-      "name": "Protection",
-      "price": "from $650",
-      "note": "Sample price",
-      "summary": "A longer layer for cars that sit outside in Florida weather.",
-      "includes": [
-        "Correction first, then coating",
-        "Glass and wheel faces",
-        "Simple care notes"
-      ]
-    }
-  ],
+    "sample": {
+      "en": "Sample prices",
+      "es": "Precios de ejemplo"
+    },
+    "priceNote": {
+      "en": "Sample prices. We confirm the final price after we see the car.",
+      "es": "Precios de ejemplo. Confirmamos el precio final después de ver el auto."
+    },
+    "popular": {
+      "en": "Most popular",
+      "es": "El más elegido"
+    },
+    "from": {
+      "en": "From",
+      "es": "Desde"
+    },
+    "toggle": {
+      "en": "Add ceramic coating",
+      "es": "Agregar recubrimiento cerámico"
+    },
+    "coatingNote": {
+      "en": "A hard, slick layer that helps paint hold up to Tampa sun, rain and salt air.",
+      "es": "Una capa dura y lisa que ayuda a la pintura a resistir el sol, la lluvia y la sal de Tampa."
+    },
+    "coatingTag": {
+      "en": "with ceramic",
+      "es": "con cerámica"
+    },
+    "coatingOn": {
+      "en": "Ceramic coating added. Prices include the extra layer.",
+      "es": "Recubrimiento cerámico agregado. Los precios incluyen la capa adicional."
+    },
+    "coatingOff": {
+      "en": "Ceramic coating removed. Prices are back to the base packages.",
+      "es": "Recubrimiento cerámico quitado. Los precios vuelven a los paquetes base."
+    },
+    "book": {
+      "en": "Book this",
+      "es": "Reservar esto"
+    },
+    "whatsappCta": {
+      "en": "Ask on WhatsApp",
+      "es": "Preguntar por WhatsApp"
+    },
+    "whatsappMessage": {
+      "en": "Hi {shop}, I'd like to ask about the {package} package, from {price}.",
+      "es": "Hola {shop}, quiero preguntar sobre el paquete {package}, desde {price}."
+    },
+    "coatingPhrase": {
+      "en": " with ceramic coating",
+      "es": " con recubrimiento cerámico"
+    },
+    "items": [
+      {
+        "id": "essential",
+        "name": {
+          "en": "Essential",
+          "es": "Esencial"
+        },
+        "base": 185,
+        "coatingPrice": 435,
+        "summary": {
+          "en": "A regular reset for a car that is already in good shape.",
+          "es": "Un repaso regular para un auto que ya está en buen estado."
+        },
+        "coatingLine": {
+          "en": "The same reset, plus a ceramic layer that helps rain and salt slide off.",
+          "es": "El mismo repaso, más una capa cerámica que ayuda a que la lluvia y la sal resbalen."
+        },
+        "includes": [
+          {
+            "en": "Hand wash and dry",
+            "es": "Lavado a mano y secado"
+          },
+          {
+            "en": "Interior vacuum and wipe-down",
+            "es": "Aspirado y limpieza del interior"
+          },
+          {
+            "en": "Glass, wheels and tires",
+            "es": "Vidrios, rines y llantas"
+          },
+          {
+            "en": "A walk-around before we start",
+            "es": "Una revisión juntos antes de empezar"
+          }
+        ]
+      },
+      {
+        "id": "signature",
+        "name": {
+          "en": "Signature",
+          "es": "Signature"
+        },
+        "base": 345,
+        "coatingPrice": 645,
+        "popular": true,
+        "summary": {
+          "en": "The clean most cars actually need, inside and out.",
+          "es": "La limpieza que la mayoría de los autos necesita, por dentro y por fuera."
+        },
+        "coatingLine": {
+          "en": "The full clean, plus ceramic over the fresh polish so the gloss holds up.",
+          "es": "La limpieza completa, más cerámica sobre el pulido fresco para que el brillo dure."
+        },
+        "includes": [
+          {
+            "en": "Everything in Essential",
+            "es": "Todo lo de Esencial"
+          },
+          {
+            "en": "Paint decontamination and machine polish",
+            "es": "Descontaminación y pulido a máquina"
+          },
+          {
+            "en": "Leather or fabric cleaned and protected",
+            "es": "Piel o tela limpia y protegida"
+          },
+          {
+            "en": "A sealant that lasts about six months",
+            "es": "Un sellador que dura unos seis meses"
+          }
+        ]
+      },
+      {
+        "id": "ultimate",
+        "name": {
+          "en": "Ultimate",
+          "es": "Ultimate"
+        },
+        "base": 595,
+        "coatingPrice": 945,
+        "summary": {
+          "en": "For a car you plan to keep, or one that lives outside.",
+          "es": "Para un auto que piensas conservar, o uno que vive afuera."
+        },
+        "coatingLine": {
+          "en": "Everything in Ultimate, plus our longest-lasting ceramic layer.",
+          "es": "Todo lo de Ultimate, más nuestra capa cerámica de mayor duración."
+        },
+        "includes": [
+          {
+            "en": "Everything in Signature",
+            "es": "Todo lo de Signature"
+          },
+          {
+            "en": "Two-stage paint correction",
+            "es": "Corrección de pintura en dos etapas"
+          },
+          {
+            "en": "Wheels off, faces cleaned",
+            "es": "Rines desmontados y limpieza de caras"
+          },
+          {
+            "en": "Full interior deep clean",
+            "es": "Limpieza profunda de todo el interior"
+          }
+        ]
+      }
+    ]
+  },
   "reviews": [
     {
       "quote": "The car came back looking like it had been kept in a garage. They explained what the paint needed and what it did not.",

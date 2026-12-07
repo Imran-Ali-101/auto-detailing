@@ -259,6 +259,137 @@
       </div>
     </section>
 
+    <section class="packages wrap" id="packages" aria-labelledby="packages-title" data-packages
+      data-shop="Gulf Standard" data-phone="18135550147"
+      data-wa-en="Hi {shop}, I&#39;d like to ask about the {package} package, from {price}." data-wa-es="Hola {shop}, quiero preguntar sobre el paquete {package}, desde {price}."
+      data-on-en="Ceramic coating added. Prices include the extra layer." data-on-es="Recubrimiento cerámico agregado. Los precios incluyen la capa adicional."
+      data-off-en="Ceramic coating removed. Prices are back to the base packages." data-off-es="Recubrimiento cerámico quitado. Los precios vuelven a los paquetes base."
+      data-coating-en=" with ceramic coating" data-coating-es=" con recubrimiento cerámico">
+      <div class="packages-head" data-reveal>
+        <h2 id="packages-title" data-en="Three ways to keep it clean" data-es="Tres formas de mantenerlo limpio">Three ways to keep it clean</h2>
+        <p class="lede" data-en="Pick the level of clean your car needs. Ceramic coating can be added to any of them." data-es="Elige el nivel de limpieza que necesita tu auto. El recubrimiento cerámico se puede agregar a cualquiera.">Pick the level of clean your car needs. Ceramic coating can be added to any of them.</p>
+      </div>
+
+      <div class="packages-toolbar" data-reveal>
+        <div class="coating-control">
+          <button class="coating-switch transition-colors duration-200" type="button" role="switch" aria-checked="false" :aria-checked="coating" aria-describedby="coating-note" @click="packageSetCoating()">
+            <span class="coating-track" aria-hidden="true"><span class="coating-thumb"></span></span>
+            <span class="coating-label" data-en="Add ceramic coating" data-es="Agregar recubrimiento cerámico">Add ceramic coating</span>
+          </button>
+          <p class="coating-note" id="coating-note" data-en="A hard, slick layer that helps paint hold up to Tampa sun, rain and salt air." data-es="Una capa dura y lisa que ayuda a la pintura a resistir el sol, la lluvia y la sal de Tampa.">A hard, slick layer that helps paint hold up to Tampa sun, rain and salt air.</p>
+        </div>
+        <span class="quote-badge" data-en="Sample prices" data-es="Precios de ejemplo">Sample prices</span>
+        <p class="sr-only" role="status" aria-live="polite" x-text="coatingStatus"></p>
+      </div>
+
+      <div class="package-grid">
+
+        <article class="package-card" data-package-id="essential" data-package-en="Essential" data-package-es="Esencial" data-base-price="185" data-coating-price="435">
+          <div class="package-name-row">
+            <h3 class="package-name" data-en="Essential" data-es="Esencial">Essential</h3>
+
+          </div>
+          <p class="package-line" x-text="packageLine($el)" data-base-en="A regular reset for a car that is already in good shape." data-base-es="Un repaso regular para un auto que ya está en buen estado." data-coating-en="The same reset, plus a ceramic layer that helps rain and salt slide off." data-coating-es="El mismo repaso, más una capa cerámica que ayuda a que la lluvia y la sal resbalen.">A regular reset for a car that is already in good shape.</p>
+          <p class="package-price">
+            <span class="package-price-label" data-en="From" data-es="Desde">From</span>
+            <span class="package-price-amount" x-text="packagePrice($el)" data-base-price="185" data-coating-price="435">$185</span>
+            <span class="package-price-tag" x-show="coating" x-cloak data-en="with ceramic" data-es="con cerámica">with ceramic</span>
+          </p>
+          <ul class="package-list">
+
+            <li data-en="Hand wash and dry" data-es="Lavado a mano y secado">Hand wash and dry</li>
+
+            <li data-en="Interior vacuum and wipe-down" data-es="Aspirado y limpieza del interior">Interior vacuum and wipe-down</li>
+
+            <li data-en="Glass, wheels and tires" data-es="Vidrios, rines y llantas">Glass, wheels and tires</li>
+
+            <li data-en="A walk-around before we start" data-es="Una revisión juntos antes de empezar">A walk-around before we start</li>
+
+          </ul>
+          <div class="package-actions">
+            <a class="btn btn-primary package-book justify-center transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html?package=essential" :href="packageBookHref($el)" aria-label="Book the Essential package" :aria-label="packageBookAria($el)">
+              <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+              <span data-en="Book this" data-es="Reservar esto">Book this</span>
+            </a>
+            <a class="package-wa transition-colors duration-200 hover:text-teal" href="https://wa.me/18135550147" :href="packageWhatsAppHref($el)" aria-label="Ask about the Essential package on WhatsApp" :aria-label="packageWhatsAppAria($el)" target="_blank" rel="noopener">
+              <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+              <span data-en="Ask on WhatsApp" data-es="Preguntar por WhatsApp">Ask on WhatsApp</span>
+            </a>
+          </div>
+        </article>
+
+        <article class="package-card package-card-popular" data-package-id="signature" data-package-en="Signature" data-package-es="Signature" data-base-price="345" data-coating-price="645">
+          <div class="package-name-row">
+            <h3 class="package-name" data-en="Signature" data-es="Signature">Signature</h3>
+            <p class="package-badge"><span class="package-badge-dot" aria-hidden="true"></span><span data-en="Most popular" data-es="El más elegido">Most popular</span></p>
+          </div>
+          <p class="package-line" x-text="packageLine($el)" data-base-en="The clean most cars actually need, inside and out." data-base-es="La limpieza que la mayoría de los autos necesita, por dentro y por fuera." data-coating-en="The full clean, plus ceramic over the fresh polish so the gloss holds up." data-coating-es="La limpieza completa, más cerámica sobre el pulido fresco para que el brillo dure.">The clean most cars actually need, inside and out.</p>
+          <p class="package-price">
+            <span class="package-price-label" data-en="From" data-es="Desde">From</span>
+            <span class="package-price-amount" x-text="packagePrice($el)" data-base-price="345" data-coating-price="645">$345</span>
+            <span class="package-price-tag" x-show="coating" x-cloak data-en="with ceramic" data-es="con cerámica">with ceramic</span>
+          </p>
+          <ul class="package-list">
+
+            <li data-en="Everything in Essential" data-es="Todo lo de Esencial">Everything in Essential</li>
+
+            <li data-en="Paint decontamination and machine polish" data-es="Descontaminación y pulido a máquina">Paint decontamination and machine polish</li>
+
+            <li data-en="Leather or fabric cleaned and protected" data-es="Piel o tela limpia y protegida">Leather or fabric cleaned and protected</li>
+
+            <li data-en="A sealant that lasts about six months" data-es="Un sellador que dura unos seis meses">A sealant that lasts about six months</li>
+
+          </ul>
+          <div class="package-actions">
+            <a class="btn btn-primary package-book justify-center transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html?package=signature" :href="packageBookHref($el)" aria-label="Book the Signature package" :aria-label="packageBookAria($el)">
+              <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+              <span data-en="Book this" data-es="Reservar esto">Book this</span>
+            </a>
+            <a class="package-wa transition-colors duration-200 hover:text-teal" href="https://wa.me/18135550147" :href="packageWhatsAppHref($el)" aria-label="Ask about the Signature package on WhatsApp" :aria-label="packageWhatsAppAria($el)" target="_blank" rel="noopener">
+              <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+              <span data-en="Ask on WhatsApp" data-es="Preguntar por WhatsApp">Ask on WhatsApp</span>
+            </a>
+          </div>
+        </article>
+
+        <article class="package-card" data-package-id="ultimate" data-package-en="Ultimate" data-package-es="Ultimate" data-base-price="595" data-coating-price="945">
+          <div class="package-name-row">
+            <h3 class="package-name" data-en="Ultimate" data-es="Ultimate">Ultimate</h3>
+
+          </div>
+          <p class="package-line" x-text="packageLine($el)" data-base-en="For a car you plan to keep, or one that lives outside." data-base-es="Para un auto que piensas conservar, o uno que vive afuera." data-coating-en="Everything in Ultimate, plus our longest-lasting ceramic layer." data-coating-es="Todo lo de Ultimate, más nuestra capa cerámica de mayor duración.">For a car you plan to keep, or one that lives outside.</p>
+          <p class="package-price">
+            <span class="package-price-label" data-en="From" data-es="Desde">From</span>
+            <span class="package-price-amount" x-text="packagePrice($el)" data-base-price="595" data-coating-price="945">$595</span>
+            <span class="package-price-tag" x-show="coating" x-cloak data-en="with ceramic" data-es="con cerámica">with ceramic</span>
+          </p>
+          <ul class="package-list">
+
+            <li data-en="Everything in Signature" data-es="Todo lo de Signature">Everything in Signature</li>
+
+            <li data-en="Two-stage paint correction" data-es="Corrección de pintura en dos etapas">Two-stage paint correction</li>
+
+            <li data-en="Wheels off, faces cleaned" data-es="Rines desmontados y limpieza de caras">Wheels off, faces cleaned</li>
+
+            <li data-en="Full interior deep clean" data-es="Limpieza profunda de todo el interior">Full interior deep clean</li>
+
+          </ul>
+          <div class="package-actions">
+            <a class="btn btn-primary package-book justify-center transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html?package=ultimate" :href="packageBookHref($el)" aria-label="Book the Ultimate package" :aria-label="packageBookAria($el)">
+              <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+              <span data-en="Book this" data-es="Reservar esto">Book this</span>
+            </a>
+            <a class="package-wa transition-colors duration-200 hover:text-teal" href="https://wa.me/18135550147" :href="packageWhatsAppHref($el)" aria-label="Ask about the Ultimate package on WhatsApp" :aria-label="packageWhatsAppAria($el)" target="_blank" rel="noopener">
+              <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+              <span data-en="Ask on WhatsApp" data-es="Preguntar por WhatsApp">Ask on WhatsApp</span>
+            </a>
+          </div>
+        </article>
+
+      </div>
+      <p class="package-price-note" data-en="Sample prices. We confirm the final price after we see the car." data-es="Precios de ejemplo. Confirmamos el precio final después de ver el auto.">Sample prices. We confirm the final price after we see the car.</p>
+    </section>
+
     <section class="compare wrap" aria-labelledby="compare-caption" data-compare>
       <figure class="compare-figure" data-reveal>
         <img-comparison-slider class="compare-slider" data-start="50" role="slider" tabindex="0"

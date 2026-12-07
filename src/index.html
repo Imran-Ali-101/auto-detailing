@@ -209,6 +209,63 @@
       </div>
     </section>
 
+    <section class="packages wrap" id="packages" aria-labelledby="packages-title" data-packages
+      data-shop="{{shop.name}}" data-phone="{{contact.whatsappDigits}}"
+      data-wa-en="{{packages.whatsappMessage.en}}" data-wa-es="{{packages.whatsappMessage.es}}"
+      data-on-en="{{packages.coatingOn.en}}" data-on-es="{{packages.coatingOn.es}}"
+      data-off-en="{{packages.coatingOff.en}}" data-off-es="{{packages.coatingOff.es}}"
+      data-coating-en="{{packages.coatingPhrase.en}}" data-coating-es="{{packages.coatingPhrase.es}}">
+      <div class="packages-head" data-reveal>
+        <h2 id="packages-title" data-en="{{packages.heading.en}}" data-es="{{packages.heading.es}}">{{packages.heading.en}}</h2>
+        <p class="lede" data-en="{{packages.lede.en}}" data-es="{{packages.lede.es}}">{{packages.lede.en}}</p>
+      </div>
+
+      <div class="packages-toolbar" data-reveal>
+        <div class="coating-control">
+          <button class="coating-switch transition-colors duration-200" type="button" role="switch" aria-checked="false" :aria-checked="coating" aria-describedby="coating-note" @click="packageSetCoating()">
+            <span class="coating-track" aria-hidden="true"><span class="coating-thumb"></span></span>
+            <span class="coating-label" data-en="{{packages.toggle.en}}" data-es="{{packages.toggle.es}}">{{packages.toggle.en}}</span>
+          </button>
+          <p class="coating-note" id="coating-note" data-en="{{packages.coatingNote.en}}" data-es="{{packages.coatingNote.es}}">{{packages.coatingNote.en}}</p>
+        </div>
+        <span class="quote-badge" data-en="{{packages.sample.en}}" data-es="{{packages.sample.es}}">{{packages.sample.en}}</span>
+        <p class="sr-only" role="status" aria-live="polite" x-text="coatingStatus"></p>
+      </div>
+
+      <div class="package-grid">
+        {{#each packages.items}}
+        <article class="package-card{{#if popular}} package-card-popular{{/if}}" data-package-id="{{id}}" data-package-en="{{name.en}}" data-package-es="{{name.es}}" data-base-price="{{base}}" data-coating-price="{{coatingPrice}}">
+          <div class="package-name-row">
+            <h3 class="package-name" data-en="{{name.en}}" data-es="{{name.es}}">{{name.en}}</h3>
+            {{#if popular}}<p class="package-badge"><span class="package-badge-dot" aria-hidden="true"></span><span data-en="{{@root.packages.popular.en}}" data-es="{{@root.packages.popular.es}}">{{@root.packages.popular.en}}</span></p>{{/if}}
+          </div>
+          <p class="package-line" x-text="packageLine($el)" data-base-en="{{summary.en}}" data-base-es="{{summary.es}}" data-coating-en="{{coatingLine.en}}" data-coating-es="{{coatingLine.es}}">{{summary.en}}</p>
+          <p class="package-price">
+            <span class="package-price-label" data-en="{{@root.packages.from.en}}" data-es="{{@root.packages.from.es}}">{{@root.packages.from.en}}</span>
+            <span class="package-price-amount" x-text="packagePrice($el)" data-base-price="{{base}}" data-coating-price="{{coatingPrice}}">${{base}}</span>
+            <span class="package-price-tag" x-show="coating" x-cloak data-en="{{@root.packages.coatingTag.en}}" data-es="{{@root.packages.coatingTag.es}}">{{@root.packages.coatingTag.en}}</span>
+          </p>
+          <ul class="package-list">
+            {{#each includes}}
+            <li data-en="{{en}}" data-es="{{es}}">{{en}}</li>
+            {{/each}}
+          </ul>
+          <div class="package-actions">
+            <a class="btn btn-primary package-book justify-center transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html?package={{id}}" :href="packageBookHref($el)" aria-label="Book the {{name.en}} package" :aria-label="packageBookAria($el)">
+              <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+              <span data-en="{{@root.packages.book.en}}" data-es="{{@root.packages.book.es}}">{{@root.packages.book.en}}</span>
+            </a>
+            <a class="package-wa transition-colors duration-200 hover:text-teal" href="https://wa.me/{{@root.contact.whatsappDigits}}" :href="packageWhatsAppHref($el)" aria-label="Ask about the {{name.en}} package on WhatsApp" :aria-label="packageWhatsAppAria($el)" target="_blank" rel="noopener">
+              <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+              <span data-en="{{@root.packages.whatsappCta.en}}" data-es="{{@root.packages.whatsappCta.es}}">{{@root.packages.whatsappCta.en}}</span>
+            </a>
+          </div>
+        </article>
+        {{/each}}
+      </div>
+      <p class="package-price-note" data-en="{{packages.priceNote.en}}" data-es="{{packages.priceNote.es}}">{{packages.priceNote.en}}</p>
+    </section>
+
     <section class="compare wrap" aria-labelledby="compare-caption" data-compare>
       <figure class="compare-figure" data-reveal>
         <img-comparison-slider class="compare-slider" data-start="50" role="slider" tabindex="0"
