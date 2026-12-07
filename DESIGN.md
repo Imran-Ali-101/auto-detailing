@@ -132,18 +132,22 @@ message that includes the package name, the price and the coating state.
 Alpine.js owns the toggle state. Tailwind is only used for hover, press, transition and
 `aria-checked` colour. GSAP adds a subtle 0.26s stagger fade on the price numbers when the toggle
 flips. The structural layout (grid, padding, borders, radius) lives in `components.css` so nothing
-collapses if the Tailwind CDN fails. The toggle is keyboard and screen-reader friendly.
+collapses if the Tailwind CDN fails. The toggle is keyboard and screen-reader friendly. The
+description line uses a content-driven height on mobile and a fixed three-line minimum only at the
+desktop grid breakpoint, so mobile stacks tighter and desktop keeps equal-height cards.
 
 ## Reviews
 
 One large review at a time, swipeable. Swiper (already loaded) drives it with prev/next arrows,
-clickable pagination dots and a live region that announces the current review index. Every review
-is labelled "Sample review". No invented rating totals or review counts.
+clickable pagination dots (24px hit area, small visual dot) and a live region that announces the
+current review index. The "Sample review" badge hugs its text via `align-self: flex-start` inside the
+slide flex column. Every review is labelled "Sample review". No invented rating totals or counts.
 
 ## Service area
 
 Chips for Tampa, South Tampa, Hyde Park, Westchase, Brandon. A plain line about mobile service.
-A lazy-loaded OpenStreetMap iframe of the Tampa area — no API key needed.
+A lazy-loaded OpenStreetMap iframe of the Tampa area — no API key needed, with a quiet
+"Open in Google Maps" text link below it.
 
 ## FAQ
 
