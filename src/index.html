@@ -209,6 +209,51 @@
       </div>
     </section>
 
+    <section class="story" id="story" aria-labelledby="story-title" data-story>
+      <div class="story-head wrap">
+        <h2 id="story-title" data-en="{{story.heading.en}}" data-es="{{story.heading.es}}">{{story.heading.en}}</h2>
+        <p class="lede story-lede" data-en="{{story.lede.en}}" data-es="{{story.lede.es}}">{{story.lede.en}}</p>
+      </div>
+
+      <div class="story-track wrap" data-story-track>
+        <div class="story-stage" data-story-stage>
+          <div class="story-scenes">
+            {{#each story.scenes}}
+            <figure class="story-scene story-scene-{{id}}" data-story-scene>
+              <div class="story-photo">
+                <img src="{{photo.src}}" width="{{photo.width}}" height="{{photo.height}}" alt="{{photo.alt}}" loading="lazy" decoding="async">
+              </div>
+              <figcaption class="story-copy">
+                <h3 class="story-title" data-en="{{title.en}}" data-es="{{title.es}}">{{title.en}}</h3>
+                <p class="story-body" data-en="{{body.en}}" data-es="{{body.es}}">{{body.en}}</p>
+                <p class="story-helps">
+                  <span class="story-helps-label" data-en="{{@root.story.helpsLabel.en}}" data-es="{{@root.story.helpsLabel.es}}">{{@root.story.helpsLabel.en}}</span>
+                  <span data-en="{{helps.en}}" data-es="{{helps.es}}">{{helps.en}}</span>
+                </p>
+              </figcaption>
+            </figure>
+            {{/each}}
+          </div>
+
+          <div class="story-controls">
+            <div class="story-jumps" role="group" aria-label="{{story.indicatorLabel.en}}" data-aria-en="{{story.indicatorLabel.en}}" data-aria-es="{{story.indicatorLabel.es}}">
+              {{#each story.scenes}}
+              <button class="story-jump transition-colors duration-200 hover:border-line-strong active:translate-y-px" type="button" data-story-jump="{{@index}}" aria-pressed="{{#if @first}}true{{else}}false{{/if}}">
+                <span class="story-jump-dot" aria-hidden="true"></span>
+                <span data-en="{{label.en}}" data-es="{{label.es}}">{{label.en}}</span>
+              </button>
+              {{/each}}
+            </div>
+            <div class="story-links">
+              <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="#packages"><span data-en="{{story.seePackages.en}}" data-es="{{story.seePackages.es}}">{{story.seePackages.en}}</span></a>
+              <a class="btn btn-primary story-book transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html"><span data-en="{{story.book.en}}" data-es="{{story.book.es}}">{{story.book.en}}</span></a>
+            </div>
+            <p class="sr-only" role="status" aria-live="polite" data-story-status></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="photo-strip wrap" aria-label="Detailing details" :aria-label="lang === 'es' ? 'Detalles de detallado' : 'Detailing details'" data-strip>
       <div class="strip-grid">
         {{#each photos.strip}}

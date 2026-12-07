@@ -609,6 +609,121 @@ const site = {
       "es": "Ver los servicios"
     }
   },
+  "story": {
+    "heading": {
+      "en": "What Tampa does to a car",
+      "es": "Lo que Tampa le hace a un auto"
+    },
+    "lede": {
+      "en": "Sun, rain and salt, in the order a week usually brings them.",
+      "es": "Sol, lluvia y sal, en el orden en que suelen llegar en una semana."
+    },
+    "indicatorLabel": {
+      "en": "Jump to a scene",
+      "es": "Ir a una escena"
+    },
+    "helpsLabel": {
+      "en": "What helps",
+      "es": "Lo que ayuda"
+    },
+    "seePackages": {
+      "en": "See packages",
+      "es": "Ver paquetes"
+    },
+    "book": {
+      "en": "Book",
+      "es": "Reservar"
+    },
+    "scenes": [
+      {
+        "id": "sun",
+        "label": {
+          "en": "Sun",
+          "es": "Sol"
+        },
+        "title": {
+          "en": "Sun dulls the paint",
+          "es": "El sol apaga el brillo"
+        },
+        "body": {
+          "en": "Strong sun all year fades clear coat and leaves older paint chalky.",
+          "es": "El sol fuerte todo el año apaga el barniz y deja la pintura vieja opaca."
+        },
+        "helps": {
+          "en": "A polish, then a sealant or ceramic layer",
+          "es": "Un pulido y luego sellador o cerámica"
+        },
+        "photo": {
+          "src": "assets/images/story-sun.webp",
+          "width": 1400,
+          "height": 934,
+          "alt": "Warm sunlight on the paint of a parked car",
+          "credit": {
+            "name": "lesha tuman",
+            "url": "https://unsplash.com/photos/Q5gkaC0RFZY"
+          }
+        }
+      },
+      {
+        "id": "rain",
+        "label": {
+          "en": "Rain",
+          "es": "Lluvia"
+        },
+        "title": {
+          "en": "Rain leaves its marks",
+          "es": "La lluvia deja marcas"
+        },
+        "body": {
+          "en": "Afternoon storms leave water sitting on the paint, and it dries in spots.",
+          "es": "Las tormentas de la tarde dejan agua sobre la pintura y se seca en manchas."
+        },
+        "helps": {
+          "en": "A sealant or ceramic layer, so water beads and rolls off",
+          "es": "Sellador o cerámica, para que el agua gotee y resbale"
+        },
+        "photo": {
+          "src": "assets/images/story-rain.webp",
+          "width": 1400,
+          "height": 883,
+          "alt": "Rain drops beaded on a car surface on a wet day",
+          "credit": {
+            "name": "bady abbas",
+            "url": "https://unsplash.com/photos/EUGYJXzA4mI"
+          }
+        }
+      },
+      {
+        "id": "salt",
+        "label": {
+          "en": "Salt",
+          "es": "Sal"
+        },
+        "title": {
+          "en": "Salt rides the air",
+          "es": "La sal viaja en el aire"
+        },
+        "body": {
+          "en": "Sea air carries salt onto paint, glass and trim, and it stays until it is rinsed.",
+          "es": "El aire del mar lleva sal a la pintura, el vidrio y los empaques, y se queda hasta que la enjuagas."
+        },
+        "helps": {
+          "en": "A regular rinse, and a coating that makes salt easier to wash away",
+          "es": "Un enjuague regular y un recubrimiento que hace más fácil quitar la sal"
+        },
+        "photo": {
+          "src": "assets/images/story-salt.webp",
+          "width": 1280,
+          "height": 914,
+          "alt": "A car on a winding coastal road above the sea",
+          "credit": {
+            "name": "Thomas K",
+            "url": "https://unsplash.com/photos/f2dUxUrDuQk"
+          }
+        }
+      }
+    ]
+  },
   "quote": {
     "heading": {
       "en": "A real range in three taps",

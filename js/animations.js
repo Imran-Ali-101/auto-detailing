@@ -97,23 +97,132 @@
     }
   }
 
-  /* Reserved for the Sun, Rain, Salt story block. The selector is empty for
-     now; when the block is added, its lines animate on scroll. */
-  gsap.utils.toArray('[data-story]').forEach(function (section) {
-    var lines = section.querySelectorAll('[data-story-line]');
-    if (!lines.length) return;
+  /*
+   * Sun, Rain, Salt story. The markup is a plain stacked list so it reads
+   * without JS. On a wide screen with motion allowed it becomes one short
+   * pinned stage, scrubbed by ordinary scroll: photo crossfade with a slight
+   * scale, text swap and tint shift. Mobile keeps the stacked scenes.
+   */
+  var story = document.querySelector('[data-story]');
+  if (story) {
+    var scenes = Array.prototype.slice.call(story.querySelectorAll('[data-story-scene]'));
+    var jumps = Array.prototype.slice.call(story.querySelectorAll('[data-story-jump]'));
+    var status = story.querySelector('[data-story-status]');
+    var storyTrigger = null;
 
-    gsap.from(lines, {
-      yPercent: 32,
-      opacity: 0.25,
-      stagger: 0.06,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: section,
-        start: 'top 75%',
-        end: 'bottom 45%',
-        scrub: true
+    var setActive = function (index) {
+      jumps.forEach(function (button, i) {
+        button.setAttribute('aria-pressed', i === index ? 'true' : 'false');
+      });
+    };
+
+    var announce = function (index) {
+      var button = jumps[index];
+      if (status && button) status.textContent = button.textContent.trim();
+    };
+
+    var jumpToScene = function (index) {
+      var smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (storyTrigger) {
+        var span = storyTrigger.end - storyTrigger.start;
+        var target =
+          index === 0
+            ? storyTrigger.start + 1
+            : index === scenes.length - 1
+              ? storyTrigger.end - 2
+              : storyTrigger.start + span * (index / (scenes.length - 1));
+        window.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' });
+      } else if (scenes[index]) {
+        var header = document.querySelector('.site-header');
+        var offset = header ? header.offsetHeight + 16 : 80;
+        var top = scenes[index].getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top: top, behavior: smooth ? 'smooth' : 'auto' });
       }
+
+      setActive(index);
+      announce(index);
+    };
+
+    jumps.forEach(function (button, i) {
+      button.addEventListener('click', function () {
+        jumpToScene(i);
+      });
     });
-  });
+
+    if (hasScroll && scenes.length === 3) {
+      var storyMedia = gsap.matchMedia();
+
+      storyMedia.add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', function () {
+        story.classList.add('is-pinned');
+
+        var timeline = gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: {
+            trigger: story.querySelector('[data-story-track]'),
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.5,
+            invalidateOnRefresh: true,
+            onUpdate: function (self) {
+              var index =
+                self.progress < 0.37 ? 0 : self.progress < 0.69 ? 1 : 2;
+              if (story._storyIndex !== index) {
+                story._storyIndex = index;
+                setActive(index);
+              }
+            }
+          }
+        });
+
+        storyTrigger = timeline.scrollTrigger;
+
+        /* Photos crossfade with a slight scale, but the copy clears before
+           the next copy arrives so two headlines never sit on top of each
+           other. Positions are timeline fractions. */
+        var timing = [
+          { scaleEnd: 0.42, photoOut: 0.3, copyOut: 0.28 },
+          { in: 0.34, scaleEnd: 0.71, photoOut: 0.63, copyOut: 0.61 },
+          { in: 0.66, scaleEnd: 1, photoOut: null, copyOut: null }
+        ];
+
+        scenes.forEach(function (scene, i) {
+          var photo = scene.querySelector('.story-photo img');
+          var copy = scene.querySelector('.story-copy');
+          var t = timing[i];
+
+          if (i > 0) {
+            gsap.set(scene, { opacity: 0 });
+            gsap.set(copy, { y: 26, opacity: 0 });
+            timeline
+              .to(scene, { opacity: 1, duration: 0.08 }, t.in)
+              .to(copy, { y: 0, opacity: 1, duration: 0.04 }, t.in + 0.04);
+          }
+
+          timeline.fromTo(
+            photo,
+            { scale: 1.06 },
+            { scale: 1, duration: t.scaleEnd - (t.in || 0) },
+            t.in || 0
+          );
+
+          if (t.photoOut !== null) {
+            timeline
+              .to(copy, { y: -16, opacity: 0, duration: 0.04 }, t.copyOut)
+              .to(scene, { opacity: 0, duration: 0.08 }, t.photoOut);
+          }
+        });
+
+        setActive(0);
+
+        return function () {
+          story.classList.remove('is-pinned');
+          story._storyIndex = null;
+          storyTrigger = null;
+          gsap.set(scenes, { clearProps: 'all' });
+          setActive(0);
+        };
+      });
+    }
+  }
 })();

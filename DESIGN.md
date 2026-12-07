@@ -66,6 +66,9 @@ The set is chosen for Gulf light and for the work itself, not for a particular c
 | Strip 3 | `interior-tan-leather.webp` | 1000 wide | Clean tan leather, the interior half of the offer. |
 | Compare before | `compare-before.webp` | 1600 by 1067, 3:2 | Dust and sun-faded paint on a vintage hood. Shown left of the divider. |
 | Compare after | `compare-after.webp` | 1600 by 1068, 3:2 | Polished sage-grey paint on a classic hood and fender, same palette as the before frame. Shown right of the divider. |
+| Story sun | `story-sun.webp` | 1400 by 934 | An old parked car in warm golden-hour light. Warm copper tint. |
+| Story rain | `story-rain.webp` | 1400 by 883 | Rain on a car window. Cool deep-teal tint. |
+| Story salt | `story-salt.webp` | 1280 by 914 | A car on a winding coastal road. Sea-green teal tint. |
 
 Rules for every photo:
 
@@ -76,6 +79,27 @@ Rules for every photo:
   are 1000px wide; the before/after pair is 1600px wide so the wide frame stays sharp.
 - Alt text says what is in the frame, not what the shop sells.
 - The photos are atmosphere for a sample template, never presented as the shop's own work.
+
+## Sun, Rain and Salt
+
+The story sits directly after "How we work". Three scenes, one at a time: Sun, Rain, Salt. Each has
+one photo, a 3 to 5 word headline, one plain sentence about what Tampa does to a car, and one
+"What helps" line pointing at polish, a sealant or ceramic layer, or a regular rinse. No numbers,
+no UV figures, no warranty claims.
+
+On desktop with motion allowed the stage is pinned for 280vh and scrubbed by native scroll.
+Photos crossfade with a slight scale, the copy clears before the next copy arrives, and the tint
+shifts warm, cool, sea green. A Sun, Rain and Salt button row is a real button group; it jumps to a
+scene and keeps `aria-pressed` in step with the scrub. All three scenes stay in the DOM and are
+readable by a screen reader.
+
+At 390px the same content is three stacked scenes with quiet reveals, no pin: a pinned scrub under
+a thumb, with the fixed action bar, felt heavy. Without JS or under `prefers-reduced-motion` the
+stacked scenes show every photo and line with no pin and no animation.
+
+The tint is the only colour change: each scene has a wash mixed from palette tokens (copper for
+sun, deep teal for rain, teal for salt). Photos are local WebP under 150 KB, credited in
+`CREDITS.md`.
 
 ## Before / after
 
@@ -199,7 +223,7 @@ Pinned from CDNs, no bundler and no local `node_modules` at runtime.
 | Tailwind Play CDN | 3.4.17 | Utilities, hover, press and state classes. |
 | Alpine.js | 3.17.6 | Menu, language toggle, scroll state and the three-step quote. |
 | Lucide | 1.88.0 | Line icons for phone, WhatsApp, calendar, back and checks. |
-| GSAP + ScrollTrigger | 3.12.5 | Hero fade-up, photo parallax, scroll reveals, quote step change and price count-up. |
+| GSAP + ScrollTrigger | 3.12.5 | Hero fade-up, photo parallax, scroll reveals, quote step change, price count-up and the Sun, Rain and Salt scrub. |
 | Swiper | 14.5.0 | Loaded and initialised for the future gallery. No gallery section yet. |
 | img-comparison-slider | 8.0.7 | The home page before/after frame. Divider colour and width come from its CSS custom properties; the handle and tags are light DOM. |
 
@@ -237,12 +261,13 @@ Quiet and physical, like light moving across a panel.
 - One page-load timeline: hero kicker, three masked headline lines, lede, actions and studio line
   rise in order. The photo fades in at the same time.
 - Scroll motion is limited to the hero photo parallax, quiet reveals for the note, before/after
-  frame and photo strip, and one 6% nudge of the before/after handle.
+  frame and photo strip, one 6% nudge of the before/after handle, and the Sun, Rain and Salt scrub.
 - Quote steps fade up 16px over 0.42s. The result range counts from zero over 0.8s and settles on
   the exact sample minimum and maximum. Back and language changes do not replay the count.
-- A `[data-story]` hook is reserved for the Sun, Rain, Salt block. It animates its
-  `[data-story-line]` children on scroll when that block is added.
-- No perpetual loops, no scroll-jacking and no motion on every section.
+- No perpetual loops and no motion on every section. No wheel hijacking and no scroll snapping.
+  Exactly one pinned scrub is allowed per page: the Sun, Rain and Salt story. It uses native
+  scroll for its full 280vh, never captures the wheel, never changes scroll speed and never
+  snaps. It is desktop only and disappears under `prefers-reduced-motion` and without JS.
 - Everything is disabled under `prefers-reduced-motion`: the step appears without motion and the
   range is written immediately. Content is visible without GSAP.
 

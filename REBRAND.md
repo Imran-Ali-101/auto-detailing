@@ -9,7 +9,8 @@ One file holds the shop facts. Edit it, run the build, replace the favicon and a
 | Shop | `shop.name`, `shop.tagline`, `shop.taglineEs`, `shop.description`, `shop.descriptionEs`, `shop.city`, `shop.studioLine`, `shop.studioLineEs`, `shop.headline`, `shop.kicker`, `shop.kickerEs` | Headline is an array, one line per entry. City is used in the hero caption. |
 | Note | `note.heading`, `note.body1`, `note.body2`, `note.link` | The short "How we work" block under the hero. Each key holds an `en` and an `es` string. |
 | Quick quote | `quote.*`, `quote.vehicles[]`, `quote.services[]` | Intro and step labels, vehicle names and notes, service names, includes copy, WhatsApp message and the note under the price. Prices live in `service.prices.sedan/suv/truck` as `min` and `max`. Keep those three vehicle ids and change only their labels; the template maps price columns by id. Replace every sample range. |
-| Photos | `photos.hero`, `photos.strip[]`, `photos.compare` | Local file path, intrinsic width and height, alt text and the Unsplash credit. The compare captions, labels, sample note and gallery link are here too. See section 3. |
+| Photos | `photos.hero`, `photos.strip[]`, `photos.compare`, `story.scenes[].photo` | Local file path, intrinsic width and height, alt text and the Unsplash credit. The compare captions, labels, sample note and gallery link are here too. See section 3. |
+| Story | `story.heading`, `story.lede`, `story.scenes[]`, `story.seePackages`, `story.book` | The Sun, Rain and Salt block after "How we work". Each scene carries a label, 3 to 5 word headline, one plain Tampa sentence, a "What helps" line and its photo, in EN and ES. Keep the three scene ids `sun`, `rain` and `salt`; the tint classes are keyed to them. |
 | SEO | `seo.title`, `seo.description` | Used in the title tag, meta description and Open Graph tags. |
 | Phone | `contact.phoneDisplay`, `contact.phoneHref` | Display is what people read. Href is digits with country code, no spaces. |
 | WhatsApp | `contact.whatsappDigits` | Country code plus number, digits only. No plus sign. |
@@ -57,8 +58,9 @@ generated files by hand; edit `src/index.html` or `data/site.js`, then rebuild.
 
 - `assets/favicon.svg`: the copper sun over a teal horizon. Replace it with the shop mark.
 - `src/partials/brand-mark.svg`: the header and footer mark.
-- `assets/images/`: six local WebP photos used by the hero, the before/after frame and the photo
-  strip. Keep the file names or update `photos` in `data/site.js` at the same time.
+- `assets/images/`: nine local WebP photos used by the hero, the before/after frame, the photo
+  strip and the Sun, Rain and Salt story. Keep the file names or update `photos` and
+  `story.scenes[].photo` in `data/site.js` at the same time.
 - `CREDITS.md`: photographer name and Unsplash link for every photo. Add a row when you add a file.
 
 **Replace the before/after pair with the shop's real work.** The shipped pair is two different
@@ -80,7 +82,8 @@ Never present a stock pair as one customer's car. If only one side is real, do n
 
 1. Pick a frame with no readable licence plate, no brand badge as the subject and no identifiable
    face. Warm or neutral light, never a black studio void.
-2. Export WebP. Hero about 1600px wide, every below-fold photo about 1000px wide.
+2. Export WebP. Hero about 1600px wide, every below-fold photo about 1000px wide, story photos
+   1280 to 1400px wide and under 150 KB, with the subject centred because CSS crops them.
 3. Save it in `assets/images/` and update the matching entry in `data/site.js`:
 
    ```js
@@ -116,10 +119,12 @@ own before/after work. Replace them with the shop's real detail photos when thos
   must return to the previous step, and both result actions must clear the sticky bar.
 - Follow Book this and confirm the URL carries `vehicle` and `service`. Open the WhatsApp link on a
   phone and check the prefilled message.
-- Turn on reduced motion. The photo, headline, note and quote must all be visible without animation,
-  and the price must appear at its final value.
+- Turn on reduced motion. The photo, headline, note, quote and all three story scenes must be
+  visible without animation, and the price must appear at its final value.
+- Scroll the Sun, Rain and Salt story on a phone and a desktop. Desktop pins once and scrubs Sun
+  to Rain to Salt; the three buttons jump to each scene; mobile stacks all three with no pin.
 - Run the site with JavaScript disabled once. The generated HTML should still show the shop name,
-  phone, address, hours and page copy.
+  phone, address, hours, page copy and all three story scenes.
 
 ## 5. Deploy
 

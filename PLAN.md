@@ -69,25 +69,27 @@ To rebrand the template, edit `data/site.js`, replace `assets/favicon.svg` and t
 2. Hero: real photography, clear promise, call and WhatsApp actions, quote request.
 3. Quick quote: vehicle type, service, price range from `data/site.js`, then Book this or Send on
    WhatsApp with the choices carried forward. No email required to see a range.
-4. Signature moment: one Sun, Rain and Salt scrub control.
+4. Signature moment: the pinned Sun, Rain and Salt photo story.
 5. Packages: three clear options, with a ceramic coating toggle.
 6. Before and after slider.
 7. Reviews, service area, FAQ.
 8. Services, gallery, contact, booking pages.
 9. Language toggle: English and Spanish across all copy.
 
-## Signature moment
+## Signature moment: Sun, Rain and Salt
 
-One horizontal scrub control, labelled Sun, Rain and Salt. Dragging it moves a single
-painted panel through three Tampa conditions:
-
-- **Sun**: warm light, a faded chalky patch on unprotected paint.
-- **Rain**: cool blue cast, water sitting flat on bare paint and beading on protected paint.
-- **Salt**: pale crystalline speckle along the lower edge, cleared by the coating.
-
-One control, three states, no scrolling hijack. Built with CSS gradients and transforms,
-driven by pointer events and `requestAnimationFrame`, so it holds up on a mid-range phone.
-Under `prefers-reduced-motion` the control still works as a three-position switch with no easing.
+One short pinned chapter after "How we work": three real photos, one at a time, scrubbed by
+ordinary scroll. Sun is a warm car in late light, Rain is water on a car window, Salt is a
+coastal road where sea air reaches parked cars.
+Each scene pairs a 3 to 5 word headline, one plain sentence about what Tampa does to a car, and
+one "What helps" line that points at polish, sealant or ceramic, and a regular rinse.
+Desktop pins a 280vh stage and crossfades photo, text and tint with GSAP ScrollTrigger; a Sun,
+Rain and Salt button row jumps to any scene.
+Mobile keeps the same content as three stacked scenes with quiet reveals, because a pinned
+scrub under a thumb plus the fixed action bar feels heavy at 390px.
+No JS or reduced motion: the same stacked scenes, no pin, every photo and line visible.
+Photos are local WebP under 150 KB with credits in `CREDITS.md`; the tint shifts warm, cool and
+sea green through palette tokens only.
 
 ## Content rules
 
@@ -147,8 +149,8 @@ CDN libraries and animation hooks are loaded and ready.
   tap target, space between divider and answer, CSS-only smooth open/close via
   interpolate-size/::details-content with instant reduced-motion fallback. Tested open, close,
   keyboard, EN/ES at 390px and 1280px.
-- Home section order fixed: hero, quick quote, how we work, photo strip, before/after, packages,
-  reviews, service area, FAQ, footer. Before/after now sits between the photo strip and packages.
+- Home section order: hero, quick quote, how we work, Sun/Rain/Salt story, photo strip,
+  before/after, packages, reviews, service area, FAQ, footer.
 - Reviews: "Sample review" badge hugs its text (`align-self: flex-start`); pagination dots are 24px
   hit targets with small visual dot.
 - Service area: single attribution under map (the OSM embed renders its own), quiet "Open in Google
@@ -156,12 +158,25 @@ CDN libraries and animation hooks are loaded and ready.
 - Packages: description-line min-height removed on mobile so the card stacks tighter; fixed
   three-line minimum only at the desktop grid breakpoint for equal-height alignment.
 - FAQ fix: native marker hidden, custom plus/minus icon (two bars in positioned box), min-height 56px tap target, space between divider and answer, CSS-only smooth open/close via interpolate-size/::details-content with instant reduced-motion fallback. Tested open, close, keyboard, EN/ES at 390px and 1280px.
+- Sun, Rain and Salt story added after "How we work": three scenes with local WebP photos (25, 130
+  and 47 KB), a 3 to 5 word headline, one plain Tampa sentence and a "What helps" line tied to
+  polish, sealant or ceramic, and a rinse. Text and photo paths in `data/site.js` in EN and ES.
+- Desktop (900px and up, motion allowed) pins a 280vh stage and scrubs with GSAP ScrollTrigger:
+  photo crossfade with a slight scale, the copy clears before the next copy arrives, tint shifts
+  warm, cool, sea green from palette tokens. The Sun, Rain and Salt buttons are real buttons that
+  jump to a scene and keep `aria-pressed` in step with the scrub.
+- Mobile decision: at 390px the story is three stacked scenes with quiet reveals, no pin. A pinned
+  scrub under a thumb plus the fixed action bar felt heavy, and the stacked scenes read in one pass.
+  No JS and `prefers-reduced-motion` fall back to the same stacked layout with every line visible.
+- Tested in Playwright at 390px and 1280px: pin on and off across a resize, reduced-motion toggle,
+  scrub frames, button and keyboard jumps, copper focus ring, EN/ES labels, no horizontal overflow.
+  Photo crop widened from 0.89 to 1.13 after the first visual pass.
 
 ### Next
 
 - Build the remaining pages in the order above: services, gallery, booking and contact.
-- Finish the home sections still marked in the build order: signature moment, packages, reviews,
-  service area and FAQ.
+- Finish the home sections still marked in the build order: packages, reviews, service area and
+  FAQ.
 - Replace the sample phone, address, prices, reviews and photos before a real launch.
 - Run the Spanish pass over the new labels once the remaining sections exist.
 

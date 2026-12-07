@@ -259,6 +259,89 @@
       </div>
     </section>
 
+    <section class="story" id="story" aria-labelledby="story-title" data-story>
+      <div class="story-head wrap">
+        <h2 id="story-title" data-en="What Tampa does to a car" data-es="Lo que Tampa le hace a un auto">What Tampa does to a car</h2>
+        <p class="lede story-lede" data-en="Sun, rain and salt, in the order a week usually brings them." data-es="Sol, lluvia y sal, en el orden en que suelen llegar en una semana.">Sun, rain and salt, in the order a week usually brings them.</p>
+      </div>
+
+      <div class="story-track wrap" data-story-track>
+        <div class="story-stage" data-story-stage>
+          <div class="story-scenes">
+
+            <figure class="story-scene story-scene-sun" data-story-scene>
+              <div class="story-photo">
+                <img src="assets/images/story-sun.webp" width="1400" height="934" alt="Warm sunlight on the paint of a parked car" loading="lazy" decoding="async">
+              </div>
+              <figcaption class="story-copy">
+                <h3 class="story-title" data-en="Sun dulls the paint" data-es="El sol apaga el brillo">Sun dulls the paint</h3>
+                <p class="story-body" data-en="Strong sun all year fades clear coat and leaves older paint chalky." data-es="El sol fuerte todo el año apaga el barniz y deja la pintura vieja opaca.">Strong sun all year fades clear coat and leaves older paint chalky.</p>
+                <p class="story-helps">
+                  <span class="story-helps-label" data-en="What helps" data-es="Lo que ayuda">What helps</span>
+                  <span data-en="A polish, then a sealant or ceramic layer" data-es="Un pulido y luego sellador o cerámica">A polish, then a sealant or ceramic layer</span>
+                </p>
+              </figcaption>
+            </figure>
+
+            <figure class="story-scene story-scene-rain" data-story-scene>
+              <div class="story-photo">
+                <img src="assets/images/story-rain.webp" width="1400" height="883" alt="Rain drops beaded on a car surface on a wet day" loading="lazy" decoding="async">
+              </div>
+              <figcaption class="story-copy">
+                <h3 class="story-title" data-en="Rain leaves its marks" data-es="La lluvia deja marcas">Rain leaves its marks</h3>
+                <p class="story-body" data-en="Afternoon storms leave water sitting on the paint, and it dries in spots." data-es="Las tormentas de la tarde dejan agua sobre la pintura y se seca en manchas.">Afternoon storms leave water sitting on the paint, and it dries in spots.</p>
+                <p class="story-helps">
+                  <span class="story-helps-label" data-en="What helps" data-es="Lo que ayuda">What helps</span>
+                  <span data-en="A sealant or ceramic layer, so water beads and rolls off" data-es="Sellador o cerámica, para que el agua gotee y resbale">A sealant or ceramic layer, so water beads and rolls off</span>
+                </p>
+              </figcaption>
+            </figure>
+
+            <figure class="story-scene story-scene-salt" data-story-scene>
+              <div class="story-photo">
+                <img src="assets/images/story-salt.webp" width="1280" height="914" alt="A car on a winding coastal road above the sea" loading="lazy" decoding="async">
+              </div>
+              <figcaption class="story-copy">
+                <h3 class="story-title" data-en="Salt rides the air" data-es="La sal viaja en el aire">Salt rides the air</h3>
+                <p class="story-body" data-en="Sea air carries salt onto paint, glass and trim, and it stays until it is rinsed." data-es="El aire del mar lleva sal a la pintura, el vidrio y los empaques, y se queda hasta que la enjuagas.">Sea air carries salt onto paint, glass and trim, and it stays until it is rinsed.</p>
+                <p class="story-helps">
+                  <span class="story-helps-label" data-en="What helps" data-es="Lo que ayuda">What helps</span>
+                  <span data-en="A regular rinse, and a coating that makes salt easier to wash away" data-es="Un enjuague regular y un recubrimiento que hace más fácil quitar la sal">A regular rinse, and a coating that makes salt easier to wash away</span>
+                </p>
+              </figcaption>
+            </figure>
+
+          </div>
+
+          <div class="story-controls">
+            <div class="story-jumps" role="group" aria-label="Jump to a scene" data-aria-en="Jump to a scene" data-aria-es="Ir a una escena">
+
+              <button class="story-jump transition-colors duration-200 hover:border-line-strong active:translate-y-px" type="button" data-story-jump="0" aria-pressed="truefalse">
+                <span class="story-jump-dot" aria-hidden="true"></span>
+                <span data-en="Sun" data-es="Sol">Sun</span>
+              </button>
+
+              <button class="story-jump transition-colors duration-200 hover:border-line-strong active:translate-y-px" type="button" data-story-jump="1" aria-pressed="">
+                <span class="story-jump-dot" aria-hidden="true"></span>
+                <span data-en="Rain" data-es="Lluvia">Rain</span>
+              </button>
+
+              <button class="story-jump transition-colors duration-200 hover:border-line-strong active:translate-y-px" type="button" data-story-jump="2" aria-pressed="">
+                <span class="story-jump-dot" aria-hidden="true"></span>
+                <span data-en="Salt" data-es="Sal">Salt</span>
+              </button>
+
+            </div>
+            <div class="story-links">
+              <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="#packages"><span data-en="See packages" data-es="Ver paquetes">See packages</span></a>
+              <a class="btn btn-primary story-book transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html"><span data-en="Book" data-es="Reservar">Book</span></a>
+            </div>
+            <p class="sr-only" role="status" aria-live="polite" data-story-status></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="photo-strip wrap" aria-label="Detailing details" :aria-label="lang === 'es' ? 'Detalles de detallado' : 'Detailing details'" data-strip>
       <div class="strip-grid">
 

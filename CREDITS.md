@@ -15,6 +15,9 @@ presented as before/after proof, a real customer car or a real detail job.
 | `assets/images/interior-tan-leather.webp` | Tan leather seats in a clean interior | Patrick Konior | [Unsplash photo](https://unsplash.com/photos/the-interior-of-a-car-with-brown-leather-seats-EJDU3WSWqFM) |
 | `assets/images/compare-before.webp` | Dusty, sun-faded hood and windshield on a parked vintage car | T | [Unsplash photo](https://unsplash.com/photos/P0Jt8LXCK1E) |
 | `assets/images/compare-after.webp` | Polished sage-grey paint and a mirror on the fender of a classic car | Nelson Ndongala | [Unsplash photo](https://unsplash.com/photos/hXmtTG0yKto) |
+| `assets/images/story-sun.webp` | An old parked car in warm golden-hour light | lesha tuman | [Unsplash photo](https://unsplash.com/photos/Q5gkaC0RFZY) |
+| `assets/images/story-rain.webp` | Rain drops on a car window on a wet day | bady abbas | [Unsplash photo](https://unsplash.com/photos/EUGYJXzA4mI) |
+| `assets/images/story-salt.webp` | A car on a winding coastal road above the sea | Thomas K | [Unsplash photo](https://unsplash.com/photos/f2dUxUrDuQk) |
 
 The before/after pair is two different cars chosen for a similar era, colour and framing. It is a
 sample of the change a wash and polish can make, not a record of one car's detail. The caption and
