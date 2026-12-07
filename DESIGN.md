@@ -96,6 +96,9 @@ and card.
 - One question per step: vehicle, service, estimate. Big cards, not a form.
 - Options are real buttons with `aria-pressed`; the selected card gets a teal border, a faint teal
   wash and a filled check. Everything is at least 64px tall on mobile and 112px on desktop.
+- The card box itself is CSS-owned: flex, gap, padding, min-height, border, radius and the title,
+  note and check positions live in `components.css`. Tailwind is only responsible for hover, press,
+  `aria-pressed` colour and the transition, so a blocked or slow Play CDN cannot collapse the layout.
 - The card header carries Back and "Step n of 3"; three segments show progress. Back is hidden on
   step 1 and appears on later steps, so the count stays in the same place.
 - The result repeats the two choices, then the range in the display face, the confirmation line,
@@ -130,17 +133,23 @@ Pinned from CDNs, no bundler and no local `node_modules` at runtime.
 Tailwind reads `js/tailwind.config.js`, which is generated from `data/site.js` by `build.mjs`.
 Preflight is disabled because `css/base.css` already owns the reset. `base.css` declares the
 `--tw-*` defaults and the `border-style: solid; border-width: 0` pair that transform and border
-utilities need without preflight, so hover scale, press translate and card borders still work. Do
-not remove either block. The Play CDN warning in the console is expected for this static template;
-a production build can swap it for a compiled stylesheet without changing any markup.
+utilities need without preflight, so hover scale and press translate still work. Do not remove
+either block. The Play CDN warning in the console is expected for this static template; a
+production build can swap it for a compiled stylesheet without changing any markup.
+
+Tailwind is not trusted with structure. The quick-quote card layout is written in
+`components.css`, and the markup only carries utilities for hover, press, `aria-pressed` and
+transition. If the CDN is blocked, the estimate still lays out correctly; only the selected-state
+colour and motion fall away.
 
 ## Buttons and links
 
 - Primary: solid teal, bone text, 44px tall, 10px radius. Hover darkens to deep teal, press moves
   down 1px. Get a quote uses it in the hero; Book this uses it in the estimate.
 - Secondary: transparent with a `--line-strong` border. Hover moves the border and label to teal.
-- Quote options: paper cards with a hairline. Selected state comes from the `aria-pressed:` Tailwind
-  variants, so the same attribute drives styling and assistive technology. Press moves 1px.
+- Quote options: paper cards with a hairline. The box is built in `components.css`; selected state
+  comes from the `aria-pressed:` Tailwind variants, so the same attribute drives styling and
+  assistive technology. Press moves 1px.
 - Text links: underline from the line colour, copper on hover.
 - Nav links: 1.5px copper underline that grows from the left on hover. Current page keeps it.
 - All colour, border and press changes are Tailwind utilities on the element. The custom CSS keeps

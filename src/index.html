@@ -135,12 +135,12 @@
               <h3 class="quote-title" id="quote-step-1-title" x-ref="quoteHeading1" tabindex="-1" data-en="{{quote.step1.en}}" data-es="{{quote.step1.es}}">{{quote.step1.en}}</h3>
               <div class="quote-options" role="group" aria-labelledby="quote-step-1-title">
                 {{#each quote.vehicles}}
-                <button class="quote-option group relative flex min-h-[64px] w-full items-center gap-4 rounded-md border border-line bg-paper px-4 py-3 text-left transition-[background-color,border-color,transform] duration-200 hover:border-line-strong active:translate-y-px aria-pressed:border-teal aria-pressed:bg-teal/[0.06] sm:min-h-[112px] sm:items-center sm:p-5 sm:pr-12" type="button" data-name-en="{{name.en}}" data-name-es="{{name.es}}" @click="quoteSelectVehicle('{{id}}', $el)" :aria-pressed="quote.vehicle === '{{id}}'">
-                  <span class="min-w-0 flex-1">
-                    <span class="block font-display text-[1.0625rem] font-medium leading-snug tracking-[-0.01em] text-ink" data-en="{{name.en}}" data-es="{{name.es}}">{{name.en}}</span>
-                    <span class="mt-1 block text-[0.8125rem] leading-snug text-ink-soft" data-en="{{note.en}}" data-es="{{note.es}}">{{note.en}}</span>
+                <button class="quote-option group transition-[background-color,border-color,transform] duration-200 hover:border-line-strong active:translate-y-px aria-pressed:border-teal aria-pressed:bg-teal/[0.06]" type="button" data-name-en="{{name.en}}" data-name-es="{{name.es}}" @click="quoteSelectVehicle('{{id}}', $el)" :aria-pressed="quote.vehicle === '{{id}}'">
+                  <span class="quote-option-copy">
+                    <span class="quote-option-title" data-en="{{name.en}}" data-es="{{name.es}}">{{name.en}}</span>
+                    <span class="quote-option-note" data-en="{{note.en}}" data-es="{{note.es}}">{{note.en}}</span>
                   </span>
-                  <span class="quote-check flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-transparent transition-colors duration-200 group-aria-pressed:border-teal group-aria-pressed:bg-teal group-aria-pressed:text-white sm:absolute sm:right-4 sm:top-4" aria-hidden="true">
+                  <span class="quote-check transition-colors duration-200 group-aria-pressed:border-teal group-aria-pressed:bg-teal group-aria-pressed:text-white" aria-hidden="true">
                     <i data-lucide="check" class="icon"></i>
                   </span>
                 </button>
