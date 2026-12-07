@@ -52,14 +52,46 @@ const site = {
       "timeEs": "cerrado"
     }
   ],
-  "serviceAreas": [
-    "Tampa",
-    "South Tampa",
-    "Hyde Park",
-    "Carrollwood",
-    "Brandon",
-    "Riverview"
-  ],
+  "serviceArea": {
+    "heading": {
+      "en": "We come to you around Tampa",
+      "es": "Vamos a donde estés en Tampa"
+    },
+    "lede": {
+      "en": "Studio drop-off is on Sample Street. Mobile detailing is available across these areas.",
+      "es": "Puedes dejar el auto en el estudio en Sample Street. También vamos a estas zonas con servicio móvil."
+    },
+    "mobileNote": {
+      "en": "Mobile service is available across Hillsborough County. We confirm the exact spot when you book.",
+      "es": "El servicio móvil está disponible en todo el condado de Hillsborough. Confirmamos el lugar exacto cuando reservas."
+    },
+    "areas": [
+      {
+        "en": "Tampa",
+        "es": "Tampa"
+      },
+      {
+        "en": "South Tampa",
+        "es": "South Tampa"
+      },
+      {
+        "en": "Hyde Park",
+        "es": "Hyde Park"
+      },
+      {
+        "en": "Westchase",
+        "es": "Westchase"
+      },
+      {
+        "en": "Brandon",
+        "es": "Brandon"
+      }
+    ],
+    "mapTitle": {
+      "en": "Map of the Tampa service area",
+      "es": "Mapa del área de servicio en Tampa"
+    }
+  },
   "packages": {
     "heading": {
       "en": "Three ways to keep it clean",
@@ -230,26 +262,60 @@ const site = {
       }
     ]
   },
-  "reviews": [
-    {
-      "quote": "The car came back looking like it had been kept in a garage. They explained what the paint needed and what it did not.",
-      "attribution": "Sample review",
-      "detail": "Sedan, South Tampa",
-      "placeholder": true
+  "reviews": {
+    "heading": {
+      "en": "What a visit feels like",
+      "es": "Cómo se siente una visita"
     },
-    {
-      "quote": "Sand from the beach was in every seam. They found all of it without being asked twice.",
-      "attribution": "Sample review",
-      "detail": "SUV, Hyde Park",
-      "placeholder": true
+    "lede": {
+      "en": "Real reviews will go here. These samples show the tone and layout until the shop has them.",
+      "es": "Aquí irán reseñas reales. Estos ejemplos muestran el tono y el formato hasta que el taller las tenga."
     },
-    {
-      "quote": "Clear about the price before starting, and honest about the one panel that was not worth correcting.",
-      "attribution": "Sample review",
-      "detail": "Coupe, Carrollwood",
-      "placeholder": true
-    }
-  ],
+    "sampleLabel": {
+      "en": "Sample review",
+      "es": "Reseña de ejemplo"
+    },
+    "prev": {
+      "en": "Previous review",
+      "es": "Reseña anterior"
+    },
+    "next": {
+      "en": "Next review",
+      "es": "Reseña siguiente"
+    },
+    "items": [
+      {
+        "quote": {
+          "en": "The car came back looking like it had been kept in a garage. They explained what the paint needed and what it did not.",
+          "es": "El auto volvió como si lo hubieran guardado en garaje. Me explicaron qué necesitaba la pintura y qué no."
+        },
+        "detail": {
+          "en": "Sedan, South Tampa",
+          "es": "Sedán, South Tampa"
+        }
+      },
+      {
+        "quote": {
+          "en": "Sand from the beach was in every seam. They found all of it without being asked twice.",
+          "es": "Había arena de playa en cada rincón. La encontraron toda sin tener que pedirlo dos veces."
+        },
+        "detail": {
+          "en": "SUV, Hyde Park",
+          "es": "SUV, Hyde Park"
+        }
+      },
+      {
+        "quote": {
+          "en": "Clear about the price before starting, and honest about the one panel that was not worth correcting.",
+          "es": "Claros con el precio antes de empezar y honestos sobre un panel que no valía la pena corregir."
+        },
+        "detail": {
+          "en": "Coupe, Westchase",
+          "es": "Cupé, Westchase"
+        }
+      }
+    ]
+  },
   "social": [
     {
       "label": "Instagram",
@@ -368,6 +434,68 @@ const site = {
       "es": "Pide una cotización"
     },
     "whatsapp": "WhatsApp"
+  },
+  "faq": {
+    "heading": {
+      "en": "A few things people ask",
+      "es": "Algunas cosas que preguntan"
+    },
+    "lede": {
+      "en": "Short answers. If you do not see your question, send a message and we will help.",
+      "es": "Respuestas cortas. Si no ves tu pregunta, envíanos un mensaje y te ayudamos."
+    },
+    "items": [
+      {
+        "q": {
+          "en": "How long does a detail take?",
+          "es": "¿Cuánto tarda un detallado?"
+        },
+        "a": {
+          "en": "A wash and interior usually takes two to three hours. Polish and coating work can take most of the day. We give you a time window when you book.",
+          "es": "Un lavado con interior suele tomar de dos a tres horas. El pulido o el recubrimiento pueden tomar casi todo el día. Te damos un horario estimado cuando reservas."
+        }
+      },
+      {
+        "q": {
+          "en": "Do you come to my home or office?",
+          "es": "¿Van a mi casa o a mi oficina?"
+        },
+        "a": {
+          "en": "Yes. We offer mobile service around Tampa and Hillsborough County. We just need a safe place to work and access to the car.",
+          "es": "Sí. Ofrecemos servicio móvil en Tampa y en el condado de Hillsborough. Solo necesitamos un lugar seguro para trabajar y acceso al auto."
+        }
+      },
+      {
+        "q": {
+          "en": "How long does ceramic coating last in Florida?",
+          "es": "¿Cuánto dura el recubrimiento cerámico en Florida?"
+        },
+        "a": {
+          "en": "It depends on where the car sleeps and how it is washed. In Tampa sun and rain, most coatings last one to three years. We give you simple care steps so it lasts longer.",
+          "es": "Depende de dónde duerme el auto y cómo se lava. Con el sol y la lluvia de Tampa, la mayoría dura de uno a tres años. Te damos pasos sencillos de cuidado para que dure más."
+        }
+      },
+      {
+        "q": {
+          "en": "How should I prepare my car?",
+          "es": "¿Cómo preparo mi auto?"
+        },
+        "a": {
+          "en": "Take out personal items and anything you want to keep. If there is a child seat or a special concern, just tell us when you book.",
+          "es": "Saca tus cosas personales y lo que quieras guardar. Si hay una silla para niños o algo especial, solo dinos cuando reserves."
+        }
+      },
+      {
+        "q": {
+          "en": "How do I pay?",
+          "es": "¿Cómo pago?"
+        },
+        "a": {
+          "en": "We confirm the price before we start. You can pay by card, cash or bank transfer when the work is done.",
+          "es": "Confirmamos el precio antes de empezar. Puedes pagar con tarjeta, efectivo o transferencia cuando el trabajo esté listo."
+        }
+      }
+    ]
   },
   "legal": {
     "disclaimer": "Template preview. Names, numbers, prices and reviews are placeholders.",

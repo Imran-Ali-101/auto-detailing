@@ -92,6 +92,10 @@
             this.packageCfg.coatingEn = pkg.coatingEn || '';
             this.packageCfg.coatingEs = pkg.coatingEs || '';
           }
+
+          this.initReviewsSwiper();
+          this.initFaq();
+          this.initMapLang();
         },
 
         toggleMenu: function () {
@@ -131,6 +135,98 @@
                 ? this.packageCfg.offEs
                 : this.packageCfg.offEn;
           }
+        },
+
+        initReviewsSwiper: function () {
+          if (!window.Swiper) return;
+          var shell = document.querySelector('[data-reviews]');
+          if (!shell) return;
+
+          var swiperEl = shell.querySelector('[data-swiper="reviews"]');
+          if (!swiperEl || swiperEl.dataset.swiperReady) return;
+
+          var self = this;
+          var swiper = new window.Swiper(swiperEl, {
+            slidesPerView: 1,
+            spaceBetween: 16,
+            grabCursor: true,
+            loop: true,
+            allowSlidePrev: true,
+            allowSlideNext: true,
+            navigation: {
+              prevEl: shell.querySelector('.review-prev'),
+              nextEl: shell.querySelector('.review-next')
+            },
+            pagination: {
+              el: shell.querySelector('.review-pagination'),
+              clickable: true,
+              bulletClass: 'swiper-pagination-bullet',
+              bulletActiveClass: 'swiper-pagination-bullet-active'
+            },
+            breakpoints: {
+              900: { spaceBetween: 24 }
+            },
+            on: {
+              slideChange: function () {
+                var idx = this.realIndex + 1;
+                self.updateReviewButtons(idx, this.slides.length);
+              }
+            }
+          });
+          swiperEl.dataset.swiperReady = 'true';
+
+          var prevBtn = shell.querySelector('.review-prev');
+          var nextBtn = shell.querySelector('.review-next');
+          if (prevBtn && nextBtn) {
+            var total = swiperEl.querySelectorAll('.swiper-slide').length;
+            this.updateReviewButtons(1, total);
+            prevBtn.addEventListener('click', function () { swiper.slidePrev(); });
+            nextBtn.addEventListener('click', function () { swiper.slideNext(); });
+          }
+        },
+
+        updateReviewButtons: function (idx, total) {
+          var shell = document.querySelector('[data-reviews]');
+          if (!shell) return;
+          var prevBtn = shell.querySelector('.review-prev');
+          var nextBtn = shell.querySelector('.review-next');
+          if (!prevBtn || !nextBtn) return;
+          var lang = this.lang;
+          var prevLabel = lang === 'es' ? prevBtn.dataset.ariaEs : prevBtn.dataset.ariaEn;
+          var nextLabel = lang === 'es' ? nextBtn.dataset.ariaEs : nextBtn.dataset.ariaEn;
+          prevBtn.setAttribute('aria-label', prevLabel + ' ' + idx + ' ' + (lang === 'es' ? 'de' : 'of') + ' ' + total);
+          nextBtn.setAttribute('aria-label', nextLabel + ' ' + idx + ' ' + (lang === 'es' ? 'de' : 'of') + ' ' + total);
+        },
+
+        initFaq: function () {
+          var self = this;
+          document.querySelectorAll('.faq-item').forEach(function (item) {
+            var summary = item.querySelector('summary');
+            if (!summary) return;
+            summary.addEventListener('click', function (e) {
+              if (item.open) return;
+              var all = document.querySelectorAll('.faq-item[open]');
+              all.forEach(function (openItem) {
+                if (openItem !== item) openItem.open = false;
+              });
+            });
+          });
+        },
+
+        initMapLang: function () {
+          var self = this;
+          var iframe = document.querySelector('.area-map');
+          if (!iframe) return;
+          var update = function () {
+            var title = self.lang === 'es' ? iframe.dataset.titleEs : iframe.dataset.titleEn;
+            iframe.title = title;
+          };
+          update();
+          var oldSetLang = this.setLang;
+          this.setLang = function (lang) {
+            oldSetLang.call(this, lang);
+            update();
+          };
         },
 
         /* ---------- Quick quote ---------- */
@@ -453,14 +549,39 @@
     document.querySelectorAll('[data-swiper]').forEach(function (element) {
       if (element.dataset.swiperReady) return;
 
-      new window.Swiper(element, {
+      var type = element.dataset.swiper;
+
+      var base = {
         slidesPerView: 'auto',
         spaceBetween: 16,
         grabCursor: true,
         breakpoints: {
           900: { spaceBetween: 24 }
         }
-      });
+      };
+
+      var cfg = { ...base };
+
+      if (type === 'reviews') {
+        cfg.slidesPerView = 1;
+        cfg.spaceBetween = 16;
+        cfg.grabCursor = true;
+        cfg.navigation = {
+          prevEl: element.closest('.reviews-shell')?.querySelector('.review-prev'),
+          nextEl: element.closest('.reviews-shell')?.querySelector('.review-next')
+        };
+        cfg.pagination = {
+          el: element.closest('.reviews-shell')?.querySelector('.review-pagination'),
+          clickable: true,
+          bulletClass: 'swiper-pagination-bullet',
+          bulletActiveClass: 'swiper-pagination-bullet-active'
+        };
+        cfg.loop = true;
+        cfg.allowSlidePrev = true;
+        cfg.allowSlideNext = true;
+      }
+
+      new window.Swiper(element, cfg);
       element.dataset.swiperReady = 'true';
     });
   }

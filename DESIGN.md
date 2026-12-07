@@ -113,6 +113,44 @@ right frame is the left car after work.
 - The photo strip is three columns on desktop, one wide frame plus two squares on small screens.
   It is a quiet band, not a gallery.
 
+## Packages
+
+Three cards: Essential, Signature, Ultimate. Signature carries a subtle teal border and a faint teal
+wash so it reads as the recommended choice without shouting. On mobile Signature appears first via
+`order: -1`; desktop keeps the natural left-to-right order.
+
+A toggle above the cards — "Add ceramic coating" — is a real `<button role="switch">` with
+`aria-checked`. When on, the display price, the one-sentence line under the card name, the Book link
+and the WhatsApp message all update. A small "with ceramic" tag appears next to the price. The
+explanation sentence is plain: "A hard, slick layer that helps paint hold up to Tampa sun, rain and
+salt air." No jargon.
+
+Every price is clearly sample and comes from `data/site.js`. Each card ends with "Book this"
+(linking to `booking.html?package=...&coating=1`) and a quiet WhatsApp link with a prefilled
+message that includes the package name, the price and the coating state.
+
+Alpine.js owns the toggle state. Tailwind is only used for hover, press, transition and
+`aria-checked` colour. GSAP adds a subtle 0.26s stagger fade on the price numbers when the toggle
+flips. The structural layout (grid, padding, borders, radius) lives in `components.css` so nothing
+collapses if the Tailwind CDN fails. The toggle is keyboard and screen-reader friendly.
+
+## Reviews
+
+One large review at a time, swipeable. Swiper (already loaded) drives it with prev/next arrows,
+clickable pagination dots and a live region that announces the current review index. Every review
+is labelled "Sample review". No invented rating totals or review counts.
+
+## Service area
+
+Chips for Tampa, South Tampa, Hyde Park, Westchase, Brandon. A plain line about mobile service.
+A lazy-loaded OpenStreetMap iframe of the Tampa area — no API key needed.
+
+## FAQ
+
+Five `<details>`/`<summary>` items. Real answers about service time, mobile service, ceramic
+lifespan in plain terms, how to prepare the car, and payment. Clicking one closes any others.
+Keyboard operable, focus ring visible, chevron rotates on open.
+
 ## Quick quote
 
 The estimate sits directly under the hero so the primary action lands on it. Desktop is a calm
