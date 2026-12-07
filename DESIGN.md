@@ -64,15 +64,36 @@ The set is chosen for Gulf light and for the work itself, not for a particular c
 | Strip 1 | `warm-rain-hood.webp` | 1000 wide, 4:5 | Beading on a warm-lit vintage hood, the first proof of surface care. |
 | Strip 2 | `polishing-panel.webp` | 1000 wide, 4:5 | A hand polisher on a taped panel, the work itself. |
 | Strip 3 | `interior-tan-leather.webp` | 1000 wide | Clean tan leather, the interior half of the offer. |
+| Compare before | `compare-before.webp` | 1600 by 1067, 3:2 | Dust and sun-faded paint on a vintage hood. Shown left of the divider. |
+| Compare after | `compare-after.webp` | 1600 by 1068, 3:2 | Polished sage-grey paint on a classic hood and fender, same palette as the before frame. Shown right of the divider. |
 
 Rules for every photo:
 
 - No readable licence plates, brand badges as the subject, or identifiable faces.
 - Warm or neutral light. No blue neon, no black studio voids.
 - Hero is 1600px wide and eager-loaded with `fetchpriority="high"`.
-- Everything below the fold is 1000px wide, `loading="lazy"`, with intrinsic `width` and `height`.
+- Everything below the fold is `loading="lazy"` with intrinsic `width` and `height`. The strip photos
+  are 1000px wide; the before/after pair is 1600px wide so the wide frame stays sharp.
 - Alt text says what is in the frame, not what the shop sells.
 - The photos are atmosphere for a sample template, never presented as the shop's own work.
+
+## Before / after
+
+One wide frame sits between "How we work" and the detail strip: 4:3 on phones, about 16:9 from
+720px up. It uses the pinned `img-comparison-slider`, not a hand-built slider. The divider is a
+2px paper line, the handle is a 44px paper disc with two teal chevrons, and the Before and After
+tags are sentence case in the top corners. No gradients, no uppercase labels.
+
+The handle is keyboard operable, carries `role="slider"` with `aria-valuemin`, `aria-valuemax`,
+`aria-valuenow` and a percentage `aria-valuetext`, and takes the same copper focus ring as the rest
+of the page. Vertical swipes keep scrolling the page; only horizontal drags move the divider.
+
+The frame nudges itself 6% and back once, the first time it scrolls into view. It does not loop and
+does nothing under `prefers-reduced-motion`.
+
+The two frames are a sample pair from two different cars, chosen for a similar era, colour and
+framing. A small "Sample photos, not a customer's car." note sits under the caption, and the caption
+says "the kind of gloss" rather than claiming the right frame is the left car after work.
 
 ## Space and layout
 
@@ -129,7 +150,7 @@ Pinned from CDNs, no bundler and no local `node_modules` at runtime.
 | Lucide | 1.88.0 | Line icons for phone, WhatsApp, calendar, back and checks. |
 | GSAP + ScrollTrigger | 3.12.5 | Hero fade-up, photo parallax, scroll reveals, quote step change and price count-up. |
 | Swiper | 14.5.0 | Loaded and initialised for the future gallery. No gallery section yet. |
-| img-comparison-slider | 8.0.7 | Loaded and initialised for the future before/after section. No section yet. |
+| img-comparison-slider | 8.0.7 | The home page before/after frame. Divider colour and width come from its CSS custom properties; the handle and tags are light DOM. |
 
 Tailwind reads `js/tailwind.config.js`, which is generated from `data/site.js` by `build.mjs`.
 Preflight is disabled because `css/base.css` already owns the reset. `base.css` declares the
@@ -164,8 +185,8 @@ Quiet and physical, like light moving across a panel.
 
 - One page-load timeline: hero kicker, three masked headline lines, lede, actions and studio line
   rise in order. The photo fades in at the same time.
-- Scroll motion is limited to the hero photo parallax and quiet reveals for the note and photo
-  strip.
+- Scroll motion is limited to the hero photo parallax, quiet reveals for the note, before/after
+  frame and photo strip, and one 6% nudge of the before/after handle.
 - Quote steps fade up 16px over 0.42s. The result range counts from zero over 0.8s and settles on
   the exact sample minimum and maximum. Back and language changes do not replay the count.
 - A `[data-story]` hook is reserved for the Sun, Rain, Salt block. It animates its

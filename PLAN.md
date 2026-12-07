@@ -118,12 +118,19 @@ CDN libraries and animation hooks are loaded and ready.
   `warm-rain-hood.webp`, 1000 by 1250, credit in `CREDITS.md`.
 - Checked both fixes at 390px and 1280px in Playwright, including selected quote state, step 3
   pricing and the three-photo strip with real content loaded.
+- Added the before/after frame between "How we work" and the photo strip. It uses the pinned
+  `img-comparison-slider`, a 44px paper handle, sentence-case Before and After tags, a keyboard-
+  operable `role="slider"` with live `aria-valuenow`/`aria-valuetext` in EN and ES, and a one-time
+  6% nudge that is skipped under reduced motion. Vertical swipes still scroll the page.
+- New local files `compare-before.webp` and `compare-after.webp`, 1600 by 1067, 3:2, with credits
+  in `CREDITS.md`. The pair is two different cars and is labelled "Sample photos, not a customer's
+  car." The caption and the sample note avoid claiming one car's result.
 
 ### Next
 
 - Build the remaining pages in the order above: services, gallery, booking and contact.
-- Finish the home sections still marked in the build order: signature moment, packages,
-  before/after slider, reviews, service area and FAQ.
+- Finish the home sections still marked in the build order: signature moment, packages, reviews,
+  service area and FAQ.
 - Replace the sample phone, address, prices, reviews and photos before a real launch.
 - Run the Spanish pass over the new labels once the remaining sections exist.
 
@@ -133,4 +140,5 @@ CDN libraries and animation hooks are loaded and ready.
   stylesheet removes it without markup changes.
 - Only the home page is generated so far. Links to other pages point at files that do not exist
   yet.
-- The hero and strip photos are licensed Unsplash samples, not photos of this shop's work.
+- The hero, strip and before/after photos are licensed Unsplash samples, not photos of this
+  shop's work. The before/after pair is two different cars and is labelled as sample photos.

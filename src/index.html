@@ -209,6 +209,35 @@
       </div>
     </section>
 
+    <section class="compare wrap" aria-labelledby="compare-caption" data-compare>
+      <figure class="compare-figure" data-reveal>
+        <img-comparison-slider class="compare-slider" data-start="50" role="slider" tabindex="0"
+          aria-label="{{photos.compare.label.en}}"
+          data-aria-en="{{photos.compare.label.en}}" data-aria-es="{{photos.compare.label.es}}"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50%">
+          <div slot="first" class="compare-pane">
+            <img src="{{photos.compare.before.src}}" width="{{photos.compare.before.width}}" height="{{photos.compare.before.height}}" alt="{{photos.compare.before.alt}}" loading="lazy" decoding="async">
+            <span class="compare-tag" data-en="{{photos.compare.beforeLabel.en}}" data-es="{{photos.compare.beforeLabel.es}}">{{photos.compare.beforeLabel.en}}</span>
+          </div>
+          <div slot="second" class="compare-pane">
+            <img src="{{photos.compare.after.src}}" width="{{photos.compare.after.width}}" height="{{photos.compare.after.height}}" alt="{{photos.compare.after.alt}}" loading="lazy" decoding="async">
+            <span class="compare-tag" data-en="{{photos.compare.afterLabel.en}}" data-es="{{photos.compare.afterLabel.es}}">{{photos.compare.afterLabel.en}}</span>
+          </div>
+          <div slot="handle" class="compare-handle" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 6 4 12l5 6"></path>
+              <path d="m15 6 5 6-5 6"></path>
+            </svg>
+          </div>
+        </img-comparison-slider>
+        <figcaption class="compare-caption" id="compare-caption">
+          <p data-en="{{photos.compare.caption.en}}" data-es="{{photos.compare.caption.es}}">{{photos.compare.caption.en}}</p>
+          <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="gallery.html"><span data-en="{{photos.compare.link.en}}" data-es="{{photos.compare.link.es}}">{{photos.compare.link.en}}</span></a>
+        </figcaption>
+        <p class="compare-note" data-en="{{photos.compare.sample.en}}" data-es="{{photos.compare.sample.es}}">{{photos.compare.sample.en}}</p>
+      </figure>
+    </section>
+
     <section class="photo-strip wrap" aria-label="Detailing details" :aria-label="lang === 'es' ? 'Detalles de detallado' : 'Detailing details'" data-strip>
       <div class="strip-grid">
         {{#each photos.strip}}

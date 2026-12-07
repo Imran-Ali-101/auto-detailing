@@ -6,6 +6,11 @@
       var value = lang === 'es' ? el.dataset.es : el.dataset.en;
       if (value) el.textContent = value;
     });
+
+    document.querySelectorAll('[data-aria-en][data-aria-es]').forEach(function (el) {
+      var label = lang === 'es' ? el.dataset.ariaEs : el.dataset.ariaEn;
+      if (label) el.setAttribute('aria-label', label);
+    });
   }
 
   document.addEventListener('alpine:init', function () {
@@ -297,9 +302,8 @@
   }
 
   /*
-   * These selectors are empty in the first template. They keep the pinned
-   * Swiper and img-comparison-slider libraries wired for the gallery and
-   * before/after sections without shipping those sections yet.
+   * Swiper stays reserved for the gallery. img-comparison-slider is used by
+   * the before/after frame on the home page.
    */
   function initSwiper() {
     if (!window.Swiper) return;
@@ -322,7 +326,53 @@
   function initComparison() {
     document.querySelectorAll('img-comparison-slider[data-start]').forEach(function (element) {
       var start = Number(element.dataset.start);
-      if (!Number.isNaN(start)) element.value = start;
+      if (Number.isNaN(start)) start = 50;
+      start = Math.max(0, Math.min(100, start));
+
+      if (typeof element.setExposure === 'function') {
+        element.setExposure(start - element.exposure);
+      } else {
+        element.setAttribute('value', String(start));
+      }
+
+      var sync = function () {
+        var value = Math.round(Number(element.exposure));
+        if (Number.isNaN(value)) value = Math.round(start);
+        element.setAttribute('aria-valuenow', String(value));
+        element.setAttribute('aria-valuetext', value + '%');
+      };
+
+      sync();
+      element.addEventListener('slide', sync);
+
+      /*
+       * The pinned slider starts its keyboard animation on keydown and only
+       * moves while the key is held, so a quick arrow tap can do nothing.
+       * Handle the keys here instead: one press, one step.
+       */
+      element.addEventListener(
+        'keydown',
+        function (event) {
+          if (typeof element.slide !== 'function') return;
+
+          var value = Number(element.exposure);
+          var next = null;
+
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next = value - 4;
+          else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next = value + 4;
+          else if (event.key === 'PageDown') next = value - 20;
+          else if (event.key === 'PageUp') next = value + 20;
+          else if (event.key === 'Home') next = 0;
+          else if (event.key === 'End') next = 100;
+
+          if (next === null) return;
+
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          element.slide(Math.max(0, Math.min(100, next)) - value);
+        },
+        true
+      );
     });
   }
 

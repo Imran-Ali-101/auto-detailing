@@ -280,7 +280,53 @@ const site = {
           "url": "https://unsplash.com/photos/the-interior-of-a-car-with-brown-leather-seats-EJDU3WSWqFM"
         }
       }
-    ]
+    ],
+    "compare": {
+      "before": {
+        "src": "assets/images/compare-before.webp",
+        "width": 1600,
+        "height": 1067,
+        "alt": "Dusty, sun-faded paint on the hood and windshield of a parked vintage car",
+        "credit": {
+          "name": "T",
+          "url": "https://unsplash.com/photos/P0Jt8LXCK1E"
+        }
+      },
+      "after": {
+        "src": "assets/images/compare-after.webp",
+        "width": 1600,
+        "height": 1068,
+        "alt": "Polished sage-grey paint, a chrome mirror and a fuel door on the fender of a classic car",
+        "credit": {
+          "name": "Nelson Ndongala",
+          "url": "https://unsplash.com/photos/hXmtTG0yKto"
+        }
+      },
+      "label": {
+        "en": "Before and after paint comparison",
+        "es": "Comparación de pintura antes y después"
+      },
+      "beforeLabel": {
+        "en": "Before",
+        "es": "Antes"
+      },
+      "afterLabel": {
+        "en": "After",
+        "es": "Después"
+      },
+      "caption": {
+        "en": "Sun-worn paint, and the kind of deep gloss a careful wash and polish brings back.",
+        "es": "Pintura castigada por el sol y el brillo profundo que devuelven un lavado y pulido cuidadosos."
+      },
+      "sample": {
+        "en": "Sample photos, not a customer's car.",
+        "es": "Fotos de ejemplo, no son el auto de un cliente."
+      },
+      "link": {
+        "en": "See more results",
+        "es": "Ver más resultados"
+      }
+    }
   },
   "note": {
     "heading": {

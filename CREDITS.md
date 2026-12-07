@@ -13,6 +13,12 @@ presented as before/after proof, a real customer car or a real detail job.
 | `assets/images/warm-rain-hood.webp` | Rain beading on a warm-lit vintage car hood | Tuaans | [Unsplash photo](https://unsplash.com/photos/nn_BmauL0ek) |
 | `assets/images/polishing-panel.webp` | Hand polisher on a taped black panel | Neelabh Raj | [Unsplash photo](https://unsplash.com/photos/red-and-black-power-tool-cw1914zDHUs) |
 | `assets/images/interior-tan-leather.webp` | Tan leather seats in a clean interior | Patrick Konior | [Unsplash photo](https://unsplash.com/photos/the-interior-of-a-car-with-brown-leather-seats-EJDU3WSWqFM) |
+| `assets/images/compare-before.webp` | Dusty, sun-faded hood and windshield on a parked vintage car | T | [Unsplash photo](https://unsplash.com/photos/P0Jt8LXCK1E) |
+| `assets/images/compare-after.webp` | Polished sage-grey paint and a mirror on the fender of a classic car | Nelson Ndongala | [Unsplash photo](https://unsplash.com/photos/hXmtTG0yKto) |
+
+The before/after pair is two different cars chosen for a similar era, colour and framing. It is a
+sample of the change a wash and polish can make, not a record of one car's detail. The caption and
+the note under the frame say so on the page.
 
 ## What was checked
 

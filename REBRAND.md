@@ -9,7 +9,7 @@ One file holds the shop facts. Edit it, run the build, replace the favicon and a
 | Shop | `shop.name`, `shop.tagline`, `shop.taglineEs`, `shop.description`, `shop.descriptionEs`, `shop.city`, `shop.studioLine`, `shop.studioLineEs`, `shop.headline`, `shop.kicker`, `shop.kickerEs` | Headline is an array, one line per entry. City is used in the hero caption. |
 | Note | `note.heading`, `note.body1`, `note.body2`, `note.link` | The short "How we work" block under the hero. Each key holds an `en` and an `es` string. |
 | Quick quote | `quote.*`, `quote.vehicles[]`, `quote.services[]` | Intro and step labels, vehicle names and notes, service names, includes copy, WhatsApp message and the note under the price. Prices live in `service.prices.sedan/suv/truck` as `min` and `max`. Keep those three vehicle ids and change only their labels; the template maps price columns by id. Replace every sample range. |
-| Photos | `photos.hero`, `photos.strip[]` | Local file path, intrinsic width and height, alt text and the Unsplash credit. See section 3. |
+| Photos | `photos.hero`, `photos.strip[]`, `photos.compare` | Local file path, intrinsic width and height, alt text and the Unsplash credit. The compare captions, labels, sample note and gallery link are here too. See section 3. |
 | SEO | `seo.title`, `seo.description` | Used in the title tag, meta description and Open Graph tags. |
 | Phone | `contact.phoneDisplay`, `contact.phoneHref` | Display is what people read. Href is digits with country code, no spaces. |
 | WhatsApp | `contact.whatsappDigits` | Country code plus number, digits only. No plus sign. |
@@ -57,9 +57,24 @@ generated files by hand; edit `src/index.html` or `data/site.js`, then rebuild.
 
 - `assets/favicon.svg`: the copper sun over a teal horizon. Replace it with the shop mark.
 - `src/partials/brand-mark.svg`: the header and footer mark.
-- `assets/images/`: four local WebP photos used by the hero and the photo strip. Keep the file
-  names or update `photos` in `data/site.js` at the same time.
+- `assets/images/`: six local WebP photos used by the hero, the before/after frame and the photo
+  strip. Keep the file names or update `photos` in `data/site.js` at the same time.
 - `CREDITS.md`: photographer name and Unsplash link for every photo. Add a row when you add a file.
+
+**Replace the before/after pair with the shop's real work.** The shipped pair is two different
+Unsplash cars and is labelled "Sample photos, not a customer's car." Once the shop has a real
+before/after pair of the same panel, in the same light and from the same angle:
+
+1. Crop both frames to the same 3:2 ratio, export WebP around 1600px wide, and save them as
+   `compare-before.webp` and `compare-after.webp` (or update the paths).
+2. Update `photos.compare.before` and `.after` in `data/site.js` with the real width, height, alt
+   text and credit.
+3. Remove the sample note from `photos.compare.sample` or replace it with the shop's own wording.
+   Update the caption so it describes that car, not a general example.
+4. Update `CREDITS.md`, run `npm run build`, and check the divider at 25%, 50% and 75% on a phone
+   and a desktop.
+
+Never present a stock pair as one customer's car. If only one side is real, do not use the slider.
 
 ### Swapping a photo
 

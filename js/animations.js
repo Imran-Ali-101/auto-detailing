@@ -70,6 +70,33 @@
     });
   }
 
+  /* One quiet nudge of the before/after handle when the frame first comes
+     into view. It moves the divider, not the page. */
+  var compare = document.querySelector('[data-compare]');
+  if (compare) {
+    var slider = compare.querySelector('img-comparison-slider');
+    if (slider && typeof slider.slide === 'function') {
+      var nudge = { value: 0 };
+      var applied = 0;
+      var applyNudge = function () {
+        var delta = nudge.value - applied;
+        applied = nudge.value;
+        if (delta) slider.slide(delta);
+      };
+
+      gsap
+        .timeline({
+          scrollTrigger: {
+            trigger: compare,
+            start: 'top 78%',
+            once: true
+          }
+        })
+        .to(nudge, { value: 6, duration: 0.5, ease: 'power2.out', onUpdate: applyNudge })
+        .to(nudge, { value: 0, duration: 0.75, ease: 'power2.inOut', onUpdate: applyNudge }, '+=0.12');
+    }
+  }
+
   /* Reserved for the Sun, Rain, Salt story block. The selector is empty for
      now; when the block is added, its lines animate on scroll. */
   gsap.utils.toArray('[data-story]').forEach(function (section) {
