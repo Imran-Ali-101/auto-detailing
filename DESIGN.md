@@ -16,7 +16,8 @@ Three things should be recognisable at a glance:
 Deliberately absent: black backgrounds, red accents, carbon fibre, chrome UI effects, neon,
 checkered flags, stock tool icons, gradient headlines, stat rows, card walls and label rows.
 
-One small hero kicker is the only eyebrow on the page.
+The hero kicker and the quick-quote eyebrow are the only small uppercase labels that introduce a
+section. The step count and sample badge are interface microcopy, not decoration.
 
 ## Palette
 
@@ -38,8 +39,9 @@ build.
 | `--line` | `#DADDD3` | Hairlines and borders. |
 | `--line-strong` | `#C4C9BC` | Underlines that need to read as structure. |
 
-WhatsApp and phone actions get the same visual weight. Teal is the only action colour, so the page
-does not turn into a wall of buttons.
+The hero has one primary action, Get a quote, which scrolls to the estimate. Call and WhatsApp sit
+beside it as secondaries. The header and sticky mobile bar keep direct contact one tap away. Teal
+is the only action colour, so the page does not turn into a wall of buttons.
 
 ## Type
 
@@ -78,11 +80,32 @@ Rules for every photo:
 - Section rhythm: `clamp(64px, 9vw, 128px)`.
 - Everything is left aligned on a single optical line. No centred hero, no centred section text.
 - Desktop hero: about a 51 by 49 split, copy left, tall photo right. The photo column is 4:5.
-- Mobile order: photo first, then kicker, headline, lede, actions and quote link. The studio line is
-  desktop only; the footer carries the address and the note covers mobile service. The photo is 4:3
-  so the headline still enters the first screen.
+- Mobile order: photo first, then kicker, headline, lede and actions. Get a quote spans the full
+  width; Call and WhatsApp share the next row. The studio line is desktop only; the footer carries
+  the address and the note covers mobile service. The photo is 4:3 so the headline still enters the
+  first screen.
 - The photo strip is three columns on desktop, one wide frame plus two squares on small screens.
   It is a quiet band, not a gallery.
+
+## Quick quote
+
+The estimate sits directly under the hero so the primary action lands on it. Desktop is a calm
+two-column split: a short promise on the left, a paper card on the right. Mobile stacks the intro
+and card.
+
+- One question per step: vehicle, service, estimate. Big cards, not a form.
+- Options are real buttons with `aria-pressed`; the selected card gets a teal border, a faint teal
+  wash and a filled check. Everything is at least 64px tall on mobile and 112px on desktop.
+- The card header carries Back and "Step n of 3"; three segments show progress. Back is hidden on
+  step 1 and appears on later steps, so the count stays in the same place.
+- The result repeats the two choices, then the range in the display face, the confirmation line,
+  one included sentence and two actions. Book this is primary; WhatsApp is secondary.
+- Booking carries `?vehicle=` and `?service=`. The WhatsApp link is prefilled with the choices and
+  range in the visitor's language.
+- After a taller step appears on mobile, the card scrolls just enough to keep both result buttons
+  above the fixed bar.
+- No email, phone or name fields. Sample prices are labelled in the intro and confirmed again under
+  the range.
 
 ## Radius and depth
 
@@ -98,24 +121,26 @@ Pinned from CDNs, no bundler and no local `node_modules` at runtime.
 | Library | Version | Role |
 | --- | --- | --- |
 | Tailwind Play CDN | 3.4.17 | Utilities, hover, press and state classes. |
-| Alpine.js | 3.17.6 | Menu, language toggle and scroll state. |
-| Lucide | 1.88.0 | Line icons for phone, WhatsApp and calendar. |
-| GSAP + ScrollTrigger | 3.12.5 | Hero fade-up, photo parallax and scroll reveals. |
+| Alpine.js | 3.17.6 | Menu, language toggle, scroll state and the three-step quote. |
+| Lucide | 1.88.0 | Line icons for phone, WhatsApp, calendar, back and checks. |
+| GSAP + ScrollTrigger | 3.12.5 | Hero fade-up, photo parallax, scroll reveals, quote step change and price count-up. |
 | Swiper | 14.5.0 | Loaded and initialised for the future gallery. No gallery section yet. |
 | img-comparison-slider | 8.0.7 | Loaded and initialised for the future before/after section. No section yet. |
 
 Tailwind reads `js/tailwind.config.js`, which is generated from `data/site.js` by `build.mjs`.
-Preflight is disabled because `css/base.css` already owns the reset. `base.css` declares the small
-set of `--tw-*` defaults that the transform utilities need without preflight, so hover scale and
-press translate still work. The Play CDN warning in the console is expected for this static
-template; a production build can swap it for a compiled stylesheet without changing any markup.
+Preflight is disabled because `css/base.css` already owns the reset. `base.css` declares the
+`--tw-*` defaults and the `border-style: solid; border-width: 0` pair that transform and border
+utilities need without preflight, so hover scale, press translate and card borders still work. Do
+not remove either block. The Play CDN warning in the console is expected for this static template;
+a production build can swap it for a compiled stylesheet without changing any markup.
 
 ## Buttons and links
 
 - Primary: solid teal, bone text, 44px tall, 10px radius. Hover darkens to deep teal, press moves
-  down 1px.
+  down 1px. Get a quote uses it in the hero; Book this uses it in the estimate.
 - Secondary: transparent with a `--line-strong` border. Hover moves the border and label to teal.
-- Quote link: plain text with one arrow. Hover moves to teal.
+- Quote options: paper cards with a hairline. Selected state comes from the `aria-pressed:` Tailwind
+  variants, so the same attribute drives styling and assistive technology. Press moves 1px.
 - Text links: underline from the line colour, copper on hover.
 - Nav links: 1.5px copper underline that grows from the left on hover. Current page keeps it.
 - All colour, border and press changes are Tailwind utilities on the element. The custom CSS keeps
@@ -131,17 +156,21 @@ Quiet and physical, like light moving across a panel.
   rise in order. The photo fades in at the same time.
 - Scroll motion is limited to the hero photo parallax and quiet reveals for the note and photo
   strip.
+- Quote steps fade up 16px over 0.42s. The result range counts from zero over 0.8s and settles on
+  the exact sample minimum and maximum. Back and language changes do not replay the count.
 - A `[data-story]` hook is reserved for the Sun, Rain, Salt block. It animates its
   `[data-story-line]` children on scroll when that block is added.
 - No perpetual loops, no scroll-jacking and no motion on every section.
-- Everything is disabled under `prefers-reduced-motion`, and content is visible without GSAP.
+- Everything is disabled under `prefers-reduced-motion`: the step appears without motion and the
+  range is written immediately. Content is visible without GSAP.
 
 ## Do
 
 - Keep one idea per screen and let space do the work.
 - Use real Tampa references: sun, rain, salt air, Hillsborough County, the bay.
 - Write numbers as ranges in plain dollars. No fake precision.
-- Test at 390px first, in bright light, one thumb.
+- Test at 390px first, in bright light, one thumb. Walk the full quote and check both result
+  buttons clear the sticky bar.
 
 ## Don't
 

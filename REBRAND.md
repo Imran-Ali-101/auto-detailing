@@ -8,6 +8,7 @@ One file holds the shop facts. Edit it, run the build, replace the favicon and a
 | --- | --- | --- |
 | Shop | `shop.name`, `shop.tagline`, `shop.taglineEs`, `shop.description`, `shop.descriptionEs`, `shop.city`, `shop.studioLine`, `shop.studioLineEs`, `shop.headline`, `shop.kicker`, `shop.kickerEs` | Headline is an array, one line per entry. City is used in the hero caption. |
 | Note | `note.heading`, `note.body1`, `note.body2`, `note.link` | The short "How we work" block under the hero. Each key holds an `en` and an `es` string. |
+| Quick quote | `quote.*`, `quote.vehicles[]`, `quote.services[]` | Intro and step labels, vehicle names and notes, service names, includes copy, WhatsApp message and the note under the price. Prices live in `service.prices.sedan/suv/truck` as `min` and `max`. Keep those three vehicle ids and change only their labels; the template maps price columns by id. Replace every sample range. |
 | Photos | `photos.hero`, `photos.strip[]` | Local file path, intrinsic width and height, alt text and the Unsplash credit. See section 3. |
 | SEO | `seo.title`, `seo.description` | Used in the title tag, meta description and Open Graph tags. |
 | Phone | `contact.phoneDisplay`, `contact.phoneHref` | Display is what people read. Href is digits with country code, no spaces. |
@@ -29,7 +30,8 @@ The default content is deliberately fake:
 - Phone `(813) 555-0147` uses the reserved 555 exchange.
 - Email `hello@gulf.example` uses the reserved `.example` domain.
 - Address `1200 Sample Street` is invented.
-- Prices say `Sample price`.
+- Package prices say `Sample price`; quote ranges carry a `Sample prices` badge and a confirmation
+  line under the range.
 - Reviews are labelled `Sample review`.
 
 Do not present any of these as real customer proof.
@@ -95,7 +97,12 @@ own before/after work. Replace them with the shop's real detail photos when thos
 - Fonts load, or the fallback stack is acceptable.
 - Visit 390px and 1280px widths. Check the footer Talk row, the mobile bar and the menu.
 - Tab through the page. The skip link, menu, language toggle and links must show a focus ring.
-- Turn on reduced motion. The photo, headline and note must all be visible without animation.
+- Walk the quick quote with the keyboard at 390px and 1280px. Each step must announce itself, Back
+  must return to the previous step, and both result actions must clear the sticky bar.
+- Follow Book this and confirm the URL carries `vehicle` and `service`. Open the WhatsApp link on a
+  phone and check the prefilled message.
+- Turn on reduced motion. The photo, headline, note and quote must all be visible without animation,
+  and the price must appear at its final value.
 - Run the site with JavaScript disabled once. The generated HTML should still show the shop name,
   phone, address, hours and page copy.
 

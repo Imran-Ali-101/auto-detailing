@@ -299,6 +299,200 @@ const site = {
       "en": "See the services",
       "es": "Ver los servicios"
     }
+  },
+  "quote": {
+    "eyebrow": {
+      "en": "Quick quote",
+      "es": "Cotización rápida"
+    },
+    "heading": {
+      "en": "A real range in three taps",
+      "es": "Un rango real en tres toques"
+    },
+    "lede": {
+      "en": "Pick the car and the work. No email, no phone number, no waiting for a callback.",
+      "es": "Elige el auto y el trabajo. Sin correo, sin teléfono y sin esperar a que te llamemos."
+    },
+    "sample": {
+      "en": "Sample prices",
+      "es": "Precios de ejemplo"
+    },
+    "stepWord": {
+      "en": "Step",
+      "es": "Paso"
+    },
+    "ofWord": {
+      "en": "of",
+      "es": "de"
+    },
+    "back": {
+      "en": "Back",
+      "es": "Atrás"
+    },
+    "step1": {
+      "en": "What do you drive?",
+      "es": "¿Qué auto manejas?"
+    },
+    "step2": {
+      "en": "What does it need?",
+      "es": "¿Qué necesita?"
+    },
+    "step3": {
+      "en": "Your estimate",
+      "es": "Tu estimación"
+    },
+    "includes": {
+      "en": "What's included",
+      "es": "Qué incluye"
+    },
+    "from": {
+      "en": "From",
+      "es": "Desde"
+    },
+    "to": {
+      "en": "to",
+      "es": "a"
+    },
+    "note": {
+      "en": "Sample range. Final price is confirmed after we see the car.",
+      "es": "Rango de ejemplo. El precio final se confirma después de ver el auto."
+    },
+    "book": {
+      "en": "Book this",
+      "es": "Reservar esto"
+    },
+    "whatsappCta": {
+      "en": "Send on WhatsApp",
+      "es": "Enviar por WhatsApp"
+    },
+    "whatsappMessage": {
+      "en": "Hi {shop}, I'd like a quote for {service} on my {vehicle}. The site estimate is from ${min} to ${max}.",
+      "es": "Hola {shop}, quiero una cotización de {service} para mi {vehicle}. La estimación del sitio es de ${min} a ${max}."
+    },
+    "vehicles": [
+      {
+        "id": "sedan",
+        "name": {
+          "en": "Sedan",
+          "es": "Sedán"
+        },
+        "note": {
+          "en": "Coupe, hatchback or small sedan",
+          "es": "Cupé, hatchback o sedán pequeño"
+        }
+      },
+      {
+        "id": "suv",
+        "name": {
+          "en": "SUV",
+          "es": "SUV"
+        },
+        "note": {
+          "en": "Crossover or family SUV",
+          "es": "Crossover o SUV familiar"
+        }
+      },
+      {
+        "id": "truck",
+        "name": {
+          "en": "Truck",
+          "es": "Camioneta"
+        },
+        "note": {
+          "en": "Pickup or full-size truck",
+          "es": "Pickup o camioneta grande"
+        }
+      }
+    ],
+    "services": [
+      {
+        "id": "wash",
+        "name": {
+          "en": "Wash and interior",
+          "es": "Lavado e interior"
+        },
+        "note": {
+          "en": "A monthly reset, inside and out",
+          "es": "Un repaso mensual, por dentro y por fuera"
+        },
+        "includes": {
+          "en": "A hand wash, a full interior vacuum and wipe-down, plus glass, wheels and tires.",
+          "es": "Lavado a mano, aspirado y limpieza interior completa, más vidrios, rines y llantas."
+        },
+        "prices": {
+          "sedan": {
+            "min": 95,
+            "max": 125
+          },
+          "suv": {
+            "min": 115,
+            "max": 155
+          },
+          "truck": {
+            "min": 130,
+            "max": 175
+          }
+        }
+      },
+      {
+        "id": "polish",
+        "name": {
+          "en": "Paint polish",
+          "es": "Pulido de pintura"
+        },
+        "note": {
+          "en": "Lifts dullness and light swirls",
+          "es": "Devuelve brillo y quita marcas leves"
+        },
+        "includes": {
+          "en": "A decontamination wash and a machine polish that clears dull paint and light swirls.",
+          "es": "Lavado descontaminante y pulido a máquina que devuelve el brillo y quita marcas leves."
+        },
+        "prices": {
+          "sedan": {
+            "min": 325,
+            "max": 425
+          },
+          "suv": {
+            "min": 375,
+            "max": 495
+          },
+          "truck": {
+            "min": 425,
+            "max": 549
+          }
+        }
+      },
+      {
+        "id": "ceramic",
+        "name": {
+          "en": "Ceramic coating",
+          "es": "Recubrimiento cerámico"
+        },
+        "note": {
+          "en": "A longer layer for cars that sit outside",
+          "es": "Una capa duradera para autos que viven afuera"
+        },
+        "includes": {
+          "en": "A machine polish first, then a ceramic layer that helps paint shrug off sun, rain and salt.",
+          "es": "Primero un pulido a máquina y luego una capa cerámica que ayuda a la pintura a resistir sol, lluvia y sal."
+        },
+        "prices": {
+          "sedan": {
+            "min": 650,
+            "max": 850
+          },
+          "suv": {
+            "min": 750,
+            "max": 975
+          },
+          "truck": {
+            "min": 875,
+            "max": 1150
+          }
+        }
+      }
+    ]
   }
 };
 

@@ -15,6 +15,30 @@
         menuOpen: false,
         scrolled: false,
 
+        quote: {
+          step: 1,
+          vehicle: '',
+          service: '',
+          min: 0,
+          max: 0,
+          displayMin: 0,
+          displayMax: 0,
+          vehicleEn: '',
+          vehicleEs: '',
+          serviceEn: '',
+          serviceEs: '',
+          includesEn: '',
+          includesEs: '',
+          announce: ''
+        },
+        quoteCfg: {
+          phone: '',
+          shop: '',
+          waEn: '',
+          waEs: ''
+        },
+        _quoteTimer: null,
+
         init: function () {
           var self = this;
           var sync = function () {
@@ -26,6 +50,14 @@
           window.addEventListener('resize', function () {
             if (window.innerWidth >= 900) self.menuOpen = false;
           });
+
+          var quoteSection = document.querySelector('[data-quote]');
+          if (quoteSection) {
+            this.quoteCfg.phone = quoteSection.dataset.phone || '';
+            this.quoteCfg.shop = quoteSection.dataset.shop || '';
+            this.quoteCfg.waEn = quoteSection.dataset.waEn || '';
+            this.quoteCfg.waEs = quoteSection.dataset.waEs || '';
+          }
         },
 
         toggleMenu: function () {
@@ -55,6 +87,206 @@
           this.lang = lang;
           document.documentElement.lang = lang;
           applyLanguage(lang);
+          this.quote.announce = '';
+        },
+
+        /* ---------- Quick quote ---------- */
+
+        quoteSelectVehicle: function (id, element) {
+          var self = this;
+          window.clearTimeout(this._quoteTimer);
+
+          if (this.quote.vehicle !== id) {
+            this.quote.service = '';
+            this.quote.serviceEn = '';
+            this.quote.serviceEs = '';
+            this.quote.includesEn = '';
+            this.quote.includesEs = '';
+            this.quote.min = 0;
+            this.quote.max = 0;
+            this.quote.displayMin = 0;
+            this.quote.displayMax = 0;
+          }
+
+          this.quote.vehicle = id;
+          this.quote.vehicleEn = element.dataset.nameEn || '';
+          this.quote.vehicleEs = element.dataset.nameEs || '';
+
+          this._quoteTimer = window.setTimeout(function () {
+            self.quoteGoTo(2);
+          }, 200);
+        },
+
+        quoteSelectService: function (id, element) {
+          var self = this;
+          window.clearTimeout(this._quoteTimer);
+
+          this.quote.service = id;
+          this.quote.serviceEn = element.dataset.nameEn || '';
+          this.quote.serviceEs = element.dataset.nameEs || '';
+          this.quote.includesEn = element.dataset.includesEn || '';
+          this.quote.includesEs = element.dataset.includesEs || '';
+          this.quote.min = Number(element.dataset[this.quote.vehicle + 'Min']) || 0;
+          this.quote.max = Number(element.dataset[this.quote.vehicle + 'Max']) || 0;
+          this.quote.displayMin = 0;
+          this.quote.displayMax = 0;
+
+          this._quoteTimer = window.setTimeout(function () {
+            self.quoteGoTo(3);
+          }, 200);
+        },
+
+        quoteBack: function () {
+          if (this.quote.step > 1) this.quoteGoTo(this.quote.step - 1);
+        },
+
+        quoteGoTo: function (step) {
+          var self = this;
+          window.clearTimeout(this._quoteTimer);
+          this.quote.step = step;
+
+          this.$nextTick(function () {
+            self.quoteAnimateStep(step);
+
+            var heading = self.$refs['quoteHeading' + step];
+            var label = self.$refs.quoteStepLabel;
+            self.quote.announce =
+              (label ? label.textContent.trim() : '') +
+              '. ' +
+              (heading ? heading.textContent.trim() : '');
+
+            /* Wait for x-show to write display before moving focus. */
+            window.setTimeout(function () {
+              if (heading) heading.focus();
+              self.quoteEnsureVisible();
+            }, 60);
+          });
+        },
+
+        /* Keep the full card, including the action buttons, above the fixed
+           mobile bar after a taller step appears. */
+        quoteEnsureVisible: function () {
+          var card = this.$refs.quoteCard;
+          if (!card) return;
+
+          var bar = document.querySelector('.mobile-bar');
+          var barHeight =
+            bar && window.getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0;
+          var limit = window.innerHeight - barHeight - 12;
+          var overshoot = card.getBoundingClientRect().bottom - limit;
+
+          if (overshoot > 0) {
+            window.scrollBy({
+              top: overshoot,
+              left: 0,
+              behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                ? 'auto'
+                : 'smooth'
+            });
+          }
+        },
+
+        quoteAnimateStep: function (step) {
+          if (step === 3) this.quoteCountPrice();
+
+          if (!window.gsap) return;
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+          var panel = this.$refs['quoteStep' + step];
+          if (!panel) return;
+
+          window.gsap.fromTo(
+            panel,
+            { opacity: 0, y: 16 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.42,
+              ease: 'power2.out',
+              clearProps: 'transform,opacity'
+            }
+          );
+        },
+
+        quoteCountPrice: function () {
+          var self = this;
+          var min = this.quote.min;
+          var max = this.quote.max;
+
+          if (
+            !window.gsap ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ) {
+            this.quote.displayMin = min;
+            this.quote.displayMax = max;
+            return;
+          }
+
+          var proxy = { min: 0, max: 0 };
+          window.gsap.to(proxy, {
+            min: min,
+            max: max,
+            duration: 0.8,
+            ease: 'power2.out',
+            overwrite: true,
+            onUpdate: function () {
+              self.quote.displayMin = Math.round(proxy.min);
+              self.quote.displayMax = Math.round(proxy.max);
+            },
+            onComplete: function () {
+              self.quote.displayMin = min;
+              self.quote.displayMax = max;
+            }
+          });
+        },
+
+        quoteVehicleLabel: function () {
+          return this.lang === 'es' ? this.quote.vehicleEs : this.quote.vehicleEn;
+        },
+
+        quoteServiceLabel: function () {
+          return this.lang === 'es' ? this.quote.serviceEs : this.quote.serviceEn;
+        },
+
+        quoteServiceIncludes: function () {
+          return this.lang === 'es' ? this.quote.includesEs : this.quote.includesEn;
+        },
+
+        /* Spanish common nouns stay lowercase inside a sentence, but acronyms
+           such as SUV keep their capitals. */
+        quoteMessageLabel: function (value) {
+          if (this.lang !== 'es' || !value) return value;
+          if (value === value.toUpperCase()) return value;
+          return value.charAt(0).toLowerCase() + value.slice(1);
+        },
+
+        quoteBookHref: function () {
+          if (!this.quote.vehicle || !this.quote.service) return 'booking.html';
+
+          return (
+            'booking.html?vehicle=' +
+            encodeURIComponent(this.quote.vehicle) +
+            '&service=' +
+            encodeURIComponent(this.quote.service)
+          );
+        },
+
+        quoteWhatsAppHref: function () {
+          var fallback = 'https://wa.me/' + this.quoteCfg.phone;
+          var template = this.lang === 'es' ? this.quoteCfg.waEs : this.quoteCfg.waEn;
+
+          if (!template || !this.quote.vehicle || !this.quote.service) {
+            return fallback;
+          }
+
+          var message = template
+            .replace(/\{shop\}/g, this.quoteCfg.shop)
+            .replace(/\{service\}/g, this.quoteMessageLabel(this.quoteServiceLabel()))
+            .replace(/\{vehicle\}/g, this.quoteMessageLabel(this.quoteVehicleLabel()))
+            .replace(/\{min\}/g, this.quote.min)
+            .replace(/\{max\}/g, this.quote.max);
+
+          return fallback + '?text=' + encodeURIComponent(message);
         }
       };
     });

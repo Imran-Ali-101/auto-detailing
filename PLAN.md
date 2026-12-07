@@ -7,7 +7,7 @@ All content is sample content. Phone numbers, addresses, hours, prices and revie
 
 ## Pages
 
-1. `index.html` Home: short intro, the Tampa sun, rain and salt story, packages, reviews, service area, FAQ.
+1. `index.html` Home: short hero, three-step quick quote, the Tampa sun, rain and salt story, packages, reviews, service area, FAQ.
 2. `services.html` What the studio does, explained for people who are not car people.
 3. `gallery.html` Finished work and paint correction comparisons. Real photos added per shop.
 4. `booking.html` Short booking form, ready for a Vercel function and Supabase later.
@@ -30,10 +30,10 @@ All content is sample content. Phone numbers, addresses, hours, prices and revie
 │   ├── brand.css           generated from data/site.js
 │   ├── tokens.css          semantic names, type scale, space, motion
 │   ├── base.css            reset, typography, layout, focus, utilities
-│   ├── components.css      header, nav, buttons, hero, photo strip, footer, sticky bar
+│   ├── components.css      header, nav, buttons, hero, quick quote, photo strip, footer, sticky bar
 │   └── animations.css      motion rules and reduced-motion fallbacks
 ├── js/
-│   ├── main.js             Alpine state, language toggle, Lucide, library init
+│   ├── main.js             Alpine state, language toggle, quick quote, Lucide, library init
 │   ├── animations.js       GSAP + ScrollTrigger page load and scroll work
 │   └── tailwind.config.js  generated from data/site.js
 ├── assets/
@@ -52,8 +52,8 @@ from Google Fonts. Photos are local files in `assets/images`.
 ## Single source of truth
 
 `data/site.js` holds the shop name, tagline, description, headline, phone, WhatsApp number,
-email, address, hours, service areas, packages, prices, reviews, social links, brand colours,
-fonts, photos, SEO copy and interface labels.
+email, address, hours, service areas, packages, quote vehicles and price ranges, reviews, social
+links, brand colours, fonts, photos, SEO copy and interface labels.
 
 `npm run build` reads `data/site.js` and writes the root HTML files, `css/brand.css` and
 `js/tailwind.config.js`. Templates live in `src/`; generated files are committed, so the site works
@@ -67,7 +67,8 @@ To rebrand the template, edit `data/site.js`, replace `assets/favicon.svg` and t
 
 1. Foundation: tokens, base styles, header, footer, sticky mobile bar, home page shell, data layer and build script.
 2. Hero: real photography, clear promise, call and WhatsApp actions, quote request.
-3. Three-step price estimate: vehicle size, condition, rough range. No email required to see a range.
+3. Quick quote: vehicle type, service, price range from `data/site.js`, then Book this or Send on
+   WhatsApp with the choices carried forward. No email required to see a range.
 4. Signature moment: one Sun, Rain and Salt scrub control.
 5. Packages: three clear options, with a ceramic coating toggle.
 6. Before and after slider.

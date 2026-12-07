@@ -321,6 +321,7 @@
 
   .lang {
     margin-top: 0;
+    padding-top: 0;
     padding-left: 14px;
     border-left: 1px solid var(--border);
   }
@@ -400,6 +401,27 @@
 
 .hero-actions .btn-outline {
   background: color-mix(in srgb, var(--paper) 70%, transparent);
+}
+
+@media (max-width: 599px) {
+  .hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero-actions .btn-primary {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 359px) {
+  .hero-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-actions .btn-primary {
+    grid-column: auto;
+  }
 }
 
 .intro-meta {
@@ -589,6 +611,272 @@
   .note h2 {
     position: sticky;
     top: calc(var(--header-h) + 40px);
+  }
+}
+
+/* ---------- Quick quote ---------- */
+
+.quick-quote {
+  border-top: 1px solid var(--border);
+  padding-block: var(--section-y);
+  scroll-margin-top: calc(var(--header-h) + 12px);
+}
+
+.quote-inner {
+  display: grid;
+  gap: var(--sp-6);
+}
+
+.quote-eyebrow-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--sp-4);
+}
+
+.quote-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-soft);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.11em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.quote-eyebrow::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--copper);
+  box-shadow: 0 0 0 4px rgba(180, 105, 63, 0.12);
+}
+
+.quote-badge {
+  padding: 3px 9px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.quote-intro h2 {
+  max-width: 14ch;
+  font-size: var(--text-2xl);
+}
+
+.quote-intro .lede {
+  margin-top: var(--sp-4);
+  max-width: 32ch;
+}
+
+.quote-card {
+  padding: clamp(20px, 3.5vw, 36px);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 24px 54px -42px rgba(21, 33, 31, 0.4);
+}
+
+.quote-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 34px;
+}
+
+.quote-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: -6px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 6px;
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.quote-back .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.quote-step {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-bars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.quote-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  transition: background-color var(--dur-mid) var(--ease);
+}
+
+.quote-bar.is-on {
+  background: var(--teal);
+}
+
+.quote-title {
+  margin-top: clamp(22px, 3vw, 30px);
+  font-size: var(--text-lg);
+}
+
+/* The heading is a programmatic focus target for step announcements, not a
+   tab stop. The outline would read as a text field, so it is suppressed. */
+.quote-title:focus,
+.quote-title:focus-visible {
+  outline: none;
+}
+
+.quote-options {
+  display: grid;
+  gap: 8px;
+  margin-top: var(--sp-5);
+}
+
+.quote-option .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.quote-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--sp-4);
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.quote-pick-dot {
+  color: var(--copper);
+}
+
+.quote-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 0.3ch;
+  margin-top: var(--sp-2);
+  font-family: var(--font-display);
+  font-size: clamp(2.15rem, 5vw + 1rem, 3.2rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-price-from {
+  flex-basis: 100%;
+  margin-bottom: 2px;
+  color: var(--text-soft);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.quote-price-to {
+  margin-inline: 0.15ch;
+  color: var(--text-soft);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.quote-note {
+  margin-top: var(--sp-2);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.quote-includes {
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.quote-includes-label {
+  color: var(--text-soft);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.quote-includes p + p {
+  max-width: 52ch;
+  margin-top: 6px;
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.quote-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: var(--sp-5);
+}
+
+.quote-actions .btn {
+  height: 48px;
+}
+
+@media (min-width: 560px) {
+  .quote-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+@media (min-width: 640px) {
+  .quote-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .quote-inner {
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    align-items: start;
+    gap: clamp(40px, 6vw, 96px);
+  }
+
+  .quote-intro {
+    padding-top: 6px;
   }
 }
 

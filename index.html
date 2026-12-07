@@ -84,17 +84,17 @@
         </h1>
         <p class="lede intro-lede" data-hero-lede data-en="Paint, interior and protection work for cars that live outside, in this sun, near this water. A detailing studio in Tampa." data-es="Trabajo de pintura, interiores y protección para autos que viven afuera, bajo este sol y cerca de esta agua. Un estudio de detallado en Tampa.">Paint, interior and protection work for cars that live outside, in this sun, near this water. A detailing studio in Tampa.</p>
         <div class="hero-actions" data-hero-actions>
-          <a class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:+18135550147">
+          <a class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="#quick-quote">
+            <span data-en="Get a quote" data-es="Pide una cotización">Get a quote</span>
+            <i data-lucide="arrow-down" class="icon" aria-hidden="true"></i>
+          </a>
+          <a class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" href="tel:+18135550147">
             <i data-lucide="phone" class="icon" aria-hidden="true"></i>
             <span data-en="Call" data-es="Llamar">Call</span>
           </a>
           <a class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" href="https://wa.me/18135550147" target="_blank" rel="noopener">
             <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
             <span>WhatsApp</span>
-          </a>
-          <a class="btn btn-quiet transition-colors duration-200 hover:text-teal active:opacity-70" href="booking.html">
-            <span data-en="Get a quote" data-es="Pide una cotización">Get a quote</span>
-            <i data-lucide="arrow-up-right" class="icon" aria-hidden="true"></i>
           </a>
         </div>
         <p class="intro-meta" data-hero-meta data-en="Studio on Sample Street, with mobile service across Hillsborough County" data-es="Estudio en Sample Street, con servicio móvil en el condado de Hillsborough">Studio on Sample Street, with mobile service across Hillsborough County</p>
@@ -110,6 +110,143 @@
           <span>Tampa, FL</span>
         </figcaption>
       </figure>
+    </section>
+
+    <section class="quick-quote wrap" id="quick-quote" aria-labelledby="quote-title" data-quote data-phone="18135550147" data-shop="Gulf Standard" data-wa-en="Hi {shop}, I&#39;d like a quote for {service} on my {vehicle}. The site estimate is from ${min} to ${max}." data-wa-es="Hola {shop}, quiero una cotización de {service} para mi {vehicle}. La estimación del sitio es de ${min} a ${max}.">
+      <div class="quote-inner">
+        <div class="quote-intro" data-reveal>
+          <div class="quote-eyebrow-row">
+            <p class="quote-eyebrow" data-en="Quick quote" data-es="Cotización rápida">Quick quote</p>
+            <span class="quote-badge" data-en="Sample prices" data-es="Precios de ejemplo">Sample prices</span>
+          </div>
+          <h2 id="quote-title" data-en="A real range in three taps" data-es="Un rango real en tres toques">A real range in three taps</h2>
+          <p class="lede" data-en="Pick the car and the work. No email, no phone number, no waiting for a callback." data-es="Elige el auto y el trabajo. Sin correo, sin teléfono y sin esperar a que te llamemos.">Pick the car and the work. No email, no phone number, no waiting for a callback.</p>
+        </div>
+
+        <div class="quote-card" x-ref="quoteCard">
+          <div class="quote-head">
+            <button class="quote-back transition-colors duration-200 hover:text-teal" type="button" x-show="quote.step > 1" x-cloak @click="quoteBack()">
+              <i data-lucide="arrow-left" class="icon" aria-hidden="true"></i>
+              <span data-en="Back" data-es="Atrás">Back</span>
+            </button>
+            <p class="quote-step" x-ref="quoteStepLabel"><span data-en="Step" data-es="Paso">Step</span> <span x-text="quote.step">1</span> <span data-en="of" data-es="de">of</span> 3</p>
+          </div>
+
+          <div class="quote-bars" aria-hidden="true">
+            <span class="quote-bar" :class="quote.step >= 1 ? 'is-on' : ''"></span>
+            <span class="quote-bar" :class="quote.step >= 2 ? 'is-on' : ''"></span>
+            <span class="quote-bar" :class="quote.step >= 3 ? 'is-on' : ''"></span>
+          </div>
+
+          <p class="sr-only" role="status" aria-live="polite" x-text="quote.announce"></p>
+
+          <div class="quote-stage">
+            <section x-show="quote.step === 1" x-ref="quoteStep1" class="quote-panel" aria-labelledby="quote-step-1-title">
+              <h3 class="quote-title" id="quote-step-1-title" x-ref="quoteHeading1" tabindex="-1" data-en="What do you drive?" data-es="¿Qué auto manejas?">What do you drive?</h3>
+              <div class="quote-options" role="group" aria-labelledby="quote-step-1-title">
+
+                <button class="quote-option group relative flex min-h-[64px] w-full items-center gap-4 rounded-md border border-line bg-paper px-4 py-3 text-left transition-[background-color,border-color,transform] duration-200 hover:border-line-strong active:translate-y-px aria-pressed:border-teal aria-pressed:bg-teal/[0.06] sm:min-h-[112px] sm:items-center sm:p-5 sm:pr-12" type="button" data-name-en="Sedan" data-name-es="Sedán" @click="quoteSelectVehicle('sedan', $el)" :aria-pressed="quote.vehicle === 'sedan'">
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-display text-[1.0625rem] font-medium leading-snug tracking-[-0.01em] text-ink" data-en="Sedan" data-es="Sedán">Sedan</span>
+                    <span class="mt-1 block text-[0.8125rem] leading-snug text-ink-soft" data-en="Coupe, hatchback or small sedan" data-es="Cupé, hatchback o sedán pequeño">Coupe, hatchback or small sedan</span>
+                  </span>
+                  <span class="quote-check flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-transparent transition-colors duration-200 group-aria-pressed:border-teal group-aria-pressed:bg-teal group-aria-pressed:text-white sm:absolute sm:right-4 sm:top-4" aria-hidden="true">
+                    <i data-lucide="check" class="icon"></i>
+                  </span>
+                </button>
+
+                <button class="quote-option group relative flex min-h-[64px] w-full items-center gap-4 rounded-md border border-line bg-paper px-4 py-3 text-left transition-[background-color,border-color,transform] duration-200 hover:border-line-strong active:translate-y-px aria-pressed:border-teal aria-pressed:bg-teal/[0.06] sm:min-h-[112px] sm:items-center sm:p-5 sm:pr-12" type="button" data-name-en="SUV" data-name-es="SUV" @click="quoteSelectVehicle('suv', $el)" :aria-pressed="quote.vehicle === 'suv'">
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-display text-[1.0625rem] font-medium leading-snug tracking-[-0.01em] text-ink" data-en="SUV" data-es="SUV">SUV</span>
+                    <span class="mt-1 block text-[0.8125rem] leading-snug text-ink-soft" data-en="Crossover or family SUV" data-es="Crossover o SUV familiar">Crossover or family SUV</span>
+                  </span>
+                  <span class="quote-check flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-transparent transition-colors duration-200 group-aria-pressed:border-teal group-aria-pressed:bg-teal group-aria-pressed:text-white sm:absolute sm:right-4 sm:top-4" aria-hidden="true">
+                    <i data-lucide="check" class="icon"></i>
+                  </span>
+                </button>
+
+                <button class="quote-option group relative flex min-h-[64px] w-full items-center gap-4 rounded-md border border-line bg-paper px-4 py-3 text-left transition-[background-color,border-color,transform] duration-200 hover:border-line-strong active:translate-y-px aria-pressed:border-teal aria-pressed:bg-teal/[0.06] sm:min-h-[112px] sm:items-center sm:p-5 sm:pr-12" type="button" data-name-en="Truck" data-name-es="Camioneta" @click="quoteSelectVehicle('truck', $el)" :aria-pressed="quote.vehicle === 'truck'">
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-display text-[1.0625rem] font-medium leading-snug tracking-[-0.01em] text-ink" data-en="Truck" data-es="Camioneta">Truck</span>
+                    <span class="mt-1 block text-[0.8125rem] leading-snug text-ink-soft" data-en="Pickup or full-size truck" data-es="Pickup o camioneta grande">Pickup or full-size truck</span>
+                  </span>
+                  <span class="quote-check flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-transparent transition-colors duration-200 group-aria-pressed:border-teal group-aria-pressed:bg-teal group-aria-pressed:text-white sm:absolute sm:right-4 sm:top-4" aria-hidden="true">
+                    <i data-lucide="check" class="icon"></i>
+                  </span>
+                </button>
+
+              </div>
+            </section>
+
+            <section x-show="quote.step === 2" x-cloak x-ref="quoteStep2" class="quote-panel" aria-labelledby="quote-step-2-title">
+              <h3 class="quote-title" id="quote-step-2-title" x-ref="quoteHeading2" tabindex="-1" data-en="What does it need?" data-es="¿Qué necesita?">What does it need?</h3>
+              <div class="quote-options" role="group" aria-labelledby="quote-step-2-title">
+
+                <button class="quote-option group relative flex min-h-[64px] w-full items-center gap-4 rounded-md border border-line bg-paper px-4 py-3 text-left transition-[background-color,border-color,transform] duration-200 hover:border-line-strong active:translate-y-px aria-pressed:border-teal aria-pressed:bg-teal/[0.06] sm:min-h-[112px] sm:items-center sm:p-5 sm:pr-12" type="button" data-name-en="Wash and interior" data-name-es="Lavado e interior" data-includes-en="A hand wash, a full interior vacuum and wipe-down, plus glass, wheels and tires." data-includes-es="Lavado a mano, aspirado y limpieza interior completa, más vidrios, rines y llantas." data-sedan-min="95" data-sedan-max="125" data-suv-min="115" data-suv-max="155" data-truck-min="130" data-truck-max="175" @click="quoteSelectService('wash', $el)" :aria-pressed="quote.service === 'wash'">
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-display text-[1.0625rem] font-medium leading-snug tracking-[-0.01em] text-ink" data-en="Wash and interior" data-es="Lavado e interior">Wash and interior</span>
+                    <span class="mt-1 block text-[0.8125rem] leading-snug text-ink-soft" data-en="A monthly reset, inside and out" data-es="Un repaso mensual, por dentro y por fuera">A monthly reset, inside and out</span>
+                  </span>
+                  <span class="quote-check flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-transparent transition-colors duration-200 group-aria-pressed:border-teal group-aria-pressed:bg-teal group-aria-pressed:text-white sm:absolute sm:right-4 sm:top-4" aria-hidden="true">
+                    <i data-lucide="check" class="icon"></i>
+                  </span>
+                </button>
+
+                <button class="quote-option group relative flex min-h-[64px] w-full items-center gap-4 rounded-md border border-line bg-paper px-4 py-3 text-left transition-[background-color,border-color,transform] duration-200 hover:border-line-strong active:translate-y-px aria-pressed:border-teal aria-pressed:bg-teal/[0.06] sm:min-h-[112px] sm:items-center sm:p-5 sm:pr-12" type="button" data-name-en="Paint polish" data-name-es="Pulido de pintura" data-includes-en="A decontamination wash and a machine polish that clears dull paint and light swirls." data-includes-es="Lavado descontaminante y pulido a máquina que devuelve el brillo y quita marcas leves." data-sedan-min="325" data-sedan-max="425" data-suv-min="375" data-suv-max="495" data-truck-min="425" data-truck-max="549" @click="quoteSelectService('polish', $el)" :aria-pressed="quote.service === 'polish'">
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-display text-[1.0625rem] font-medium leading-snug tracking-[-0.01em] text-ink" data-en="Paint polish" data-es="Pulido de pintura">Paint polish</span>
+                    <span class="mt-1 block text-[0.8125rem] leading-snug text-ink-soft" data-en="Lifts dullness and light swirls" data-es="Devuelve brillo y quita marcas leves">Lifts dullness and light swirls</span>
+                  </span>
+                  <span class="quote-check flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-transparent transition-colors duration-200 group-aria-pressed:border-teal group-aria-pressed:bg-teal group-aria-pressed:text-white sm:absolute sm:right-4 sm:top-4" aria-hidden="true">
+                    <i data-lucide="check" class="icon"></i>
+                  </span>
+                </button>
+
+                <button class="quote-option group relative flex min-h-[64px] w-full items-center gap-4 rounded-md border border-line bg-paper px-4 py-3 text-left transition-[background-color,border-color,transform] duration-200 hover:border-line-strong active:translate-y-px aria-pressed:border-teal aria-pressed:bg-teal/[0.06] sm:min-h-[112px] sm:items-center sm:p-5 sm:pr-12" type="button" data-name-en="Ceramic coating" data-name-es="Recubrimiento cerámico" data-includes-en="A machine polish first, then a ceramic layer that helps paint shrug off sun, rain and salt." data-includes-es="Primero un pulido a máquina y luego una capa cerámica que ayuda a la pintura a resistir sol, lluvia y sal." data-sedan-min="650" data-sedan-max="850" data-suv-min="750" data-suv-max="975" data-truck-min="875" data-truck-max="1150" @click="quoteSelectService('ceramic', $el)" :aria-pressed="quote.service === 'ceramic'">
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-display text-[1.0625rem] font-medium leading-snug tracking-[-0.01em] text-ink" data-en="Ceramic coating" data-es="Recubrimiento cerámico">Ceramic coating</span>
+                    <span class="mt-1 block text-[0.8125rem] leading-snug text-ink-soft" data-en="A longer layer for cars that sit outside" data-es="Una capa duradera para autos que viven afuera">A longer layer for cars that sit outside</span>
+                  </span>
+                  <span class="quote-check flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-transparent transition-colors duration-200 group-aria-pressed:border-teal group-aria-pressed:bg-teal group-aria-pressed:text-white sm:absolute sm:right-4 sm:top-4" aria-hidden="true">
+                    <i data-lucide="check" class="icon"></i>
+                  </span>
+                </button>
+
+              </div>
+            </section>
+
+            <section x-show="quote.step === 3" x-cloak x-ref="quoteStep3" class="quote-panel" aria-labelledby="quote-step-3-title">
+              <h3 class="quote-title" id="quote-step-3-title" x-ref="quoteHeading3" tabindex="-1" data-en="Your estimate" data-es="Tu estimación">Your estimate</h3>
+              <p class="quote-pick">
+                <span x-text="quoteVehicleLabel()">Sedan</span>
+                <span class="quote-pick-dot" aria-hidden="true">·</span>
+                <span x-text="quoteServiceLabel()">Wash and interior</span>
+              </p>
+              <p class="quote-price">
+                <span class="quote-price-from" data-en="From" data-es="Desde">From</span>
+                <span class="quote-price-num">$<span x-text="quote.displayMin">0</span></span>
+                <span class="quote-price-to" data-en="to" data-es="a">to</span>
+                <span class="quote-price-num">$<span x-text="quote.displayMax">0</span></span>
+              </p>
+              <p class="quote-note" data-en="Sample range. Final price is confirmed after we see the car." data-es="Rango de ejemplo. El precio final se confirma después de ver el auto.">Sample range. Final price is confirmed after we see the car.</p>
+              <div class="quote-includes">
+                <p class="quote-includes-label" data-en="What&#39;s included" data-es="Qué incluye">What&#39;s included</p>
+                <p x-text="quoteServiceIncludes()"></p>
+              </div>
+              <div class="quote-actions">
+                <a class="btn btn-primary justify-center transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html" :href="quoteBookHref()">
+                  <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+                  <span data-en="Book this" data-es="Reservar esto">Book this</span>
+                </a>
+                <a class="btn btn-outline justify-center transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" href="https://wa.me/18135550147" :href="quoteWhatsAppHref()" target="_blank" rel="noopener">
+                  <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+                  <span data-en="Send on WhatsApp" data-es="Enviar por WhatsApp">Send on WhatsApp</span>
+                </a>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="note wrap" aria-labelledby="note-title">
