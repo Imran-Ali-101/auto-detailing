@@ -69,6 +69,11 @@ The set is chosen for Gulf light and for the work itself, not for a particular c
 | Story sun | `story-sun.webp` | 1400 by 934 | An old parked car in warm golden-hour light. Warm copper tint. |
 | Story rain | `story-rain.webp` | 1400 by 883 | Rain on a car window. Cool deep-teal tint. |
 | Story salt | `story-salt.webp` | 1280 by 914 | A car on a winding coastal road. Sea-green teal tint. |
+| Service wash | `wash-service.webp` | 1400 by 1867, 3:4 | A hand washing a car with a soapy sponge. Warm light, no plate or badge. |
+
+The services page uses `wash-service`, `polishing-panel`, `warm-rain-hood` and
+`interior-tan-leather`, one per service. The gallery reuses the whole set, so a replaced photo updates
+both pages and the credits stay in `CREDITS.md`.
 
 Rules for every photo:
 
@@ -77,7 +82,8 @@ Rules for every photo:
 - Hero is 1600px wide and eager-loaded with `fetchpriority="high"`.
 - Everything below the fold is `loading="lazy"` with intrinsic `width` and `height`. The strip photos
   are 1000px wide; the before/after pair is 1600px wide so the wide frame stays sharp.
-- Alt text says what is in the frame, not what the shop sells.
+- Alt text says what is in the frame, not what the shop sells. Each photo carries `alt` and
+  `altEs`; the language toggle swaps the attribute, and the gallery lightbox reads the same pair.
 - The photos are atmosphere for a sample template, never presented as the shop's own work.
 
 ## Sun, Rain and Salt
@@ -113,6 +119,12 @@ label at 600 over the line itself at body size.
 The tint is the only colour change: each scene has a wash mixed from palette tokens (copper for
 sun, deep teal for rain, teal for salt). Photos are local WebP under 150 KB, credited in
 `CREDITS.md`.
+
+The Sun, Rain and Salt chips are only useful while the pin runs, so they are hidden outside the
+pinned query (phones, tablets, desktop-site mode, reduced motion) and shown again by the same
+query that pins the stage. The "See packages" text link and the Book button share one 44px row,
+vertically centred; the underline hugs the words instead of the tap target, and the row wraps
+cleanly at 390px in both languages.
 
 ## Before / after
 
@@ -197,6 +209,39 @@ marker hidden via `list-style: none` and `::-webkit-details-marker { display: no
 has 56px min-height tap target. Smooth open/close via `interpolate-size: allow-keywords` and
 keyframe height/opacity animation where supported; instant under `prefers-reduced-motion`.
 
+## Services page
+
+For people who are not car people. A short page hero, then four service rows. Each row has one
+photo, the service name, one sentence about who it is for, a short "What's included" list in plain
+language, a `From $X` sample price and a Book this button to `booking.html?service=<id>`. The price
+is the sedan minimum from the same `quote.services` entry, so the quick quote and the page cannot
+drift apart. Photo left, copy right on desktop; photo on top on a phone. The page closes with
+"Not sure what you need?" linking to the quick quote on the home page.
+
+## Gallery page
+
+The before/after frame sits once at the top, then a masonry grid of the nine sample photos in 1, 2
+or 3 aligned columns. Each item opens in GLightbox 3.3.1: keyboard arrows, Escape, swipe on touch,
+captions in the current language and a 48px close control. Captions are bilingual and are rebuilt
+when the language changes. Every image and lightbox slide is lazy. A quiet note says real shop
+photos replace the samples.
+
+## Contact page
+
+Contact cards for address, hours, tap-to-call, WhatsApp and email, the service-area chips and the
+same lazy OpenStreetMap embed as the home page, with its single attribution and "Open in Google
+Maps" link. The message form has real labels, name and message validation, errors under the fields
+and an honest status line. It does not send anything: a valid submit opens WhatsApp with the
+message filled in, and a mailto link offers the same message by email. No success message is shown
+for a send that never happened. The form section carries enough bottom padding that the fixed
+mobile bar never sits on the submit button.
+
+## Booking page
+
+A real page, not a 404: heading, plain note that booking is coming next, and actions for call,
+WhatsApp, contact details and the home quote. The nav marks it current. It is replaced when the
+booking backend lands.
+
 ## Quick quote
 
 The estimate sits directly under the hero so the primary action lands on it. Desktop is a calm
@@ -237,8 +282,9 @@ Pinned from CDNs, no bundler and no local `node_modules` at runtime.
 | Alpine.js | 3.17.6 | Menu, language toggle, scroll state and the three-step quote. |
 | Lucide | 1.88.0 | Line icons for phone, WhatsApp, calendar, back and checks. |
 | GSAP + ScrollTrigger | 3.12.5 | Hero fade-up, photo parallax, scroll reveals, quote step change, price count-up and the Sun, Rain and Salt scrub. |
-| Swiper | 14.5.0 | Loaded and initialised for the future gallery. No gallery section yet. |
-| img-comparison-slider | 8.0.7 | The home page before/after frame. Divider colour and width come from its CSS custom properties; the handle and tags are light DOM. |
+| Swiper | 14.5.0 | The home page review carousel. |
+| img-comparison-slider | 8.0.7 | The before/after frame on the home and gallery pages. Divider colour and width come from its CSS custom properties; the handle and tags are light DOM. |
+| GLightbox | 3.3.1 | The gallery lightbox: keyboard, touch swipe, captions, close button. |
 
 Tailwind reads `js/tailwind.config.js`, which is generated from `data/site.js` by `build.mjs`.
 Preflight is disabled because `css/base.css` already owns the reset. `base.css` declares the

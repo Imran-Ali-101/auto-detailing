@@ -187,17 +187,53 @@ CDN libraries and animation hooks are loaded and ready.
   scrub frames, button and keyboard jumps, copper focus ring, EN/ES labels, no horizontal overflow.
   Photo crop widened from 0.89 to 1.13 after the first visual pass.
 
+- Story controls: the Sun, Rain and Salt chips are hidden everywhere the pin does not run (phones,
+  tablets, desktop-site mode, reduced motion) and come back inside the same pinned media query.
+  "See packages" and Book now share one 44px row, vertically centred: the underline hugs the words
+  instead of the tap target, and the row wraps cleanly at 390px in EN and ES.
+- Header at desktop-site width (about 980px): the header is now exactly `--header-h` tall including
+  its hairline, so sticky offsets meet it with no seam. Removed the global
+  `scroll-behavior: smooth`, which made the sticky header's contents lag behind its background
+  during anchor scrolls (the Call button appeared detached and page text showed in the header
+  band). Lucide icons keep an 18px inline-block fallback and are redrawn after Alpine starts.
+- Multi-page build: shared head, header, footer, mobile bar, scripts, map card and before/after
+  frame live as HTML partials. `build.mjs` renders every `src/*.html` with a per-page scope from
+  `data.pages`, sets the current nav item and gives each page its own title, description and Open
+  Graph tags. Library CSS and JS load only on pages that use them.
+- `services.html`: four services in plain words (wash and interior, paint polish, ceramic coating,
+  interior deep clean), each with who it is for, an included list, one warm photo, a From price
+  from the same service data as the quote, and a Book this link carrying `?service=`. Closes with
+  "Not sure what you need?" to the home quick quote. The quick quote now offers the fourth service
+  too, in a 2 by 2 grid on desktop.
+- `gallery.html`: before/after frame once at the top, then a 1/2/3-column masonry of the nine sample
+  photos. GLightbox 3.3.1 (pinned CDN) provides keyboard arrows, Escape, touch swipe, bilingual
+  captions and a 48px close control. Everything is lazy, and a quiet note says real shop photos
+  replace the samples.
+- `contact.html`: address, hours, tap-to-call, WhatsApp, email, the same lazy OpenStreetMap embed
+  with one attribution and an Open in Google Maps link, and the service-area chips. The message
+  form validates name and message with field-level errors, then opens a prefilled WhatsApp message;
+  a mailto link is the second option. It never claims to have sent anything, and the mobile bar
+  clears the submit.
+- `booking.html`: a real placeholder page ("Booking is coming next") with call, WhatsApp, contact
+  and quote links, so no nav or package link 404s.
+- Alt text is now bilingual too: every photo carries `alt` and `altEs`, the language toggle swaps
+  the attribute, and the gallery lightbox description follows it.
+- Docs updated: DESIGN covers the inner pages, the gallery library and the story controls;
+  REBRAND lists what to replace per page; CREDITS includes the wash photo.
+
 ### Next
 
-- Build the remaining pages in the order above: services, gallery, booking and contact.
 - Replace the sample phone, address, prices, reviews and photos before a real launch.
-- Run the Spanish pass over the new labels once the remaining sections exist.
+- Build the booking backend (`/api` function plus Supabase) behind `booking.html`.
+- Have a native speaker review the Spanish copy once content is final. The lightbox chrome still
+  uses GLightbox's built-in English labels (close, previous, next).
 
 ### Known issues
 
 - Tailwind Play CDN prints its production warning. Expected for this static template; a compiled
   stylesheet removes it without markup changes.
-- Only the home page is generated so far. Links to other pages point at files that do not exist
-  yet.
-- The hero, strip and before/after photos are licensed Unsplash samples, not photos of this
-  shop's work. The before/after pair is two different cars and is labelled as sample photos.
+- `booking.html` is an honest placeholder: it says booking is coming next and points at call,
+  WhatsApp, contact and the home quote.
+- The hero, strip, story, service and before/after photos are licensed Unsplash samples, not
+  photos of this shop's work. The before/after pair is two different cars and is labelled as
+  sample photos.

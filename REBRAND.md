@@ -9,9 +9,11 @@ One file holds the shop facts. Edit it, run the build, replace the favicon and a
 | Shop | `shop.name`, `shop.tagline`, `shop.taglineEs`, `shop.description`, `shop.descriptionEs`, `shop.city`, `shop.studioLine`, `shop.studioLineEs`, `shop.headline`, `shop.kicker`, `shop.kickerEs` | Headline is an array, one line per entry. City is used in the hero caption. |
 | Note | `note.heading`, `note.body1`, `note.body2`, `note.link` | The short "How we work" block under the hero. Each key holds an `en` and an `es` string. |
 | Quick quote | `quote.*`, `quote.vehicles[]`, `quote.services[]` | Intro and step labels, vehicle names and notes, service names, includes copy, WhatsApp message and the note under the price. Prices live in `service.prices.sedan/suv/truck` as `min` and `max`. Keep those three vehicle ids and change only their labels; the template maps price columns by id. Replace every sample range. |
-| Photos | `photos.hero`, `photos.strip[]`, `photos.compare`, `story.scenes[].photo` | Local file path, intrinsic width and height, alt text and the Unsplash credit. The compare captions, labels, sample note and gallery link are here too. See section 3. |
+| Photos | `photos.hero`, `photos.strip[]`, `photos.compare`, `story.scenes[].photo`, `quote.services[].photo` | Local file path, intrinsic width and height, `alt` and `altEs`, and the Unsplash credit. The compare captions, labels, sample note and gallery link are here too. See section 3. |
 | Story | `story.heading`, `story.lede`, `story.scenes[]`, `story.seePackages`, `story.book` | The Sun, Rain and Salt block after "How we work". Each scene carries a label, 3 to 5 word headline, one plain Tampa sentence, a "What helps" line and its photo, in EN and ES. Keep the three scene ids `sun`, `rain` and `salt`; the tint classes are keyed to them. |
-| SEO | `seo.title`, `seo.description` | Used in the title tag, meta description and Open Graph tags. |
+| SEO | `seo.title`, `seo.description`, `pages.<page>.seo` | The global pair covers the home page. Each inner page has its own title, description and Open Graph tags under `pages`. |
+| Pages | `pages.services`, `pages.gallery`, `pages.contact`, `pages.booking` | Headings, ledes, gallery note, form labels, validation and status text, per-page SEO. Every string carries `en` and `es`. `pages.index` only holds page flags (reviews, compare). |
+| Service page | `quote.services[].who`, `.pageIncludes[]`, `.photo` | One plain "who it is for" sentence, a short included list and one photo per service. Prices come from the same service's `prices.sedan.min`, so there is one price source. |
 | Phone | `contact.phoneDisplay`, `contact.phoneHref` | Display is what people read. Href is digits with country code, no spaces. |
 | WhatsApp | `contact.whatsappDigits` | Country code plus number, digits only. No plus sign. |
 | Email | `contact.email` | Use the shop's real address. |
@@ -58,9 +60,9 @@ generated files by hand; edit `src/index.html` or `data/site.js`, then rebuild.
 
 - `assets/favicon.svg`: the copper sun over a teal horizon. Replace it with the shop mark.
 - `src/partials/brand-mark.svg`: the header and footer mark.
-- `assets/images/`: nine local WebP photos used by the hero, the before/after frame, the photo
-  strip and the Sun, Rain and Salt story. Keep the file names or update `photos` and
-  `story.scenes[].photo` in `data/site.js` at the same time.
+- `assets/images/`: ten local WebP photos used by the hero, the before/after frame, the photo
+  strip, the Sun, Rain and Salt story and the services page. Keep the file names or update
+  `photos`, `story.scenes[].photo` and `quote.services[].photo` in `data/site.js` at the same time.
 - `CREDITS.md`: photographer name and Unsplash link for every photo. Add a row when you add a file.
 
 **Replace the before/after pair with the shop's real work.** The shipped pair is two different
@@ -104,6 +106,16 @@ Never present a stock pair as one customer's car. If only one side is real, do n
 The shipping photos are atmosphere for a sample template. They are never presented as the shop's
 own before/after work. Replace them with the shop's real detail photos when those exist.
 
+### What to replace on each page
+
+| Page | Replace |
+| --- | --- |
+| Home (`index.html`) | Hero, strip, before/after pair, story photos, package names and prices, sample reviews, map. The quick quote reads `quote.*`. |
+| Services (`services.html`) | The four `quote.services` entries: `name`, `who`, `pageIncludes`, `photo` and `prices`. Keep the ids `wash`, `polish`, `ceramic` and `interior`, or update every reference (quick quote, service links, `booking.html?service=`). |
+| Gallery (`gallery.html`) | The same `photos.*` files and captions as the home page. The grid and the GLightbox captions read from one entry, so swap the file and its `caption`/`alt` together. |
+| Contact (`contact.html`) | Address, hours, phone, WhatsApp, email, the map link and `pages.contact.form`. The form sends nothing by itself: it opens WhatsApp with the message, and offers mailto as the second option. |
+| Booking (`booking.html`) | Placeholder copy until the booking backend exists. It uses `pages.booking`. |
+
 ## 4. Check before launch
 
 - Phone, WhatsApp and email open the right apps on a real phone.
@@ -133,7 +145,9 @@ The booking form will need the `/api` function and Supabase keys in a later phas
 
 ## Adding a page
 
-1. Copy `src/index.html` to `src/services.html` or the new page name.
-2. Keep the shared header, footer and script tags.
+1. Copy a small page such as `src/booking.html` to `src/new-page.html`.
+2. Keep the shared partials: `site-head`, `site-header`, `site-footer`, `mobile-bar`, `site-scripts`.
 3. Use `{{shop.name}}`, `{{contact.phoneDisplay}}` and the other tokens instead of hard-coded facts.
+   Page-specific copy goes under `pages.newPage` in `data/site.js`; the build gives each template
+   its own `page` scope and marks the matching nav item as the current page.
 4. Run `npm run build`. A matching root HTML file is generated.
