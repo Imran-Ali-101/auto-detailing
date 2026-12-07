@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact | Gulf Standard auto detailing in Tampa</title>
+  <meta name="description" content="Call, WhatsApp, email or visit Gulf Standard on Sample Street in Tampa. Hours, map and the service area.">
+  <meta property="og:title" content="Contact | Gulf Standard auto detailing in Tampa">
+  <meta property="og:description" content="Call, WhatsApp, email or visit Gulf Standard on Sample Street in Tampa. Hours, map and the service area.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gulf Standard">
+  <meta name="theme-color" content="#f1f2ec">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- human-web-design: allow type.font-import: font families are set in data/site.js and documented in DESIGN.md -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <!-- human-web-design: allow library.cdn: pinned versions are documented in DESIGN.md -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="js/tailwind.config.js"></script>
+
+
+
+  <link rel="stylesheet" href="css/brand.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+
+<body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
+  <a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+
+  <header class="site-header transition-colors duration-200" data-header :class="scrolled ? 'border-line' : 'border-transparent'">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="Gulf Standard home">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+        <span class="brand-name">Gulf Standard</span>
+      </a>
+
+      <nav class="nav" id="site-nav" aria-label="Main" :aria-label="lang === 'es' ? 'Principal' : 'Main'" :class="{ 'is-open': menuOpen }" @click="if ($event.target.closest('a')) menuOpen = false">
+        <ul class="nav-list">
+
+          <li><a href="services.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Services" data-es="Servicios">Services</span></a></li>
+
+          <li><a href="gallery.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Gallery" data-es="Galería">Gallery</span></a></li>
+
+          <li><a href="booking.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Booking" data-es="Reservar">Booking</span></a></li>
+
+          <li><a href="contact.html" class="transition-colors duration-200 hover:text-teal" aria-current="page"><span data-en="Contact" data-es="Contacto">Contact</span></a></li>
+
+        </ul>
+        <div class="lang" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('en')" :class="lang === 'en' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('es')" :class="lang === 'es' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-primary btn-call transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:+18135550147">
+          <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+          <span data-en="Call" data-es="Llamar">Call</span>
+          <span class="call-num">(813) 555-0147</span>
+        </a>
+        <button class="menu-btn transition-colors duration-200 hover:border-ink-faint active:bg-bone" type="button" @click="toggleMenu()" :aria-expanded="menuOpen" aria-controls="site-nav">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+
+  <main id="main">
+    <section class="page-hero wrap" aria-labelledby="page-title">
+      <h1 id="page-title" data-en="Come by, or send a message" data-es="Ven, o manda un mensaje">Come by, or send a message</h1>
+      <p class="lede" data-en="The studio is on Sample Street. Mobile service covers Hillsborough County." data-es="El estudio está en Sample Street. El servicio móvil cubre el condado de Hillsborough.">The studio is on Sample Street. Mobile service covers Hillsborough County.</p>
+    </section>
+
+    <section class="contact-layout wrap" aria-label="Contact details" :aria-label="lang === 'es' ? 'Datos de contacto' : 'Contact details'">
+      <div data-reveal>
+        <div class="contact-cards">
+          <div class="contact-card">
+            <i data-lucide="map-pin" class="icon" aria-hidden="true"></i>
+            <div class="contact-card-body">
+              <p class="contact-card-label" data-en="Visit" data-es="Visita">Visit</p>
+              <p>1200 Sample Street<br>Tampa, FL 33602</p>
+              <p class="field-hint" data-en="Placeholder address" data-es="Dirección de ejemplo">Placeholder address</p>
+            </div>
+          </div>
+
+          <div class="contact-card">
+            <i data-lucide="clock" class="icon" aria-hidden="true"></i>
+            <div class="contact-card-body">
+              <p class="contact-card-label" data-en="Hours" data-es="Horario">Hours</p>
+              <div class="contact-hours">
+
+                <p class="contact-hours-row"><span data-en="Mon to Fri" data-es="Lun a Vie">Mon to Fri</span><span data-en="8am to 5pm" data-es="8am a 5pm">8am to 5pm</span></p>
+
+                <p class="contact-hours-row"><span data-en="Saturday" data-es="Sábado">Saturday</span><span data-en="9am to 2pm" data-es="9am a 2pm">9am to 2pm</span></p>
+
+                <p class="contact-hours-row"><span data-en="Sunday" data-es="Domingo">Sunday</span><span data-en="closed" data-es="cerrado">closed</span></p>
+
+              </div>
+            </div>
+          </div>
+
+          <div class="contact-card">
+            <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+            <div class="contact-card-body">
+              <p class="contact-card-label" data-en="Call" data-es="Llamar">Call</p>
+              <a href="tel:+18135550147">(813) 555-0147</a>
+            </div>
+          </div>
+
+          <div class="contact-card">
+            <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+            <div class="contact-card-body">
+              <p class="contact-card-label">WhatsApp</p>
+              <a href="https://wa.me/18135550147" target="_blank" rel="noopener">wa.me/18135550147</a>
+            </div>
+          </div>
+
+          <div class="contact-card">
+            <i data-lucide="mail" class="icon" aria-hidden="true"></i>
+            <div class="contact-card-body">
+              <p class="contact-card-label" data-en="Email" data-es="Correo">Email</p>
+              <a href="mailto:hello@gulf.example">hello@gulf.example</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="contact-area">
+          <ul class="area-chips" aria-label="Service areas" :aria-label="lang === 'es' ? 'Zonas de servicio' : 'Service areas'">
+
+            <li class="area-chip" data-en="Tampa" data-es="Tampa">Tampa</li>
+
+            <li class="area-chip" data-en="South Tampa" data-es="South Tampa">South Tampa</li>
+
+            <li class="area-chip" data-en="Hyde Park" data-es="Hyde Park">Hyde Park</li>
+
+            <li class="area-chip" data-en="Westchase" data-es="Westchase">Westchase</li>
+
+            <li class="area-chip" data-en="Brandon" data-es="Brandon">Brandon</li>
+
+          </ul>
+          <p class="service-area-note" data-en="Mobile service is available across Hillsborough County. We confirm the exact spot when you book." data-es="El servicio móvil está disponible en todo el condado de Hillsborough. Confirmamos el lugar exacto cuando reservas.">Mobile service is available across Hillsborough County. We confirm the exact spot when you book.</p>
+        </div>
+      </div>
+
+      <div class="contact-map">
+        <div class="map-card" data-reveal>
+          <iframe class="area-map" title="Map of the Tampa service area" data-title-en="Map of the Tampa service area" data-title-es="Mapa del área de servicio en Tampa" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=-82.65%2C27.78%2C-82.25%2C28.10&amp;layer=mapnik&amp;marker=27.9506%2C-82.4572"></iframe>
+          <a class="text-link map-open transition-colors duration-200 hover:border-copper hover:text-teal" href="https://maps.google.com/?q=Tampa%2C+FL" target="_blank" rel="noopener">Open in Google Maps</a>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="contact-message wrap" aria-labelledby="contact-form-title">
+      <div class="contact-form-shell">
+        <div class="contact-form-intro" data-reveal>
+          <h2 id="contact-form-title" data-en="Send a message" data-es="Manda un mensaje">Send a message</h2>
+          <p data-en="This form does not send anything on its own. It opens WhatsApp with your message ready to send." data-es="Este formulario no envía nada por sí solo. Abre WhatsApp con tu mensaje listo para enviar.">This form does not send anything on its own. It opens WhatsApp with your message ready to send.</p>
+        </div>
+
+        <form class="contact-form" data-contact-form
+          data-shop="Gulf Standard" data-phone="18135550147" data-email="hello@gulf.example"
+          data-wa-en="Hi {shop}, my name is {name}. {message}" data-wa-es="Hola {shop}, soy {name}. {message}"
+          data-subject-en="Message from the {shop} site" data-subject-es="Mensaje desde el sitio de {shop}"
+          data-name-error-en="Add your name so we know who we are talking to." data-name-error-es="Escribe tu nombre para saber con quién hablamos."
+          data-message-error-en="Write a few words about what you need." data-message-error-es="Escribe algunas palabras sobre lo que necesitas."
+          data-opened-en="WhatsApp opened with your message. Send it there and we will reply." data-opened-es="WhatsApp se abrió con tu mensaje. Envíalo y te respondemos."
+          data-invalid-en="Check the highlighted fields and try again." data-invalid-es="Revisa los campos marcados e inténtalo otra vez."
+          @submit.prevent="contactSubmit()" novalidate>
+          <div class="field">
+            <label for="contact-name" data-en="Your name" data-es="Tu nombre">Your name</label>
+            <input id="contact-name" name="name" type="text" autocomplete="name" x-model="contactForm.name" :aria-invalid="contactInvalid('name')" aria-describedby="contact-name-hint contact-name-error">
+            <p class="field-hint" id="contact-name-hint" data-en="First name is fine." data-es="Con el nombre basta.">First name is fine.</p>
+            <p class="field-error" id="contact-name-error" x-show="contactError('name')" x-text="contactError('name')"></p>
+          </div>
+
+          <div class="field">
+            <label for="contact-message" data-en="What can we help with?" data-es="¿En qué te ayudamos?">What can we help with?</label>
+            <textarea id="contact-message" name="message" rows="6" x-model="contactForm.message" :aria-invalid="contactInvalid('message')" aria-describedby="contact-message-hint contact-message-error"></textarea>
+            <p class="field-hint" id="contact-message-hint" data-en="A service, a car, a day that works. Anything helps." data-es="Un servicio, un auto, un día que te sirva. Todo ayuda.">A service, a car, a day that works. Anything helps.</p>
+            <p class="field-error" id="contact-message-error" x-show="contactError('message')" x-text="contactError('message')"></p>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" type="submit">
+              <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+              <span data-en="Open in WhatsApp" data-es="Abrir en WhatsApp">Open in WhatsApp</span>
+            </button>
+            <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" :href="contactMailto()"><span data-en="Or send it by email" data-es="O envíalo por correo">Or send it by email</span></a>
+          </div>
+
+          <p class="form-status" role="status" aria-live="polite" x-text="contactForm.status"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-top">
+      <div class="footer-brand">
+        <p class="footer-mark">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+          <span>Gulf Standard</span>
+        </p>
+        <p class="footer-line" data-en="Paint, interior and protection for Tampa cars" data-es="Pintura, interiores y protección para autos de Tampa">Paint, interior and protection for Tampa cars</p>
+      </div>
+
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h2 data-en="Visit" data-es="Visita">Visit</h2>
+          <p>1200 Sample Street<br>Tampa, FL 33602</p>
+          <p class="muted" data-en="Placeholder address" data-es="Dirección de ejemplo">Placeholder address</p>
+        </div>
+
+        <div class="footer-col">
+          <h2 data-en="Hours" data-es="Horario">Hours</h2>
+          <p>
+            <span data-en="Mon to Fri, 8am to 5pm" data-es="Lun a Vie, 8am a 5pm">Mon to Fri, 8am to 5pm</span><br><span data-en="Saturday, 9am to 2pm" data-es="Sábado, 9am a 2pm">Saturday, 9am to 2pm</span><br><span data-en="Sunday, closed" data-es="Domingo, cerrado">Sunday, closed</span>
+          </p>
+        </div>
+
+        <div class="footer-col footer-talk">
+          <h2 data-en="Talk" data-es="Contacto">Talk</h2>
+          <p class="footer-talk-row">
+            <a href="tel:+18135550147" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">(813) 555-0147</a>
+            <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">WhatsApp</a>
+          </p>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="mailto:hello@gulf.example">hello@gulf.example</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap footer-base">
+      <p>© 2026 Gulf Standard</p>
+      <p data-en="Template preview. Names, numbers, prices and reviews are placeholders." data-es="Vista previa de plantilla. Nombres, números, precios y reseñas son de ejemplo.">Template preview. Names, numbers, prices and reviews are placeholders.</p>
+    </div>
+  </footer>
+
+  <nav class="mobile-bar" aria-label="Quick contact" :aria-label="lang === 'es' ? 'Contacto rápido' : 'Quick contact'">
+    <a href="tel:+18135550147" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+      <span data-en="Call" data-es="Llamar">Call</span>
+    </a>
+    <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+      <span>WhatsApp</span>
+    </a>
+    <a class="bar-book transition-colors duration-200 hover:bg-teal-deep active:bg-teal-deep" href="booking.html">
+      <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+      <span data-en="Book" data-es="Reservar">Book</span>
+    </a>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+
+
+
+  <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+  <script src="js/main.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
+  <script src="js/animations.js" defer></script>
+
+</body>
+</html>

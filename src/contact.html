@@ -1,0 +1,123 @@
+{{> site-head}}
+<body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
+{{> site-header}}
+
+  <main id="main">
+    <section class="page-hero wrap" aria-labelledby="page-title">
+      <h1 id="page-title" data-en="{{pages.contact.heading.en}}" data-es="{{pages.contact.heading.es}}">{{pages.contact.heading.en}}</h1>
+      <p class="lede" data-en="{{pages.contact.lede.en}}" data-es="{{pages.contact.lede.es}}">{{pages.contact.lede.en}}</p>
+    </section>
+
+    <section class="contact-layout wrap" aria-label="Contact details" :aria-label="lang === 'es' ? 'Datos de contacto' : 'Contact details'">
+      <div data-reveal>
+        <div class="contact-cards">
+          <div class="contact-card">
+            <i data-lucide="map-pin" class="icon" aria-hidden="true"></i>
+            <div class="contact-card-body">
+              <p class="contact-card-label" data-en="{{ui.footer.visit.en}}" data-es="{{ui.footer.visit.es}}">{{ui.footer.visit.en}}</p>
+              <p>{{address.line1}}<br>{{address.line2}}</p>
+              <p class="field-hint" data-en="{{address.note}}" data-es="{{address.noteEs}}">{{address.note}}</p>
+            </div>
+          </div>
+
+          <div class="contact-card">
+            <i data-lucide="clock" class="icon" aria-hidden="true"></i>
+            <div class="contact-card-body">
+              <p class="contact-card-label" data-en="{{ui.footer.hours.en}}" data-es="{{ui.footer.hours.es}}">{{ui.footer.hours.en}}</p>
+              <div class="contact-hours">
+                {{#each hours}}
+                <p class="contact-hours-row"><span data-en="{{days}}" data-es="{{daysEs}}">{{days}}</span><span data-en="{{time}}" data-es="{{timeEs}}">{{time}}</span></p>
+                {{/each}}
+              </div>
+            </div>
+          </div>
+
+          <div class="contact-card">
+            <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+            <div class="contact-card-body">
+              <p class="contact-card-label" data-en="{{ui.call.en}}" data-es="{{ui.call.es}}">{{ui.call.en}}</p>
+              <a href="tel:{{contact.phoneHref}}">{{contact.phoneDisplay}}</a>
+            </div>
+          </div>
+
+          <div class="contact-card">
+            <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+            <div class="contact-card-body">
+              <p class="contact-card-label">{{ui.whatsapp}}</p>
+              <a href="https://wa.me/{{contact.whatsappDigits}}" target="_blank" rel="noopener">wa.me/{{contact.whatsappDigits}}</a>
+            </div>
+          </div>
+
+          <div class="contact-card">
+            <i data-lucide="mail" class="icon" aria-hidden="true"></i>
+            <div class="contact-card-body">
+              <p class="contact-card-label" data-en="{{pages.contact.emailLabel.en}}" data-es="{{pages.contact.emailLabel.es}}">{{pages.contact.emailLabel.en}}</p>
+              <a href="mailto:{{contact.email}}">{{contact.email}}</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="contact-area">
+          <ul class="area-chips" aria-label="Service areas" :aria-label="lang === 'es' ? 'Zonas de servicio' : 'Service areas'">
+            {{#each serviceArea.areas}}
+            <li class="area-chip" data-en="{{en}}" data-es="{{es}}">{{en}}</li>
+            {{/each}}
+          </ul>
+          <p class="service-area-note" data-en="{{serviceArea.mobileNote.en}}" data-es="{{serviceArea.mobileNote.es}}">{{serviceArea.mobileNote.en}}</p>
+        </div>
+      </div>
+
+      <div class="contact-map">
+{{> map-card}}
+      </div>
+    </section>
+
+    <section class="contact-message wrap" aria-labelledby="contact-form-title">
+      <div class="contact-form-shell">
+        <div class="contact-form-intro" data-reveal>
+          <h2 id="contact-form-title" data-en="{{pages.contact.form.heading.en}}" data-es="{{pages.contact.form.heading.es}}">{{pages.contact.form.heading.en}}</h2>
+          <p data-en="{{pages.contact.form.intro.en}}" data-es="{{pages.contact.form.intro.es}}">{{pages.contact.form.intro.en}}</p>
+        </div>
+
+        <form class="contact-form" data-contact-form
+          data-shop="{{shop.name}}" data-phone="{{contact.whatsappDigits}}" data-email="{{contact.email}}"
+          data-wa-en="{{pages.contact.form.whatsappMessage.en}}" data-wa-es="{{pages.contact.form.whatsappMessage.es}}"
+          data-subject-en="{{pages.contact.form.mailSubject.en}}" data-subject-es="{{pages.contact.form.mailSubject.es}}"
+          data-name-error-en="{{pages.contact.form.nameError.en}}" data-name-error-es="{{pages.contact.form.nameError.es}}"
+          data-message-error-en="{{pages.contact.form.messageError.en}}" data-message-error-es="{{pages.contact.form.messageError.es}}"
+          data-opened-en="{{pages.contact.form.opened.en}}" data-opened-es="{{pages.contact.form.opened.es}}"
+          data-invalid-en="{{pages.contact.form.invalid.en}}" data-invalid-es="{{pages.contact.form.invalid.es}}"
+          @submit.prevent="contactSubmit()" novalidate>
+          <div class="field">
+            <label for="contact-name" data-en="{{pages.contact.form.nameLabel.en}}" data-es="{{pages.contact.form.nameLabel.es}}">{{pages.contact.form.nameLabel.en}}</label>
+            <input id="contact-name" name="name" type="text" autocomplete="name" x-model="contactForm.name" :aria-invalid="contactInvalid('name')" aria-describedby="contact-name-hint contact-name-error">
+            <p class="field-hint" id="contact-name-hint" data-en="{{pages.contact.form.nameHint.en}}" data-es="{{pages.contact.form.nameHint.es}}">{{pages.contact.form.nameHint.en}}</p>
+            <p class="field-error" id="contact-name-error" x-show="contactError('name')" x-text="contactError('name')"></p>
+          </div>
+
+          <div class="field">
+            <label for="contact-message" data-en="{{pages.contact.form.messageLabel.en}}" data-es="{{pages.contact.form.messageLabel.es}}">{{pages.contact.form.messageLabel.en}}</label>
+            <textarea id="contact-message" name="message" rows="6" x-model="contactForm.message" :aria-invalid="contactInvalid('message')" aria-describedby="contact-message-hint contact-message-error"></textarea>
+            <p class="field-hint" id="contact-message-hint" data-en="{{pages.contact.form.messageHint.en}}" data-es="{{pages.contact.form.messageHint.es}}">{{pages.contact.form.messageHint.en}}</p>
+            <p class="field-error" id="contact-message-error" x-show="contactError('message')" x-text="contactError('message')"></p>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" type="submit">
+              <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+              <span data-en="{{pages.contact.form.submit.en}}" data-es="{{pages.contact.form.submit.es}}">{{pages.contact.form.submit.en}}</span>
+            </button>
+            <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" :href="contactMailto()"><span data-en="{{pages.contact.form.mailto.en}}" data-es="{{pages.contact.form.mailto.es}}">{{pages.contact.form.mailto.en}}</span></a>
+          </div>
+
+          <p class="form-status" role="status" aria-live="polite" x-text="contactForm.status"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+{{> site-footer}}
+{{> mobile-bar}}
+{{> site-scripts}}
+</body>
+</html>
