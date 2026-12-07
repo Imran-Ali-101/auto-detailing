@@ -11,6 +11,11 @@
       var label = lang === 'es' ? el.dataset.ariaEs : el.dataset.ariaEn;
       if (label) el.setAttribute('aria-label', label);
     });
+
+    document.querySelectorAll('[data-alt-en][data-alt-es]').forEach(function (el) {
+      var alt = lang === 'es' ? el.dataset.altEs : el.dataset.altEn;
+      if (alt) el.setAttribute('alt', alt);
+    });
   }
 
   document.addEventListener('alpine:init', function () {
@@ -57,6 +62,30 @@
           coatingEn: '',
           coatingEs: ''
         },
+        contactForm: {
+          name: '',
+          message: '',
+          errors: { name: '', message: '' },
+          status: '',
+          tried: false
+        },
+        contactCfg: {
+          shop: '',
+          phone: '',
+          email: '',
+          waEn: '',
+          waEs: '',
+          subjectEn: '',
+          subjectEs: '',
+          nameErrorEn: '',
+          nameErrorEs: '',
+          messageErrorEn: '',
+          messageErrorEs: '',
+          openedEn: '',
+          openedEs: '',
+          invalidEn: '',
+          invalidEs: ''
+        },
 
         init: function () {
           var self = this;
@@ -93,6 +122,26 @@
             this.packageCfg.coatingEs = pkg.coatingEs || '';
           }
 
+          var contactSection = document.querySelector('[data-contact-form]');
+          if (contactSection) {
+            var cf = contactSection.dataset;
+            this.contactCfg.shop = cf.shop || '';
+            this.contactCfg.phone = cf.phone || '';
+            this.contactCfg.email = cf.email || '';
+            this.contactCfg.waEn = cf.waEn || '';
+            this.contactCfg.waEs = cf.waEs || '';
+            this.contactCfg.subjectEn = cf.subjectEn || '';
+            this.contactCfg.subjectEs = cf.subjectEs || '';
+            this.contactCfg.nameErrorEn = cf.nameErrorEn || '';
+            this.contactCfg.nameErrorEs = cf.nameErrorEs || '';
+            this.contactCfg.messageErrorEn = cf.messageErrorEn || '';
+            this.contactCfg.messageErrorEs = cf.messageErrorEs || '';
+            this.contactCfg.openedEn = cf.openedEn || '';
+            this.contactCfg.openedEs = cf.openedEs || '';
+            this.contactCfg.invalidEn = cf.invalidEn || '';
+            this.contactCfg.invalidEs = cf.invalidEs || '';
+          }
+
           this.initReviewsSwiper();
           this.initFaq();
           this.initMapLang();
@@ -125,6 +174,9 @@
           this.lang = lang;
           document.documentElement.lang = lang;
           applyLanguage(lang);
+          document.dispatchEvent(new CustomEvent('site:lang', { detail: lang }));
+          if (this.contactForm.tried) this.contactValidate();
+          this.contactForm.status = '';
           this.quote.announce = '';
           if (this.coatingStatus) {
             this.coatingStatus = this.coating
@@ -530,6 +582,82 @@
             .replace(/\{price\}/g, price);
 
           return fallback + '?text=' + encodeURIComponent(message);
+        },
+
+        /* ---------- Contact form ----------
+         * Nothing is sent from the page. A valid submit opens WhatsApp with
+         * the message ready to send; the mailto link is the second option. */
+        contactError: function (field) {
+          return this.contactForm.tried ? this.contactForm.errors[field] : '';
+        },
+
+        contactInvalid: function (field) {
+          return this.contactForm.tried && this.contactForm.errors[field] ? 'true' : 'false';
+        },
+
+        contactValidate: function () {
+          var spanish = this.lang === 'es';
+          var cfg = this.contactCfg;
+          var form = this.contactForm;
+
+          form.errors.name = form.name.trim()
+            ? ''
+            : spanish
+              ? cfg.nameErrorEs
+              : cfg.nameErrorEn;
+          form.errors.message = form.message.trim().length >= 10
+            ? ''
+            : spanish
+              ? cfg.messageErrorEs
+              : cfg.messageErrorEn;
+          form.tried = true;
+
+          return !form.errors.name && !form.errors.message;
+        },
+
+        contactSubmit: function () {
+          var form = this.contactForm;
+          var cfg = this.contactCfg;
+          var spanish = this.lang === 'es';
+
+          if (!this.contactValidate()) {
+            form.status = spanish ? cfg.invalidEs : cfg.invalidEn;
+            var field = document.getElementById(
+              form.errors.name ? 'contact-name' : 'contact-message'
+            );
+            if (field) field.focus();
+            return;
+          }
+
+          var template = spanish ? cfg.waEs : cfg.waEn;
+          var message = template
+            .replace(/\{shop\}/g, cfg.shop)
+            .replace(/\{name\}/g, form.name.trim())
+            .replace(/\{message\}/g, form.message.trim());
+
+          window.open(
+            'https://wa.me/' + cfg.phone + '?text=' + encodeURIComponent(message),
+            '_blank',
+            'noopener'
+          );
+          form.status = spanish ? cfg.openedEs : cfg.openedEn;
+        },
+
+        contactMailto: function () {
+          var cfg = this.contactCfg;
+          var form = this.contactForm;
+          var spanish = this.lang === 'es';
+          var subject = (spanish ? cfg.subjectEs : cfg.subjectEn).replace(/\{shop\}/g, cfg.shop);
+          var body = [form.name.trim(), form.message.trim()].filter(Boolean).join('\n\n');
+
+          return (
+            'mailto:' +
+            cfg.email +
+            '?subject=' +
+            encodeURIComponent(subject) +
+            '&body=' +
+            encodeURIComponent(body)
+          );
         }
       };
     });
@@ -654,9 +782,52 @@
     });
   }
 
+  /*
+   * Gallery lightbox. GLightbox is pinned from the CDN on the gallery page.
+   * Captions are bilingual: the current language is copied into data-title
+   * before the lightbox is built, and it is rebuilt when the language flips.
+   */
+  function initGallery() {
+    if (!window.GLightbox) return;
+
+    var items = document.querySelectorAll('[data-gallery-item]');
+    if (!items.length) return;
+
+    var spanish = document.documentElement.lang === 'es';
+    items.forEach(function (link) {
+      var title = spanish ? link.dataset.titleEs : link.dataset.titleEn;
+      var desc = spanish ? link.dataset.descEs : link.dataset.descEn;
+      if (title) link.setAttribute('data-title', title);
+      if (desc) link.setAttribute('data-description', desc);
+    });
+
+    if (window.__galleryLightbox && window.__galleryLightbox.destroy) {
+      window.__galleryLightbox.destroy();
+    }
+
+    window.__galleryLightbox = window.GLightbox({
+      selector: '[data-gallery-item]',
+      touchNavigation: true,
+      loop: true,
+      draggable: true,
+      zoomable: false,
+      openEffect: 'fade',
+      closeEffect: 'fade',
+      slideEffect: 'slide',
+      preload: false,
+      moreLength: 0
+    });
+  }
+
+  document.addEventListener('site:lang', initGallery);
+
   document.addEventListener('DOMContentLoaded', function () {
     initIcons();
     initSwiper();
     initComparison();
+    initGallery();
   });
+
+  /* Alpine can touch the tree during startup; draw any icon it left behind. */
+  document.addEventListener('alpine:initialized', initIcons);
 })();

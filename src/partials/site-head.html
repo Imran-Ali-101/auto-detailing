@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{page.seo.title}}</title>
+  <meta name="description" content="{{page.seo.description}}">
+  <meta property="og:title" content="{{page.seo.title}}">
+  <meta property="og:description" content="{{page.seo.description}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{shop.name}}">
+  <meta name="theme-color" content="{{brand.themeColor}}">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- human-web-design: allow type.font-import: font families are set in data/site.js and documented in DESIGN.md -->
+  <link href="{{brand.fontsHref}}" rel="stylesheet">
+  <!-- human-web-design: allow library.cdn: pinned versions are documented in DESIGN.md -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="js/tailwind.config.js"></script>
+  {{#if page.reviews}}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@14.5.0/swiper-bundle.min.css">{{/if}}
+  {{#if page.compare}}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/img-comparison-slider@8.0.7/dist/styles.css">{{/if}}
+  {{#if page.lightbox}}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css">{{/if}}
+  <link rel="stylesheet" href="css/brand.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>

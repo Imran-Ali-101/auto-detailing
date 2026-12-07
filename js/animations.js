@@ -9,37 +9,44 @@
   var hasScroll = !!window.ScrollTrigger;
   if (hasScroll) gsap.registerPlugin(ScrollTrigger);
 
-  /* Hero text fade-up, requested as part of the first view. */
-  var heroLines = gsap.utils.toArray('[data-hero-line]');
-  var timeline = gsap.timeline({ defaults: { ease: 'power3.out' } });
+  /* Hero text fade-up, requested as part of the first view. Inner pages have
+     no hero, so nothing is built there and GSAP logs no empty targets. */
+  var hero = document.querySelector('[data-hero]');
 
-  timeline
-    .from('[data-hero-kicker]', { y: 12, opacity: 0, duration: 0.6 }, 0)
-    .from('[data-hero-media]', { opacity: 0, duration: 0.9 }, 0)
-    .from(heroLines, { yPercent: 112, duration: 1, stagger: 0.08 }, 0.05)
-    .from('[data-hero-lede]', { y: 16, opacity: 0, duration: 0.75 }, 0.35)
-    .from(
-      '[data-hero-actions] a',
-      { y: 12, opacity: 0, duration: 0.6, stagger: 0.07, clearProps: 'transform,opacity' },
-      0.45
-    )
-    .from('[data-hero-meta]', { y: 10, opacity: 0, duration: 0.6 }, 0.55);
+  if (hero) {
+    var heroLines = gsap.utils.toArray('[data-hero-line]');
+    var timeline = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+    timeline
+      .from('[data-hero-kicker]', { y: 12, opacity: 0, duration: 0.6 }, 0)
+      .from('[data-hero-media]', { opacity: 0, duration: 0.9 }, 0)
+      .from(heroLines, { yPercent: 112, duration: 1, stagger: 0.08 }, 0.05)
+      .from('[data-hero-lede]', { y: 16, opacity: 0, duration: 0.75 }, 0.35)
+      .from(
+        '[data-hero-actions] a',
+        { y: 12, opacity: 0, duration: 0.6, stagger: 0.07, clearProps: 'transform,opacity' },
+        0.45
+      )
+      .from('[data-hero-meta]', { y: 10, opacity: 0, duration: 0.6 }, 0.55);
+
+    if (hasScroll) {
+      /* Subtle parallax on the hero photo. The image is scaled in CSS so the
+         edges never show while it moves. */
+      gsap.to('[data-hero-photo]', {
+        yPercent: 5,
+        scale: 1.06,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: hero,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.6
+        }
+      });
+    }
+  }
 
   if (!hasScroll) return;
-
-  /* Subtle parallax on the hero photo. The image is scaled in CSS so the
-     edges never show while it moves. */
-  gsap.to('[data-hero-photo]', {
-    yPercent: 5,
-    scale: 1.06,
-    ease: 'none',
-    scrollTrigger: {
-      trigger: '[data-hero]',
-      start: 'top top',
-      end: 'bottom top',
-      scrub: 0.6
-    }
-  });
 
   /* Quiet reveals for the note and the photo strip. */
   gsap.utils.toArray('[data-reveal]').forEach(function (element) {

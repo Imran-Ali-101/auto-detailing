@@ -1,4 +1,5 @@
 shots/
+screenshots/
 .playwright-mcp/
 .DS_Store
 node_modules/

@@ -8,6 +8,7 @@
   <meta property="og:title" content="Gulf Standard | Auto detailing in Tampa, FL">
   <meta property="og:description" content="A sample template for a premium auto detailing studio in Tampa, Florida. Paint, interior and protection work for cars that live outdoors.">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gulf Standard">
   <meta name="theme-color" content="#f1f2ec">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,12 +20,14 @@
   <script src="js/tailwind.config.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@14.5.0/swiper-bundle.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/img-comparison-slider@8.0.7/dist/styles.css">
+
   <link rel="stylesheet" href="css/brand.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/animations.css">
 </head>
+
 <body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
   <a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
 
@@ -72,6 +75,7 @@
     </div>
   </header>
 
+
   <main id="main">
     <section class="intro wrap" aria-labelledby="intro-title" data-hero>
       <div class="intro-copy">
@@ -101,7 +105,7 @@
       </div>
 
       <figure class="intro-panel" data-hero-media>
-        <img class="hero-photo" data-hero-photo src="assets/images/hero-coastal-sunset.webp" width="1600" height="2000" alt="A clean red convertible parked on a coastal road in low golden light, the sun reflecting off the water behind it" fetchpriority="high" decoding="async">
+        <img class="hero-photo" data-hero-photo src="assets/images/hero-coastal-sunset.webp" width="1600" height="2000" alt="A clean red convertible parked on a coastal road in low golden light, the sun reflecting off the water behind it" data-alt-en="A clean red convertible parked on a coastal road in low golden light, the sun reflecting off the water behind it" data-alt-es="Un convertible rojo limpio estacionado en una carretera costera con luz dorada baja, el sol reflejado en el agua detrás" fetchpriority="high" decoding="async">
         <div class="hero-shade" aria-hidden="true"></div>
         <figcaption class="hero-caption">
           <span class="hero-caption-dot" aria-hidden="true"></span>
@@ -179,7 +183,7 @@
 
             <section x-show="quote.step === 2" x-cloak x-ref="quoteStep2" class="quote-panel" aria-labelledby="quote-step-2-title">
               <h3 class="quote-title" id="quote-step-2-title" x-ref="quoteHeading2" tabindex="-1" data-en="What does it need?" data-es="¿Qué necesita?">What does it need?</h3>
-              <div class="quote-options" role="group" aria-labelledby="quote-step-2-title">
+              <div class="quote-options quote-options-services" role="group" aria-labelledby="quote-step-2-title">
 
                 <button class="quote-option group relative flex min-h-[64px] w-full items-center gap-4 rounded-md border border-line bg-paper px-4 py-3 text-left transition-[background-color,border-color,transform] duration-200 hover:border-line-strong active:translate-y-px aria-pressed:border-teal aria-pressed:bg-teal/[0.06] sm:min-h-[112px] sm:items-center sm:p-5 sm:pr-12" type="button" data-name-en="Wash and interior" data-name-es="Lavado e interior" data-includes-en="A hand wash, a full interior vacuum and wipe-down, plus glass, wheels and tires." data-includes-es="Lavado a mano, aspirado y limpieza interior completa, más vidrios, rines y llantas." data-sedan-min="95" data-sedan-max="125" data-suv-min="115" data-suv-max="155" data-truck-min="130" data-truck-max="175" @click="quoteSelectService('wash', $el)" :aria-pressed="quote.service === 'wash'">
                   <span class="min-w-0 flex-1">
@@ -205,6 +209,16 @@
                   <span class="min-w-0 flex-1">
                     <span class="block font-display text-[1.0625rem] font-medium leading-snug tracking-[-0.01em] text-ink" data-en="Ceramic coating" data-es="Recubrimiento cerámico">Ceramic coating</span>
                     <span class="mt-1 block text-[0.8125rem] leading-snug text-ink-soft" data-en="A longer layer for cars that sit outside" data-es="Una capa duradera para autos que viven afuera">A longer layer for cars that sit outside</span>
+                  </span>
+                  <span class="quote-check flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-transparent transition-colors duration-200 group-aria-pressed:border-teal group-aria-pressed:bg-teal group-aria-pressed:text-white sm:absolute sm:right-4 sm:top-4" aria-hidden="true">
+                    <i data-lucide="check" class="icon"></i>
+                  </span>
+                </button>
+
+                <button class="quote-option group relative flex min-h-[64px] w-full items-center gap-4 rounded-md border border-line bg-paper px-4 py-3 text-left transition-[background-color,border-color,transform] duration-200 hover:border-line-strong active:translate-y-px aria-pressed:border-teal aria-pressed:bg-teal/[0.06] sm:min-h-[112px] sm:items-center sm:p-5 sm:pr-12" type="button" data-name-en="Interior deep clean" data-name-es="Limpieza interior profunda" data-includes-en="A full interior vacuum, seats and carpets cleaned, plus the dashboard, doors, console and interior glass." data-includes-es="Aspirado completo, asientos y alfombras limpios, más tablero, puertas, consola y vidrios interiores." data-sedan-min="145" data-sedan-max="195" data-suv-min="175" data-suv-max="235" data-truck-min="195" data-truck-max="255" @click="quoteSelectService('interior', $el)" :aria-pressed="quote.service === 'interior'">
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-display text-[1.0625rem] font-medium leading-snug tracking-[-0.01em] text-ink" data-en="Interior deep clean" data-es="Limpieza interior profunda">Interior deep clean</span>
+                    <span class="mt-1 block text-[0.8125rem] leading-snug text-ink-soft" data-en="Seats, carpets and every surface" data-es="Asientos, alfombras y cada superficie">Seats, carpets and every surface</span>
                   </span>
                   <span class="quote-check flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-transparent transition-colors duration-200 group-aria-pressed:border-teal group-aria-pressed:bg-teal group-aria-pressed:text-white sm:absolute sm:right-4 sm:top-4" aria-hidden="true">
                     <i data-lucide="check" class="icon"></i>
@@ -271,7 +285,7 @@
 
             <figure class="story-scene story-scene-sun" data-story-scene>
               <div class="story-photo">
-                <img src="assets/images/story-sun.webp" width="1400" height="934" alt="Warm sunlight on the paint of a parked car" loading="lazy" decoding="async">
+                <img src="assets/images/story-sun.webp" width="1400" height="934" alt="Warm sunlight on the paint of a parked car" data-alt-en="Warm sunlight on the paint of a parked car" data-alt-es="Luz cálida del sol sobre la pintura de un auto estacionado" loading="lazy" decoding="async">
               </div>
               <figcaption class="story-copy">
                 <h3 class="story-title" data-en="Sun dulls the paint" data-es="El sol apaga el brillo">Sun dulls the paint</h3>
@@ -285,7 +299,7 @@
 
             <figure class="story-scene story-scene-rain" data-story-scene>
               <div class="story-photo">
-                <img src="assets/images/story-rain.webp" width="1400" height="883" alt="Rain drops beaded on a car surface on a wet day" loading="lazy" decoding="async">
+                <img src="assets/images/story-rain.webp" width="1400" height="883" alt="Rain drops beaded on a car surface on a wet day" data-alt-en="Rain drops beaded on a car surface on a wet day" data-alt-es="Gotas de lluvia sobre la superficie de un auto en un día húmedo" loading="lazy" decoding="async">
               </div>
               <figcaption class="story-copy">
                 <h3 class="story-title" data-en="Rain leaves its marks" data-es="La lluvia deja marcas">Rain leaves its marks</h3>
@@ -299,7 +313,7 @@
 
             <figure class="story-scene story-scene-salt" data-story-scene>
               <div class="story-photo">
-                <img src="assets/images/story-salt.webp" width="1280" height="914" alt="A car on a winding coastal road above the sea" loading="lazy" decoding="async">
+                <img src="assets/images/story-salt.webp" width="1280" height="914" alt="A car on a winding coastal road above the sea" data-alt-en="A car on a winding coastal road above the sea" data-alt-es="Un auto en una carretera costera sinuosa sobre el mar" loading="lazy" decoding="async">
               </div>
               <figcaption class="story-copy">
                 <h3 class="story-title" data-en="Salt rides the air" data-es="La sal viaja en el aire">Salt rides the air</h3>
@@ -333,7 +347,7 @@
 
             </div>
             <div class="story-links">
-              <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="#packages"><span data-en="See packages" data-es="Ver paquetes">See packages</span></a>
+              <a class="text-link transition-colors duration-200 hover:text-teal" href="#packages"><span class="link-label" data-en="See packages" data-es="Ver paquetes">See packages</span></a>
               <a class="btn btn-primary story-book transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html"><span data-en="Book" data-es="Reservar">Book</span></a>
             </div>
             <p class="sr-only" role="status" aria-live="polite" data-story-status></p>
@@ -346,15 +360,15 @@
       <div class="strip-grid">
 
         <figure class="strip-item group">
-          <img class="transition-transform duration-700 group-hover:scale-[1.04]" src="assets/images/warm-rain-hood.webp" width="1000" height="1250" alt="Rain beading on the warm-lit hood and headlight of a vintage car" loading="lazy" decoding="async">
+          <img class="transition-transform duration-700 group-hover:scale-[1.04]" src="assets/images/warm-rain-hood.webp" width="1000" height="1250" alt="Rain beading on the warm-lit hood and headlight of a vintage car" data-alt-en="Rain beading on the warm-lit hood and headlight of a vintage car" data-alt-es="Gotas de lluvia sobre el cofre y el faro iluminados de un auto clásico" loading="lazy" decoding="async">
         </figure>
 
         <figure class="strip-item group">
-          <img class="transition-transform duration-700 group-hover:scale-[1.04]" src="assets/images/polishing-panel.webp" width="1000" height="1250" alt="A hand guiding a red polisher over taped black car paint" loading="lazy" decoding="async">
+          <img class="transition-transform duration-700 group-hover:scale-[1.04]" src="assets/images/polishing-panel.webp" width="1000" height="1250" alt="A hand guiding a red polisher over taped black car paint" data-alt-en="A hand guiding a red polisher over taped black car paint" data-alt-es="Una mano guía una pulidora roja sobre pintura negra delimitada con cinta" loading="lazy" decoding="async">
         </figure>
 
         <figure class="strip-item group">
-          <img class="transition-transform duration-700 group-hover:scale-[1.04]" src="assets/images/interior-tan-leather.webp" width="1000" height="667" alt="Tan leather front seats inside a clean car, palm trees out the window" loading="lazy" decoding="async">
+          <img class="transition-transform duration-700 group-hover:scale-[1.04]" src="assets/images/interior-tan-leather.webp" width="1000" height="667" alt="Tan leather front seats inside a clean car, palm trees out the window" data-alt-en="Tan leather front seats inside a clean car, palm trees out the window" data-alt-es="Asientos delanteros de piel clara en un auto limpio, palmeras por la ventana" loading="lazy" decoding="async">
         </figure>
 
       </div>
@@ -367,11 +381,11 @@
           data-aria-en="Before and after paint comparison" data-aria-es="Comparación de pintura antes y después"
           aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50%">
           <div slot="first" class="compare-pane">
-            <img src="assets/images/compare-before.webp" width="1600" height="1067" alt="Dusty, sun-faded paint on the hood and windshield of a parked vintage car" loading="lazy" decoding="async">
+            <img src="assets/images/compare-before.webp" width="1600" height="1067" alt="Dusty, sun-faded paint on the hood and windshield of a parked vintage car" data-alt-en="Dusty, sun-faded paint on the hood and windshield of a parked vintage car" data-alt-es="Pintura polvorienta y apagada por el sol en el cofre y el parabrisas de un auto clásico estacionado" loading="lazy" decoding="async">
             <span class="compare-tag" data-en="Before" data-es="Antes">Before</span>
           </div>
           <div slot="second" class="compare-pane">
-            <img src="assets/images/compare-after.webp" width="1600" height="1068" alt="Polished sage-grey paint, a chrome mirror and a fuel door on the fender of a classic car" loading="lazy" decoding="async">
+            <img src="assets/images/compare-after.webp" width="1600" height="1068" alt="Polished sage-grey paint, a chrome mirror and a fuel door on the fender of a classic car" data-alt-en="Polished sage-grey paint, a chrome mirror and a fuel door on the fender of a classic car" data-alt-es="Pintura gris salvia pulida, un espejo cromado y una tapa de combustible en el guardafango de un auto clásico" loading="lazy" decoding="async">
             <span class="compare-tag" data-en="After" data-es="Después">After</span>
           </div>
           <div slot="handle" class="compare-handle" aria-hidden="true">
@@ -390,6 +404,7 @@
         </figcaption>
       </figure>
     </section>
+
 
     <section class="packages wrap" id="packages" aria-labelledby="packages-title" data-packages
       data-shop="Gulf Standard" data-phone="18135550147"
@@ -610,6 +625,7 @@
           <iframe class="area-map" title="Map of the Tampa service area" data-title-en="Map of the Tampa service area" data-title-es="Mapa del área de servicio en Tampa" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=-82.65%2C27.78%2C-82.25%2C28.10&amp;layer=mapnik&amp;marker=27.9506%2C-82.4572"></iframe>
           <a class="text-link map-open transition-colors duration-200 hover:border-copper hover:text-teal" href="https://maps.google.com/?q=Tampa%2C+FL" target="_blank" rel="noopener">Open in Google Maps</a>
         </div>
+
       </div>
     </section>
 
@@ -673,8 +689,7 @@
 
       </div>
     </section>
-
-      </main>
+  </main>
 
   <footer class="site-footer">
     <div class="wrap footer-top">
@@ -740,9 +755,11 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/swiper@14.5.0/swiper-bundle.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/img-comparison-slider@8.0.7/dist/index.min.js" defer></script>
+
   <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
   <script src="js/main.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
   <script src="js/animations.js" defer></script>
+
 </body>
 </html>

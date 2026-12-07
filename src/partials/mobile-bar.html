@@ -1,0 +1,14 @@
+  <nav class="mobile-bar" aria-label="Quick contact" :aria-label="lang === 'es' ? 'Contacto rápido' : 'Quick contact'">
+    <a href="tel:{{contact.phoneHref}}" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+      <span data-en="{{ui.call.en}}" data-es="{{ui.call.es}}">{{ui.call.en}}</span>
+    </a>
+    <a href="https://wa.me/{{contact.whatsappDigits}}" target="_blank" rel="noopener" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+      <span>{{ui.whatsapp}}</span>
+    </a>
+    <a class="bar-book transition-colors duration-200 hover:bg-teal-deep active:bg-teal-deep" href="booking.html">
+      <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+      <span data-en="{{ui.book.en}}" data-es="{{ui.book.es}}">{{ui.book.en}}</span>
+    </a>
+  </nav>

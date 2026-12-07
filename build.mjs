@@ -10,7 +10,12 @@
  *   {{#each path}} ... {{/each}}   with {{this}}, {{@index}}, {{@first}}, {{@last}}
  *   {{#if path}} ... {{/if}}
  *   {{#unless path}} ... {{/unless}}
- *   {{> partial-name}}             pulls src/partials/partial-name.svg
+ *   {{> partial-name}}             pulls src/partials/partial-name.html,
+ *                                  then partial-name.svg
+ *
+ * Each template is rendered with a `page` scope: pages.<name> from
+ * data/site.js plus `id` and `seo` (falling back to the global seo block).
+ * The shared nav gets `current: true` on the item that matches the file.
  *
  * The generated HTML and css/brand.css are committed so the site works on any
  * static host with no build step at request time.
@@ -219,10 +224,16 @@ async function expandPartials(template) {
   while ((match = pattern.exec(output)) !== null) {
     const name = match[1];
     let partial;
-    try {
-      partial = await readFile(join(partialDir, `${name}.svg`), 'utf8');
-    } catch {
-      throw new Error(`Missing partial src/partials/${name}.svg`);
+    for (const file of [`${name}.html`, `${name}.svg`]) {
+      try {
+        partial = await readFile(join(partialDir, file), 'utf8');
+        break;
+      } catch {
+        /* try the next extension */
+      }
+    }
+    if (partial == null) {
+      throw new Error(`Missing partial src/partials/${name}.html or ${name}.svg`);
     }
     output = output.replace(match[0], partial);
     pattern.lastIndex = 0;
@@ -337,7 +348,21 @@ await mkdir(join(root, 'js'), { recursive: true });
 
 for (const file of files) {
   const template = await readFile(join(srcDir, file), 'utf8');
-  const html = (await render(template, context)).replace(/[ \t]+$/gm, '');
+  const pageId = file.replace(/\.html$/, '');
+  const pageData = data.pages?.[pageId] || {};
+  const scope = {
+    ...context,
+    page: {
+      ...pageData,
+      id: pageId,
+      seo: pageData.seo || data.seo
+    },
+    ui: {
+      ...data.ui,
+      nav: data.ui.nav.map((item) => ({ ...item, current: item.href === file }))
+    }
+  };
+  const html = (await render(template, scope)).replace(/[ \t]+$/gm, '');
 
   if (/\{\{[^}]+\}\}/.test(html)) {
     const leftover = html.match(/\{\{[^}]+\}\}/)[0];

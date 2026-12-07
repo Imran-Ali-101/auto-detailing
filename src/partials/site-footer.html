@@ -1,0 +1,40 @@
+  <footer class="site-footer">
+    <div class="wrap footer-top">
+      <div class="footer-brand">
+        <p class="footer-mark">
+          {{> brand-mark}}
+          <span>{{shop.name}}</span>
+        </p>
+        <p class="footer-line" data-en="{{shop.tagline}}" data-es="{{shop.taglineEs}}">{{shop.tagline}}</p>
+      </div>
+
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h2 data-en="{{ui.footer.visit.en}}" data-es="{{ui.footer.visit.es}}">{{ui.footer.visit.en}}</h2>
+          <p>{{address.line1}}<br>{{address.line2}}</p>
+          <p class="muted" data-en="{{address.note}}" data-es="{{address.noteEs}}">{{address.note}}</p>
+        </div>
+
+        <div class="footer-col">
+          <h2 data-en="{{ui.footer.hours.en}}" data-es="{{ui.footer.hours.es}}">{{ui.footer.hours.en}}</h2>
+          <p>
+            {{#each hours}}<span data-en="{{days}}, {{time}}" data-es="{{daysEs}}, {{timeEs}}">{{days}}, {{time}}</span>{{#unless @last}}<br>{{/unless}}{{/each}}
+          </p>
+        </div>
+
+        <div class="footer-col footer-talk">
+          <h2 data-en="{{ui.footer.talk.en}}" data-es="{{ui.footer.talk.es}}">{{ui.footer.talk.en}}</h2>
+          <p class="footer-talk-row">
+            <a href="tel:{{contact.phoneHref}}" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">{{contact.phoneDisplay}}</a>
+            <a href="https://wa.me/{{contact.whatsappDigits}}" target="_blank" rel="noopener" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">{{ui.whatsapp}}</a>
+          </p>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="mailto:{{contact.email}}">{{contact.email}}</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap footer-base">
+      <p>© {{year}} {{shop.name}}</p>
+      <p data-en="{{legal.disclaimer}}" data-es="{{legal.disclaimerEs}}">{{legal.disclaimer}}</p>
+    </div>
+  </footer>

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Booking | Gulf Standard auto detailing in Tampa</title>
+  <meta name="description" content="Booking for Gulf Standard is coming next. Call or send a WhatsApp message to find a time for your car.">
+  <meta property="og:title" content="Booking | Gulf Standard auto detailing in Tampa">
+  <meta property="og:description" content="Booking for Gulf Standard is coming next. Call or send a WhatsApp message to find a time for your car.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gulf Standard">
+  <meta name="theme-color" content="#f1f2ec">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- human-web-design: allow type.font-import: font families are set in data/site.js and documented in DESIGN.md -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <!-- human-web-design: allow library.cdn: pinned versions are documented in DESIGN.md -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="js/tailwind.config.js"></script>
+
+
+
+  <link rel="stylesheet" href="css/brand.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+
+<body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
+  <a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+
+  <header class="site-header transition-colors duration-200" data-header :class="scrolled ? 'border-line' : 'border-transparent'">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="Gulf Standard home">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+        <span class="brand-name">Gulf Standard</span>
+      </a>
+
+      <nav class="nav" id="site-nav" aria-label="Main" :aria-label="lang === 'es' ? 'Principal' : 'Main'" :class="{ 'is-open': menuOpen }" @click="if ($event.target.closest('a')) menuOpen = false">
+        <ul class="nav-list">
+
+          <li><a href="services.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Services" data-es="Servicios">Services</span></a></li>
+
+          <li><a href="gallery.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Gallery" data-es="Galería">Gallery</span></a></li>
+
+          <li><a href="booking.html" class="transition-colors duration-200 hover:text-teal" aria-current="page"><span data-en="Booking" data-es="Reservar">Booking</span></a></li>
+
+          <li><a href="contact.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Contact" data-es="Contacto">Contact</span></a></li>
+
+        </ul>
+        <div class="lang" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('en')" :class="lang === 'en' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('es')" :class="lang === 'es' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-primary btn-call transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:+18135550147">
+          <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+          <span data-en="Call" data-es="Llamar">Call</span>
+          <span class="call-num">(813) 555-0147</span>
+        </a>
+        <button class="menu-btn transition-colors duration-200 hover:border-ink-faint active:bg-bone" type="button" @click="toggleMenu()" :aria-expanded="menuOpen" aria-controls="site-nav">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+
+  <main id="main">
+    <section class="page-hero wrap" aria-labelledby="page-title">
+      <h1 id="page-title" data-en="Booking is coming next" data-es="Las reservas vienen después">Booking is coming next</h1>
+      <p class="lede" data-en="The booking page is still being built. Call or send a WhatsApp message and we will find a time that works." data-es="La página de reservas todavía se está construyendo. Llama o manda un mensaje por WhatsApp y buscamos un horario que te sirva.">The booking page is still being built. Call or send a WhatsApp message and we will find a time that works.</p>
+    </section>
+
+    <section class="booking-panel wrap">
+      <div class="booking-card" data-reveal>
+        <p data-en="The quick quote on the home page still works and gives you a range right away." data-es="La cotización rápida de la página de inicio sigue funcionando y te da un rango al momento.">The quick quote on the home page still works and gives you a range right away.</p>
+        <div class="booking-actions">
+          <a class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:+18135550147">
+            <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+            <span data-en="Call" data-es="Llamar">Call</span>
+          </a>
+          <a class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" href="https://wa.me/18135550147" target="_blank" rel="noopener">
+            <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+            <span>WhatsApp</span>
+          </a>
+          <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="contact.html"><span data-en="See contact details" data-es="Ver datos de contacto">See contact details</span></a>
+          <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="index.html#quick-quote"><span data-en="Get a quick quote" data-es="Pide una cotización rápida">Get a quick quote</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-top">
+      <div class="footer-brand">
+        <p class="footer-mark">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+          <span>Gulf Standard</span>
+        </p>
+        <p class="footer-line" data-en="Paint, interior and protection for Tampa cars" data-es="Pintura, interiores y protección para autos de Tampa">Paint, interior and protection for Tampa cars</p>
+      </div>
+
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h2 data-en="Visit" data-es="Visita">Visit</h2>
+          <p>1200 Sample Street<br>Tampa, FL 33602</p>
+          <p class="muted" data-en="Placeholder address" data-es="Dirección de ejemplo">Placeholder address</p>
+        </div>
+
+        <div class="footer-col">
+          <h2 data-en="Hours" data-es="Horario">Hours</h2>
+          <p>
+            <span data-en="Mon to Fri, 8am to 5pm" data-es="Lun a Vie, 8am a 5pm">Mon to Fri, 8am to 5pm</span><br><span data-en="Saturday, 9am to 2pm" data-es="Sábado, 9am a 2pm">Saturday, 9am to 2pm</span><br><span data-en="Sunday, closed" data-es="Domingo, cerrado">Sunday, closed</span>
+          </p>
+        </div>
+
+        <div class="footer-col footer-talk">
+          <h2 data-en="Talk" data-es="Contacto">Talk</h2>
+          <p class="footer-talk-row">
+            <a href="tel:+18135550147" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">(813) 555-0147</a>
+            <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">WhatsApp</a>
+          </p>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="mailto:hello@gulf.example">hello@gulf.example</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap footer-base">
+      <p>© 2026 Gulf Standard</p>
+      <p data-en="Template preview. Names, numbers, prices and reviews are placeholders." data-es="Vista previa de plantilla. Nombres, números, precios y reseñas son de ejemplo.">Template preview. Names, numbers, prices and reviews are placeholders.</p>
+    </div>
+  </footer>
+
+  <nav class="mobile-bar" aria-label="Quick contact" :aria-label="lang === 'es' ? 'Contacto rápido' : 'Quick contact'">
+    <a href="tel:+18135550147" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+      <span data-en="Call" data-es="Llamar">Call</span>
+    </a>
+    <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+      <span>WhatsApp</span>
+    </a>
+    <a class="bar-book transition-colors duration-200 hover:bg-teal-deep active:bg-teal-deep" href="booking.html">
+      <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+      <span data-en="Book" data-es="Reservar">Book</span>
+    </a>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+
+
+
+  <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+  <script src="js/main.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
+  <script src="js/animations.js" defer></script>
+
+</body>
+</html>

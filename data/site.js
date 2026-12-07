@@ -20,6 +20,177 @@ const site = {
     "title": "Gulf Standard | Auto detailing in Tampa, FL",
     "description": "A sample template for a premium auto detailing studio in Tampa, Florida. Paint, interior and protection work for cars that live outdoors."
   },
+  "pages": {
+    "index": {
+      "compare": true,
+      "reviews": true
+    },
+    "services": {
+      "seo": {
+        "title": "Services | Gulf Standard auto detailing in Tampa",
+        "description": "Wash and interior, paint polish, ceramic coating and interior deep clean, explained in plain words. Sample prices from Gulf Standard in Tampa."
+      },
+      "heading": {
+        "en": "What we do, in plain words",
+        "es": "Lo que hacemos, en palabras simples"
+      },
+      "lede": {
+        "en": "Four services, who each one is for and what it includes. No car jargon.",
+        "es": "Cuatro servicios, para quién es cada uno y qué incluye. Sin tecnicismos de autos."
+      },
+      "includesLabel": {
+        "en": "What's included",
+        "es": "Qué incluye"
+      },
+      "from": {
+        "en": "From",
+        "es": "Desde"
+      },
+      "book": {
+        "en": "Book this",
+        "es": "Reservar esto"
+      },
+      "priceNote": {
+        "en": "Sample prices for a sedan. We confirm the final price after we see the car.",
+        "es": "Precios de ejemplo para un sedán. Confirmamos el precio final después de ver el auto."
+      },
+      "notSureHeading": {
+        "en": "Not sure what you need?",
+        "es": "¿No sabes qué necesitas?"
+      },
+      "notSureBody": {
+        "en": "Answer two short questions and you will see a real range before you talk to anyone.",
+        "es": "Responde dos preguntas cortas y verás un rango real antes de hablar con alguien."
+      },
+      "notSureLink": {
+        "en": "Get a quick quote",
+        "es": "Pide una cotización rápida"
+      }
+    },
+    "gallery": {
+      "seo": {
+        "title": "Gallery | Gulf Standard auto detailing in Tampa",
+        "description": "Sample detailing photos and a before/after paint comparison from Gulf Standard, a detailing studio in Tampa, Florida."
+      },
+      "heading": {
+        "en": "The work, up close",
+        "es": "El trabajo, de cerca"
+      },
+      "lede": {
+        "en": "A few frames of the kind of light and finish we look for. Open any photo for a closer look.",
+        "es": "Algunos cuadros de la luz y el acabado que buscamos. Abre cualquier foto para verla de cerca."
+      },
+      "note": {
+        "en": "Sample photos for the template. Real shop photos replace them.",
+        "es": "Fotos de ejemplo para la plantilla. Las fotos reales del taller las reemplazan."
+      },
+      "compare": true,
+      "lightbox": true,
+      "hideCompareLink": true
+    },
+    "contact": {
+      "seo": {
+        "title": "Contact | Gulf Standard auto detailing in Tampa",
+        "description": "Call, WhatsApp, email or visit Gulf Standard on Sample Street in Tampa. Hours, map and the service area."
+      },
+      "heading": {
+        "en": "Come by, or send a message",
+        "es": "Ven, o manda un mensaje"
+      },
+      "lede": {
+        "en": "The studio is on Sample Street. Mobile service covers Hillsborough County.",
+        "es": "El estudio está en Sample Street. El servicio móvil cubre el condado de Hillsborough."
+      },
+      "emailLabel": {
+        "en": "Email",
+        "es": "Correo"
+      },
+      "form": {
+        "heading": {
+          "en": "Send a message",
+          "es": "Manda un mensaje"
+        },
+        "intro": {
+          "en": "This form does not send anything on its own. It opens WhatsApp with your message ready to send.",
+          "es": "Este formulario no envía nada por sí solo. Abre WhatsApp con tu mensaje listo para enviar."
+        },
+        "nameLabel": {
+          "en": "Your name",
+          "es": "Tu nombre"
+        },
+        "nameHint": {
+          "en": "First name is fine.",
+          "es": "Con el nombre basta."
+        },
+        "nameError": {
+          "en": "Add your name so we know who we are talking to.",
+          "es": "Escribe tu nombre para saber con quién hablamos."
+        },
+        "messageLabel": {
+          "en": "What can we help with?",
+          "es": "¿En qué te ayudamos?"
+        },
+        "messageHint": {
+          "en": "A service, a car, a day that works. Anything helps.",
+          "es": "Un servicio, un auto, un día que te sirva. Todo ayuda."
+        },
+        "messageError": {
+          "en": "Write a few words about what you need.",
+          "es": "Escribe algunas palabras sobre lo que necesitas."
+        },
+        "submit": {
+          "en": "Open in WhatsApp",
+          "es": "Abrir en WhatsApp"
+        },
+        "mailto": {
+          "en": "Or send it by email",
+          "es": "O envíalo por correo"
+        },
+        "opened": {
+          "en": "WhatsApp opened with your message. Send it there and we will reply.",
+          "es": "WhatsApp se abrió con tu mensaje. Envíalo y te respondemos."
+        },
+        "invalid": {
+          "en": "Check the highlighted fields and try again.",
+          "es": "Revisa los campos marcados e inténtalo otra vez."
+        },
+        "whatsappMessage": {
+          "en": "Hi {shop}, my name is {name}. {message}",
+          "es": "Hola {shop}, soy {name}. {message}"
+        },
+        "mailSubject": {
+          "en": "Message from the {shop} site",
+          "es": "Mensaje desde el sitio de {shop}"
+        }
+      }
+    },
+    "booking": {
+      "seo": {
+        "title": "Booking | Gulf Standard auto detailing in Tampa",
+        "description": "Booking for Gulf Standard is coming next. Call or send a WhatsApp message to find a time for your car."
+      },
+      "heading": {
+        "en": "Booking is coming next",
+        "es": "Las reservas vienen después"
+      },
+      "body": {
+        "en": "The booking page is still being built. Call or send a WhatsApp message and we will find a time that works.",
+        "es": "La página de reservas todavía se está construyendo. Llama o manda un mensaje por WhatsApp y buscamos un horario que te sirva."
+      },
+      "contactLink": {
+        "en": "See contact details",
+        "es": "Ver datos de contacto"
+      },
+      "quoteNote": {
+        "en": "The quick quote on the home page still works and gives you a range right away.",
+        "es": "La cotización rápida de la página de inicio sigue funcionando y te da un rango al momento."
+      },
+      "quoteLink": {
+        "en": "Get a quick quote",
+        "es": "Pide una cotización rápida"
+      }
+    }
+  },
   "contact": {
     "phoneDisplay": "(813) 555-0147",
     "phoneHref": "+18135550147",
@@ -507,6 +678,11 @@ const site = {
       "width": 1600,
       "height": 2000,
       "alt": "A clean red convertible parked on a coastal road in low golden light, the sun reflecting off the water behind it",
+      "altEs": "Un convertible rojo limpio estacionado en una carretera costera con luz dorada baja, el sol reflejado en el agua detrás",
+      "caption": {
+        "en": "Low coastal light on clean paint",
+        "es": "Luz costera sobre pintura limpia"
+      },
       "credit": {
         "name": "Jorgen Hendriksen",
         "url": "https://unsplash.com/photos/x9s5tVMncPg"
@@ -518,6 +694,11 @@ const site = {
         "width": 1000,
         "height": 1250,
         "alt": "Rain beading on the warm-lit hood and headlight of a vintage car",
+        "altEs": "Gotas de lluvia sobre el cofre y el faro iluminados de un auto clásico",
+        "caption": {
+          "en": "Rain beading on a protected hood",
+          "es": "Lluvia en gotas sobre un cofre protegido"
+        },
         "credit": {
           "name": "Tuaans",
           "url": "https://unsplash.com/photos/nn_BmauL0ek"
@@ -528,6 +709,11 @@ const site = {
         "width": 1000,
         "height": 1250,
         "alt": "A hand guiding a red polisher over taped black car paint",
+        "altEs": "Una mano guía una pulidora roja sobre pintura negra delimitada con cinta",
+        "caption": {
+          "en": "Polishing a taped panel",
+          "es": "Pulido de un panel delimitado"
+        },
         "credit": {
           "name": "Neelabh Raj",
           "url": "https://unsplash.com/photos/red-and-black-power-tool-cw1914zDHUs"
@@ -538,6 +724,11 @@ const site = {
         "width": 1000,
         "height": 667,
         "alt": "Tan leather front seats inside a clean car, palm trees out the window",
+        "altEs": "Asientos delanteros de piel clara en un auto limpio, palmeras por la ventana",
+        "caption": {
+          "en": "Tan leather after a clean",
+          "es": "Piel clara después de la limpieza"
+        },
         "credit": {
           "name": "Patrick Konior",
           "url": "https://unsplash.com/photos/the-interior-of-a-car-with-brown-leather-seats-EJDU3WSWqFM"
@@ -550,6 +741,11 @@ const site = {
         "width": 1600,
         "height": 1067,
         "alt": "Dusty, sun-faded paint on the hood and windshield of a parked vintage car",
+        "altEs": "Pintura polvorienta y apagada por el sol en el cofre y el parabrisas de un auto clásico estacionado",
+        "caption": {
+          "en": "Sun-faded paint before a polish",
+          "es": "Pintura apagada antes del pulido"
+        },
         "credit": {
           "name": "T",
           "url": "https://unsplash.com/photos/P0Jt8LXCK1E"
@@ -560,6 +756,11 @@ const site = {
         "width": 1600,
         "height": 1068,
         "alt": "Polished sage-grey paint, a chrome mirror and a fuel door on the fender of a classic car",
+        "altEs": "Pintura gris salvia pulida, un espejo cromado y una tapa de combustible en el guardafango de un auto clásico",
+        "caption": {
+          "en": "Gloss after a careful polish",
+          "es": "Brillo después de un pulido cuidadoso"
+        },
         "credit": {
           "name": "Nelson Ndongala",
           "url": "https://unsplash.com/photos/hXmtTG0yKto"
@@ -658,6 +859,7 @@ const site = {
           "width": 1400,
           "height": 934,
           "alt": "Warm sunlight on the paint of a parked car",
+          "altEs": "Luz cálida del sol sobre la pintura de un auto estacionado",
           "credit": {
             "name": "lesha tuman",
             "url": "https://unsplash.com/photos/Q5gkaC0RFZY"
@@ -687,6 +889,7 @@ const site = {
           "width": 1400,
           "height": 883,
           "alt": "Rain drops beaded on a car surface on a wet day",
+          "altEs": "Gotas de lluvia sobre la superficie de un auto en un día húmedo",
           "credit": {
             "name": "bady abbas",
             "url": "https://unsplash.com/photos/EUGYJXzA4mI"
@@ -716,6 +919,7 @@ const site = {
           "width": 1280,
           "height": 914,
           "alt": "A car on a winding coastal road above the sea",
+          "altEs": "Un auto en una carretera costera sinuosa sobre el mar",
           "credit": {
             "name": "Thomas K",
             "url": "https://unsplash.com/photos/f2dUxUrDuQk"
@@ -852,6 +1056,39 @@ const site = {
             "min": 130,
             "max": 175
           }
+        },
+        "who": {
+          "en": "For a car that needs a regular reset, inside and out.",
+          "es": "Para un auto que necesita un repaso regular, por dentro y por fuera."
+        },
+        "pageIncludes": [
+          {
+            "en": "A hand wash and dry outside",
+            "es": "Lavado a mano y secado por fuera"
+          },
+          {
+            "en": "Vacuum and wipe-down inside",
+            "es": "Aspirado y limpieza por dentro"
+          },
+          {
+            "en": "Glass, wheels and tires",
+            "es": "Vidrios, rines y llantas"
+          },
+          {
+            "en": "A walk-around with you before we start",
+            "es": "Una revisión juntos antes de empezar"
+          }
+        ],
+        "photo": {
+          "src": "assets/images/wash-service.webp",
+          "width": 1400,
+          "height": 1867,
+          "alt": "A hand washing a car with a soapy sponge",
+          "altEs": "Una mano lavando un auto con una esponja con jabón",
+          "credit": {
+            "name": "Vladyslav Lytvyshchenko",
+            "url": "https://unsplash.com/photos/9-muyFk7RC4"
+          }
         }
       },
       {
@@ -881,6 +1118,39 @@ const site = {
             "min": 425,
             "max": 549
           }
+        },
+        "who": {
+          "en": "For dull paint, light swirls, or a car that has lost its shine.",
+          "es": "Para pintura opaca, marcas leves o un auto que perdió el brillo."
+        },
+        "pageIncludes": [
+          {
+            "en": "A decontamination wash first",
+            "es": "Primero un lavado descontaminante"
+          },
+          {
+            "en": "A machine polish over the paint",
+            "es": "Pulido a máquina sobre la pintura"
+          },
+          {
+            "en": "Dullness and light swirls lifted",
+            "es": "Se quitan la opacidad y las marcas leves"
+          },
+          {
+            "en": "A sealant to hold the shine",
+            "es": "Un sellador para mantener el brillo"
+          }
+        ],
+        "photo": {
+          "src": "assets/images/polishing-panel.webp",
+          "width": 1000,
+          "height": 1250,
+          "alt": "A hand guiding a red polisher over taped black car paint",
+          "altEs": "Una mano guía una pulidora roja sobre pintura negra delimitada con cinta",
+          "credit": {
+            "name": "Neelabh Raj",
+            "url": "https://unsplash.com/photos/red-and-black-power-tool-cw1914zDHUs"
+          }
         }
       },
       {
@@ -909,6 +1179,101 @@ const site = {
           "truck": {
             "min": 875,
             "max": 1150
+          }
+        },
+        "who": {
+          "en": "For a car that parks outside and you want the paint protected.",
+          "es": "Para un auto que duerme afuera y quieres proteger la pintura."
+        },
+        "pageIncludes": [
+          {
+            "en": "A polish before the coating goes on",
+            "es": "Un pulido antes de aplicar el recubrimiento"
+          },
+          {
+            "en": "A hard ceramic layer over the paint",
+            "es": "Una capa cerámica dura sobre la pintura"
+          },
+          {
+            "en": "Help against sun, rain and salt",
+            "es": "Ayuda contra el sol, la lluvia y la sal"
+          },
+          {
+            "en": "Simple care steps for after",
+            "es": "Pasos sencillos de cuidado para después"
+          }
+        ],
+        "photo": {
+          "src": "assets/images/warm-rain-hood.webp",
+          "width": 1000,
+          "height": 1250,
+          "alt": "Rain beading on the warm-lit hood and headlight of a vintage car",
+          "altEs": "Gotas de lluvia sobre el cofre y el faro iluminados de un auto clásico",
+          "credit": {
+            "name": "Tuaans",
+            "url": "https://unsplash.com/photos/nn_BmauL0ek"
+          }
+        }
+      },
+      {
+        "id": "interior",
+        "name": {
+          "en": "Interior deep clean",
+          "es": "Limpieza interior profunda"
+        },
+        "note": {
+          "en": "Seats, carpets and every surface",
+          "es": "Asientos, alfombras y cada superficie"
+        },
+        "includes": {
+          "en": "A full interior vacuum, seats and carpets cleaned, plus the dashboard, doors, console and interior glass.",
+          "es": "Aspirado completo, asientos y alfombras limpios, más tablero, puertas, consola y vidrios interiores."
+        },
+        "prices": {
+          "sedan": {
+            "min": 145,
+            "max": 195
+          },
+          "suv": {
+            "min": 175,
+            "max": 235
+          },
+          "truck": {
+            "min": 195,
+            "max": 255
+          }
+        },
+        "who": {
+          "en": "For crumbs in the seats, sand in the carpets, or a car back from a road trip.",
+          "es": "Para migajas en los asientos, arena en las alfombras o un auto que vuelve de un viaje."
+        },
+        "pageIncludes": [
+          {
+            "en": "Seats and carpets vacuumed",
+            "es": "Asientos y alfombras aspirados"
+          },
+          {
+            "en": "Leather or fabric cleaned",
+            "es": "Piel o tela limpia"
+          },
+          {
+            "en": "Dashboard, doors and console wiped",
+            "es": "Tablero, puertas y consola limpios"
+          },
+          {
+            "en": "Interior glass and trunk",
+            "es": "Vidrios interiores y cajuela"
+          }
+        ],
+        "photo": {
+          "src": "assets/images/interior-tan-leather.webp",
+          "width": 1000,
+          "height": 667,
+          "alt": "Tan leather front seats inside a clean car, palm trees out the window",
+          "altEs": "Asientos delanteros de piel clara en un auto limpio, palmeras por la ventana",
+          "credit": {
+            "name": "Patrick Konior",
+            "url": "https://unsplash.com/photos/the-interior-of-a-car-with-brown-leather-seats-EJDU3WSWqFM"
           }
         }
       }

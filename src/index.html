@@ -1,66 +1,6 @@
-<!doctype html>
-<html lang="en" data-theme="light">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{seo.title}}</title>
-  <meta name="description" content="{{seo.description}}">
-  <meta property="og:title" content="{{seo.title}}">
-  <meta property="og:description" content="{{seo.description}}">
-  <meta property="og:type" content="website">
-  <meta name="theme-color" content="{{brand.themeColor}}">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- human-web-design: allow type.font-import: font families are set in data/site.js and documented in DESIGN.md -->
-  <link href="{{brand.fontsHref}}" rel="stylesheet">
-  <!-- human-web-design: allow library.cdn: pinned versions are documented in DESIGN.md -->
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="js/tailwind.config.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@14.5.0/swiper-bundle.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/img-comparison-slider@8.0.7/dist/styles.css">
-  <link rel="stylesheet" href="css/brand.css">
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/animations.css">
-</head>
+{{> site-head}}
 <body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
-  <a class="skip-link" href="#main" data-en="{{ui.skip.en}}" data-es="{{ui.skip.es}}">{{ui.skip.en}}</a>
-
-  <header class="site-header transition-colors duration-200" data-header :class="scrolled ? 'border-line' : 'border-transparent'">
-    <div class="wrap header-inner">
-      <a class="brand" href="index.html" aria-label="{{shop.name}} home">
-        {{> brand-mark}}
-        <span class="brand-name">{{shop.name}}</span>
-      </a>
-
-      <nav class="nav" id="site-nav" aria-label="Main" :aria-label="lang === 'es' ? 'Principal' : 'Main'" :class="{ 'is-open': menuOpen }" @click="if ($event.target.closest('a')) menuOpen = false">
-        <ul class="nav-list">
-          {{#each ui.nav}}
-          <li><a href="{{href}}" class="transition-colors duration-200 hover:text-teal"><span data-en="{{en}}" data-es="{{es}}">{{en}}</span></a></li>
-          {{/each}}
-        </ul>
-        <div class="lang" role="group" aria-label="{{ui.language}}" :aria-label="lang === 'es' ? 'Idioma' : '{{ui.language}}'">
-          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('en')" :class="lang === 'en' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'en'" lang="en">EN</button>
-          <span class="lang-sep" aria-hidden="true">/</span>
-          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('es')" :class="lang === 'es' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'es'" lang="es">ES</button>
-        </div>
-      </nav>
-
-      <div class="header-actions">
-        <a class="btn btn-primary btn-call transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:{{contact.phoneHref}}">
-          <i data-lucide="phone" class="icon" aria-hidden="true"></i>
-          <span data-en="{{ui.call.en}}" data-es="{{ui.call.es}}">{{ui.call.en}}</span>
-          <span class="call-num">{{contact.phoneDisplay}}</span>
-        </a>
-        <button class="menu-btn transition-colors duration-200 hover:border-ink-faint active:bg-bone" type="button" @click="toggleMenu()" :aria-expanded="menuOpen" aria-controls="site-nav">
-          <span class="menu-icon" aria-hidden="true"></span>
-          <span class="sr-only" data-en="{{ui.menu.en}}" data-es="{{ui.menu.es}}">{{ui.menu.en}}</span>
-        </button>
-      </div>
-    </div>
-  </header>
+{{> site-header}}
 
   <main id="main">
     <section class="intro wrap" aria-labelledby="intro-title" data-hero>
@@ -91,7 +31,7 @@
       </div>
 
       <figure class="intro-panel" data-hero-media>
-        <img class="hero-photo" data-hero-photo src="{{photos.hero.src}}" width="{{photos.hero.width}}" height="{{photos.hero.height}}" alt="{{photos.hero.alt}}" fetchpriority="high" decoding="async">
+        <img class="hero-photo" data-hero-photo src="{{photos.hero.src}}" width="{{photos.hero.width}}" height="{{photos.hero.height}}" alt="{{photos.hero.alt}}" data-alt-en="{{photos.hero.alt}}" data-alt-es="{{photos.hero.altEs}}" fetchpriority="high" decoding="async">
         <div class="hero-shade" aria-hidden="true"></div>
         <figcaption class="hero-caption">
           <span class="hero-caption-dot" aria-hidden="true"></span>
@@ -149,7 +89,7 @@
 
             <section x-show="quote.step === 2" x-cloak x-ref="quoteStep2" class="quote-panel" aria-labelledby="quote-step-2-title">
               <h3 class="quote-title" id="quote-step-2-title" x-ref="quoteHeading2" tabindex="-1" data-en="{{quote.step2.en}}" data-es="{{quote.step2.es}}">{{quote.step2.en}}</h3>
-              <div class="quote-options" role="group" aria-labelledby="quote-step-2-title">
+              <div class="quote-options quote-options-services" role="group" aria-labelledby="quote-step-2-title">
                 {{#each quote.services}}
                 <button class="quote-option group relative flex min-h-[64px] w-full items-center gap-4 rounded-md border border-line bg-paper px-4 py-3 text-left transition-[background-color,border-color,transform] duration-200 hover:border-line-strong active:translate-y-px aria-pressed:border-teal aria-pressed:bg-teal/[0.06] sm:min-h-[112px] sm:items-center sm:p-5 sm:pr-12" type="button" data-name-en="{{name.en}}" data-name-es="{{name.es}}" data-includes-en="{{includes.en}}" data-includes-es="{{includes.es}}" data-sedan-min="{{prices.sedan.min}}" data-sedan-max="{{prices.sedan.max}}" data-suv-min="{{prices.suv.min}}" data-suv-max="{{prices.suv.max}}" data-truck-min="{{prices.truck.min}}" data-truck-max="{{prices.truck.max}}" @click="quoteSelectService('{{id}}', $el)" :aria-pressed="quote.service === '{{id}}'">
                   <span class="min-w-0 flex-1">
@@ -221,7 +161,7 @@
             {{#each story.scenes}}
             <figure class="story-scene story-scene-{{id}}" data-story-scene>
               <div class="story-photo">
-                <img src="{{photo.src}}" width="{{photo.width}}" height="{{photo.height}}" alt="{{photo.alt}}" loading="lazy" decoding="async">
+                <img src="{{photo.src}}" width="{{photo.width}}" height="{{photo.height}}" alt="{{photo.alt}}" data-alt-en="{{photo.alt}}" data-alt-es="{{photo.altEs}}" loading="lazy" decoding="async">
               </div>
               <figcaption class="story-copy">
                 <h3 class="story-title" data-en="{{title.en}}" data-es="{{title.es}}">{{title.en}}</h3>
@@ -245,7 +185,7 @@
               {{/each}}
             </div>
             <div class="story-links">
-              <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="#packages"><span data-en="{{story.seePackages.en}}" data-es="{{story.seePackages.es}}">{{story.seePackages.en}}</span></a>
+              <a class="text-link transition-colors duration-200 hover:text-teal" href="#packages"><span class="link-label" data-en="{{story.seePackages.en}}" data-es="{{story.seePackages.es}}">{{story.seePackages.en}}</span></a>
               <a class="btn btn-primary story-book transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html"><span data-en="{{story.book.en}}" data-es="{{story.book.es}}">{{story.book.en}}</span></a>
             </div>
             <p class="sr-only" role="status" aria-live="polite" data-story-status></p>
@@ -258,42 +198,13 @@
       <div class="strip-grid">
         {{#each photos.strip}}
         <figure class="strip-item group">
-          <img class="transition-transform duration-700 group-hover:scale-[1.04]" src="{{src}}" width="{{width}}" height="{{height}}" alt="{{alt}}" loading="lazy" decoding="async">
+          <img class="transition-transform duration-700 group-hover:scale-[1.04]" src="{{src}}" width="{{width}}" height="{{height}}" alt="{{alt}}" data-alt-en="{{alt}}" data-alt-es="{{altEs}}" loading="lazy" decoding="async">
         </figure>
         {{/each}}
       </div>
     </section>
 
-    <section class="compare wrap" aria-labelledby="compare-caption" data-compare>
-      <figure class="compare-figure" data-reveal>
-        <img-comparison-slider class="compare-slider" data-start="50" role="slider" tabindex="0"
-          aria-label="{{photos.compare.label.en}}"
-          data-aria-en="{{photos.compare.label.en}}" data-aria-es="{{photos.compare.label.es}}"
-          aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50%">
-          <div slot="first" class="compare-pane">
-            <img src="{{photos.compare.before.src}}" width="{{photos.compare.before.width}}" height="{{photos.compare.before.height}}" alt="{{photos.compare.before.alt}}" loading="lazy" decoding="async">
-            <span class="compare-tag" data-en="{{photos.compare.beforeLabel.en}}" data-es="{{photos.compare.beforeLabel.es}}">{{photos.compare.beforeLabel.en}}</span>
-          </div>
-          <div slot="second" class="compare-pane">
-            <img src="{{photos.compare.after.src}}" width="{{photos.compare.after.width}}" height="{{photos.compare.after.height}}" alt="{{photos.compare.after.alt}}" loading="lazy" decoding="async">
-            <span class="compare-tag" data-en="{{photos.compare.afterLabel.en}}" data-es="{{photos.compare.afterLabel.es}}">{{photos.compare.afterLabel.en}}</span>
-          </div>
-          <div slot="handle" class="compare-handle" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 6 4 12l5 6"></path>
-              <path d="m15 6 5 6-5 6"></path>
-            </svg>
-          </div>
-        </img-comparison-slider>
-        <figcaption class="compare-caption" id="compare-caption">
-          <p class="compare-note" data-en="{{photos.compare.sample.en}}" data-es="{{photos.compare.sample.es}}">{{photos.compare.sample.en}}</p>
-          <div class="compare-caption-row">
-            <p data-en="{{photos.compare.caption.en}}" data-es="{{photos.compare.caption.es}}">{{photos.compare.caption.en}}</p>
-            <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="gallery.html"><span data-en="{{photos.compare.link.en}}" data-es="{{photos.compare.link.es}}">{{photos.compare.link.en}}</span></a>
-          </div>
-        </figcaption>
-      </figure>
-    </section>
+{{> compare-slider}}
 
     <section class="packages wrap" id="packages" aria-labelledby="packages-title" data-packages
       data-shop="{{shop.name}}" data-phone="{{contact.whatsappDigits}}"
@@ -406,10 +317,7 @@
           <p class="service-area-note" data-en="{{serviceArea.mobileNote.en}}" data-es="{{serviceArea.mobileNote.es}}">{{serviceArea.mobileNote.en}}</p>
         </div>
 
-        <div class="map-card" data-reveal>
-          <iframe class="area-map" title="{{serviceArea.mapTitle.en}}" data-title-en="{{serviceArea.mapTitle.en}}" data-title-es="{{serviceArea.mapTitle.es}}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=-82.65%2C27.78%2C-82.25%2C28.10&amp;layer=mapnik&amp;marker=27.9506%2C-82.4572"></iframe>
-          <a class="text-link map-open transition-colors duration-200 hover:border-copper hover:text-teal" href="https://maps.google.com/?q=Tampa%2C+FL" target="_blank" rel="noopener">Open in Google Maps</a>
-        </div>
+{{> map-card}}
       </div>
     </section>
 
@@ -433,72 +341,10 @@
         {{/each}}
       </div>
     </section>
+  </main>
 
-      </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-top">
-      <div class="footer-brand">
-        <p class="footer-mark">
-          {{> brand-mark}}
-          <span>{{shop.name}}</span>
-        </p>
-        <p class="footer-line" data-en="{{shop.tagline}}" data-es="{{shop.taglineEs}}">{{shop.tagline}}</p>
-      </div>
-
-      <div class="footer-cols">
-        <div class="footer-col">
-          <h2 data-en="{{ui.footer.visit.en}}" data-es="{{ui.footer.visit.es}}">{{ui.footer.visit.en}}</h2>
-          <p>{{address.line1}}<br>{{address.line2}}</p>
-          <p class="muted" data-en="{{address.note}}" data-es="{{address.noteEs}}">{{address.note}}</p>
-        </div>
-
-        <div class="footer-col">
-          <h2 data-en="{{ui.footer.hours.en}}" data-es="{{ui.footer.hours.es}}">{{ui.footer.hours.en}}</h2>
-          <p>
-            {{#each hours}}<span data-en="{{days}}, {{time}}" data-es="{{daysEs}}, {{timeEs}}">{{days}}, {{time}}</span>{{#unless @last}}<br>{{/unless}}{{/each}}
-          </p>
-        </div>
-
-        <div class="footer-col footer-talk">
-          <h2 data-en="{{ui.footer.talk.en}}" data-es="{{ui.footer.talk.es}}">{{ui.footer.talk.en}}</h2>
-          <p class="footer-talk-row">
-            <a href="tel:{{contact.phoneHref}}" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">{{contact.phoneDisplay}}</a>
-            <a href="https://wa.me/{{contact.whatsappDigits}}" target="_blank" rel="noopener" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">{{ui.whatsapp}}</a>
-          </p>
-          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="mailto:{{contact.email}}">{{contact.email}}</a>
-        </div>
-      </div>
-    </div>
-
-    <div class="wrap footer-base">
-      <p>© {{year}} {{shop.name}}</p>
-      <p data-en="{{legal.disclaimer}}" data-es="{{legal.disclaimerEs}}">{{legal.disclaimer}}</p>
-    </div>
-  </footer>
-
-  <nav class="mobile-bar" aria-label="Quick contact" :aria-label="lang === 'es' ? 'Contacto rápido' : 'Quick contact'">
-    <a href="tel:{{contact.phoneHref}}" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
-      <i data-lucide="phone" class="icon" aria-hidden="true"></i>
-      <span data-en="{{ui.call.en}}" data-es="{{ui.call.es}}">{{ui.call.en}}</span>
-    </a>
-    <a href="https://wa.me/{{contact.whatsappDigits}}" target="_blank" rel="noopener" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
-      <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
-      <span>{{ui.whatsapp}}</span>
-    </a>
-    <a class="bar-book transition-colors duration-200 hover:bg-teal-deep active:bg-teal-deep" href="booking.html">
-      <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
-      <span data-en="{{ui.book.en}}" data-es="{{ui.book.es}}">{{ui.book.en}}</span>
-    </a>
-  </nav>
-
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/swiper@14.5.0/swiper-bundle.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/img-comparison-slider@8.0.7/dist/index.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
-  <script src="js/main.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
-  <script src="js/animations.js" defer></script>
+{{> site-footer}}
+{{> mobile-bar}}
+{{> site-scripts}}
 </body>
 </html>

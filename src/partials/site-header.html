@@ -1,0 +1,35 @@
+  <a class="skip-link" href="#main" data-en="{{ui.skip.en}}" data-es="{{ui.skip.es}}">{{ui.skip.en}}</a>
+
+  <header class="site-header transition-colors duration-200" data-header :class="scrolled ? 'border-line' : 'border-transparent'">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="{{shop.name}} home">
+        {{> brand-mark}}
+        <span class="brand-name">{{shop.name}}</span>
+      </a>
+
+      <nav class="nav" id="site-nav" aria-label="Main" :aria-label="lang === 'es' ? 'Principal' : 'Main'" :class="{ 'is-open': menuOpen }" @click="if ($event.target.closest('a')) menuOpen = false">
+        <ul class="nav-list">
+          {{#each ui.nav}}
+          <li><a href="{{href}}" class="transition-colors duration-200 hover:text-teal"{{#if current}} aria-current="page"{{/if}}><span data-en="{{en}}" data-es="{{es}}">{{en}}</span></a></li>
+          {{/each}}
+        </ul>
+        <div class="lang" role="group" aria-label="{{ui.language}}" :aria-label="lang === 'es' ? 'Idioma' : '{{ui.language}}'">
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('en')" :class="lang === 'en' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('es')" :class="lang === 'es' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-primary btn-call transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:{{contact.phoneHref}}">
+          <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+          <span data-en="{{ui.call.en}}" data-es="{{ui.call.es}}">{{ui.call.en}}</span>
+          <span class="call-num">{{contact.phoneDisplay}}</span>
+        </a>
+        <button class="menu-btn transition-colors duration-200 hover:border-ink-faint active:bg-bone" type="button" @click="toggleMenu()" :aria-expanded="menuOpen" aria-controls="site-nav">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="sr-only" data-en="{{ui.menu.en}}" data-es="{{ui.menu.es}}">{{ui.menu.en}}</span>
+        </button>
+      </div>
+    </div>
+  </header>

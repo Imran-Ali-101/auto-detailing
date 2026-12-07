@@ -1,0 +1,34 @@
+{{> site-head}}
+<body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
+{{> site-header}}
+
+  <main id="main">
+    <section class="page-hero wrap" aria-labelledby="page-title">
+      <h1 id="page-title" data-en="{{pages.booking.heading.en}}" data-es="{{pages.booking.heading.es}}">{{pages.booking.heading.en}}</h1>
+      <p class="lede" data-en="{{pages.booking.body.en}}" data-es="{{pages.booking.body.es}}">{{pages.booking.body.en}}</p>
+    </section>
+
+    <section class="booking-panel wrap">
+      <div class="booking-card" data-reveal>
+        <p data-en="{{pages.booking.quoteNote.en}}" data-es="{{pages.booking.quoteNote.es}}">{{pages.booking.quoteNote.en}}</p>
+        <div class="booking-actions">
+          <a class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:{{contact.phoneHref}}">
+            <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+            <span data-en="{{ui.call.en}}" data-es="{{ui.call.es}}">{{ui.call.en}}</span>
+          </a>
+          <a class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" href="https://wa.me/{{contact.whatsappDigits}}" target="_blank" rel="noopener">
+            <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+            <span>{{ui.whatsapp}}</span>
+          </a>
+          <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="contact.html"><span data-en="{{pages.booking.contactLink.en}}" data-es="{{pages.booking.contactLink.es}}">{{pages.booking.contactLink.en}}</span></a>
+          <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="index.html#quick-quote"><span data-en="{{pages.booking.quoteLink.en}}" data-es="{{pages.booking.quoteLink.es}}">{{pages.booking.quoteLink.en}}</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+{{> site-footer}}
+{{> mobile-bar}}
+{{> site-scripts}}
+</body>
+</html>

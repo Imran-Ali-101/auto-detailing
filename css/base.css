@@ -30,9 +30,13 @@
   margin: 0;
 }
 
+/* No global smooth scrolling. On phones in desktop-site mode the sticky
+   header's contents lag behind its background while the page animates,
+   which reads as a broken header. JS opts into smooth motion only where it
+   is wanted (story jumps, keeping the quote card in view) and reduced motion
+   still gets instant jumps. */
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-behavior: smooth;
 }
 
 body {
@@ -159,8 +163,12 @@ button {
   display: none !important;
 }
 
+/* inline-block also gives the empty <i data-lucide> fallback its 18px box
+   before Lucide replaces it, so a slow or blocked CDN cannot collapse the
+   header button. */
 .icon,
 svg.lucide {
+  display: inline-block;
   width: 18px;
   height: 18px;
   fill: none;
@@ -169,6 +177,7 @@ svg.lucide {
   stroke-linecap: round;
   stroke-linejoin: round;
   flex: none;
+  vertical-align: middle;
 }
 
 .mobile-bar svg.lucide {
