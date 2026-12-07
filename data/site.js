@@ -251,13 +251,13 @@ const site = {
     },
     "strip": [
       {
-        "src": "assets/images/water-droplets.webp",
+        "src": "assets/images/warm-rain-hood.webp",
         "width": 1000,
-        "height": 1333,
-        "alt": "Beaded water droplets on a metallic grey car hood",
+        "height": 1250,
+        "alt": "Rain beading on the warm-lit hood and headlight of a vintage car",
         "credit": {
-          "name": "Vitalii Abakumov",
-          "url": "https://unsplash.com/photos/water-droplets-on-a-metallic-gray-car-hood-tbHzrVqZzbA"
+          "name": "Tuaans",
+          "url": "https://unsplash.com/photos/nn_BmauL0ek"
         }
       },
       {
