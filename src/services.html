@@ -1,0 +1,57 @@
+{{> site-head}}
+<body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
+{{> site-header}}
+
+  <main id="main">
+    <section class="page-hero wrap" aria-labelledby="page-title">
+      <h1 id="page-title" data-en="{{pages.services.heading.en}}" data-es="{{pages.services.heading.es}}">{{pages.services.heading.en}}</h1>
+      <p class="lede" data-en="{{pages.services.lede.en}}" data-es="{{pages.services.lede.es}}">{{pages.services.lede.en}}</p>
+      <p class="page-note" data-en="{{pages.services.priceNote.en}}" data-es="{{pages.services.priceNote.es}}">{{pages.services.priceNote.en}}</p>
+    </section>
+
+    <section class="services-list wrap" aria-label="Services" :aria-label="lang === 'es' ? 'Servicios' : 'Services'">
+      {{#each quote.services}}
+      <article class="service-row" id="service-{{id}}">
+        <figure class="service-photo">
+          <img src="{{photo.src}}" width="{{photo.width}}" height="{{photo.height}}" alt="{{photo.alt}}" data-alt-en="{{photo.alt}}" data-alt-es="{{photo.altEs}}" loading="lazy" decoding="async">
+        </figure>
+        <div class="service-copy">
+          <h2 data-en="{{name.en}}" data-es="{{name.es}}">{{name.en}}</h2>
+          <p class="service-who" data-en="{{who.en}}" data-es="{{who.es}}">{{who.en}}</p>
+          <p class="service-includes-label" data-en="{{@root.pages.services.includesLabel.en}}" data-es="{{@root.pages.services.includesLabel.es}}">{{@root.pages.services.includesLabel.en}}</p>
+          <ul class="service-includes">
+            {{#each pageIncludes}}
+            <li data-en="{{en}}" data-es="{{es}}">{{en}}</li>
+            {{/each}}
+          </ul>
+          <div class="service-foot">
+            <p class="service-price">
+              <span class="service-price-label" data-en="{{@root.pages.services.from.en}}" data-es="{{@root.pages.services.from.es}}">{{@root.pages.services.from.en}}</span>
+              <span class="service-price-amount">${{prices.sedan.min}}</span>
+            </p>
+            <a class="btn btn-primary justify-center transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html?service={{id}}">
+              <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+              <span data-en="{{@root.pages.services.book.en}}" data-es="{{@root.pages.services.book.es}}">{{@root.pages.services.book.en}}</span>
+            </a>
+          </div>
+        </div>
+      </article>
+      {{/each}}
+    </section>
+
+    <section class="note wrap" aria-labelledby="not-sure-title">
+      <div class="note-inner" data-reveal>
+        <h2 id="not-sure-title" data-en="{{pages.services.notSureHeading.en}}" data-es="{{pages.services.notSureHeading.es}}">{{pages.services.notSureHeading.en}}</h2>
+        <div class="note-copy">
+          <p data-en="{{pages.services.notSureBody.en}}" data-es="{{pages.services.notSureBody.es}}">{{pages.services.notSureBody.en}}</p>
+          <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="index.html#quick-quote"><span data-en="{{pages.services.notSureLink.en}}" data-es="{{pages.services.notSureLink.es}}">{{pages.services.notSureLink.en}}</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+{{> site-footer}}
+{{> mobile-bar}}
+{{> site-scripts}}
+</body>
+</html>

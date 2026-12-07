@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Services | Gulf Standard auto detailing in Tampa</title>
+  <meta name="description" content="Wash and interior, paint polish, ceramic coating and interior deep clean, explained in plain words. Sample prices from Gulf Standard in Tampa.">
+  <meta property="og:title" content="Services | Gulf Standard auto detailing in Tampa">
+  <meta property="og:description" content="Wash and interior, paint polish, ceramic coating and interior deep clean, explained in plain words. Sample prices from Gulf Standard in Tampa.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gulf Standard">
+  <meta name="theme-color" content="#f1f2ec">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- human-web-design: allow type.font-import: font families are set in data/site.js and documented in DESIGN.md -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <!-- human-web-design: allow library.cdn: pinned versions are documented in DESIGN.md -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="js/tailwind.config.js"></script>
+
+
+
+  <link rel="stylesheet" href="css/brand.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+
+<body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
+  <a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+
+  <header class="site-header transition-colors duration-200" data-header :class="scrolled ? 'border-line' : 'border-transparent'">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="Gulf Standard home">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+        <span class="brand-name">Gulf Standard</span>
+      </a>
+
+      <nav class="nav" id="site-nav" aria-label="Main" :aria-label="lang === 'es' ? 'Principal' : 'Main'" :class="{ 'is-open': menuOpen }" @click="if ($event.target.closest('a')) menuOpen = false">
+        <ul class="nav-list">
+
+          <li><a href="services.html" class="transition-colors duration-200 hover:text-teal" aria-current="page"><span data-en="Services" data-es="Servicios">Services</span></a></li>
+
+          <li><a href="gallery.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Gallery" data-es="Galería">Gallery</span></a></li>
+
+          <li><a href="booking.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Booking" data-es="Reservar">Booking</span></a></li>
+
+          <li><a href="contact.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Contact" data-es="Contacto">Contact</span></a></li>
+
+        </ul>
+        <div class="lang" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('en')" :class="lang === 'en' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('es')" :class="lang === 'es' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-primary btn-call transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:+18135550147">
+          <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+          <span data-en="Call" data-es="Llamar">Call</span>
+          <span class="call-num">(813) 555-0147</span>
+        </a>
+        <button class="menu-btn transition-colors duration-200 hover:border-ink-faint active:bg-bone" type="button" @click="toggleMenu()" :aria-expanded="menuOpen" aria-controls="site-nav">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+
+  <main id="main">
+    <section class="page-hero wrap" aria-labelledby="page-title">
+      <h1 id="page-title" data-en="What we do, in plain words" data-es="Lo que hacemos, en palabras simples">What we do, in plain words</h1>
+      <p class="lede" data-en="Four services, who each one is for and what it includes. No car jargon." data-es="Cuatro servicios, para quién es cada uno y qué incluye. Sin tecnicismos de autos.">Four services, who each one is for and what it includes. No car jargon.</p>
+      <p class="page-note" data-en="Sample prices for a sedan. We confirm the final price after we see the car." data-es="Precios de ejemplo para un sedán. Confirmamos el precio final después de ver el auto.">Sample prices for a sedan. We confirm the final price after we see the car.</p>
+    </section>
+
+    <section class="services-list wrap" aria-label="Services" :aria-label="lang === 'es' ? 'Servicios' : 'Services'">
+
+      <article class="service-row" id="service-wash">
+        <figure class="service-photo">
+          <img src="assets/images/wash-service.webp" width="1400" height="1867" alt="A hand washing a car with a soapy sponge" data-alt-en="A hand washing a car with a soapy sponge" data-alt-es="Una mano lavando un auto con una esponja con jabón" loading="lazy" decoding="async">
+        </figure>
+        <div class="service-copy">
+          <h2 data-en="Wash and interior" data-es="Lavado e interior">Wash and interior</h2>
+          <p class="service-who" data-en="For a car that needs a regular reset, inside and out." data-es="Para un auto que necesita un repaso regular, por dentro y por fuera.">For a car that needs a regular reset, inside and out.</p>
+          <p class="service-includes-label" data-en="What&#39;s included" data-es="Qué incluye">What&#39;s included</p>
+          <ul class="service-includes">
+
+            <li data-en="A hand wash and dry outside" data-es="Lavado a mano y secado por fuera">A hand wash and dry outside</li>
+
+            <li data-en="Vacuum and wipe-down inside" data-es="Aspirado y limpieza por dentro">Vacuum and wipe-down inside</li>
+
+            <li data-en="Glass, wheels and tires" data-es="Vidrios, rines y llantas">Glass, wheels and tires</li>
+
+            <li data-en="A walk-around with you before we start" data-es="Una revisión juntos antes de empezar">A walk-around with you before we start</li>
+
+          </ul>
+          <div class="service-foot">
+            <p class="service-price">
+              <span class="service-price-label" data-en="From" data-es="Desde">From</span>
+              <span class="service-price-amount">$95</span>
+            </p>
+            <a class="btn btn-primary justify-center transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html?service=wash">
+              <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+              <span data-en="Book this" data-es="Reservar esto">Book this</span>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <article class="service-row" id="service-polish">
+        <figure class="service-photo">
+          <img src="assets/images/polishing-panel.webp" width="1000" height="1250" alt="A hand guiding a red polisher over taped black car paint" data-alt-en="A hand guiding a red polisher over taped black car paint" data-alt-es="Una mano guía una pulidora roja sobre pintura negra delimitada con cinta" loading="lazy" decoding="async">
+        </figure>
+        <div class="service-copy">
+          <h2 data-en="Paint polish" data-es="Pulido de pintura">Paint polish</h2>
+          <p class="service-who" data-en="For dull paint, light swirls, or a car that has lost its shine." data-es="Para pintura opaca, marcas leves o un auto que perdió el brillo.">For dull paint, light swirls, or a car that has lost its shine.</p>
+          <p class="service-includes-label" data-en="What&#39;s included" data-es="Qué incluye">What&#39;s included</p>
+          <ul class="service-includes">
+
+            <li data-en="A decontamination wash first" data-es="Primero un lavado descontaminante">A decontamination wash first</li>
+
+            <li data-en="A machine polish over the paint" data-es="Pulido a máquina sobre la pintura">A machine polish over the paint</li>
+
+            <li data-en="Dullness and light swirls lifted" data-es="Se quitan la opacidad y las marcas leves">Dullness and light swirls lifted</li>
+
+            <li data-en="A sealant to hold the shine" data-es="Un sellador para mantener el brillo">A sealant to hold the shine</li>
+
+          </ul>
+          <div class="service-foot">
+            <p class="service-price">
+              <span class="service-price-label" data-en="From" data-es="Desde">From</span>
+              <span class="service-price-amount">$325</span>
+            </p>
+            <a class="btn btn-primary justify-center transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html?service=polish">
+              <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+              <span data-en="Book this" data-es="Reservar esto">Book this</span>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <article class="service-row" id="service-ceramic">
+        <figure class="service-photo">
+          <img src="assets/images/warm-rain-hood.webp" width="1000" height="1250" alt="Rain beading on the warm-lit hood and headlight of a vintage car" data-alt-en="Rain beading on the warm-lit hood and headlight of a vintage car" data-alt-es="Gotas de lluvia sobre el cofre y el faro iluminados de un auto clásico" loading="lazy" decoding="async">
+        </figure>
+        <div class="service-copy">
+          <h2 data-en="Ceramic coating" data-es="Recubrimiento cerámico">Ceramic coating</h2>
+          <p class="service-who" data-en="For a car that parks outside and you want the paint protected." data-es="Para un auto que duerme afuera y quieres proteger la pintura.">For a car that parks outside and you want the paint protected.</p>
+          <p class="service-includes-label" data-en="What&#39;s included" data-es="Qué incluye">What&#39;s included</p>
+          <ul class="service-includes">
+
+            <li data-en="A polish before the coating goes on" data-es="Un pulido antes de aplicar el recubrimiento">A polish before the coating goes on</li>
+
+            <li data-en="A hard ceramic layer over the paint" data-es="Una capa cerámica dura sobre la pintura">A hard ceramic layer over the paint</li>
+
+            <li data-en="Help against sun, rain and salt" data-es="Ayuda contra el sol, la lluvia y la sal">Help against sun, rain and salt</li>
+
+            <li data-en="Simple care steps for after" data-es="Pasos sencillos de cuidado para después">Simple care steps for after</li>
+
+          </ul>
+          <div class="service-foot">
+            <p class="service-price">
+              <span class="service-price-label" data-en="From" data-es="Desde">From</span>
+              <span class="service-price-amount">$650</span>
+            </p>
+            <a class="btn btn-primary justify-center transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html?service=ceramic">
+              <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+              <span data-en="Book this" data-es="Reservar esto">Book this</span>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <article class="service-row" id="service-interior">
+        <figure class="service-photo">
+          <img src="assets/images/interior-tan-leather.webp" width="1000" height="667" alt="Tan leather front seats inside a clean car, palm trees out the window" data-alt-en="Tan leather front seats inside a clean car, palm trees out the window" data-alt-es="Asientos delanteros de piel clara en un auto limpio, palmeras por la ventana" loading="lazy" decoding="async">
+        </figure>
+        <div class="service-copy">
+          <h2 data-en="Interior deep clean" data-es="Limpieza interior profunda">Interior deep clean</h2>
+          <p class="service-who" data-en="For crumbs in the seats, sand in the carpets, or a car back from a road trip." data-es="Para migajas en los asientos, arena en las alfombras o un auto que vuelve de un viaje.">For crumbs in the seats, sand in the carpets, or a car back from a road trip.</p>
+          <p class="service-includes-label" data-en="What&#39;s included" data-es="Qué incluye">What&#39;s included</p>
+          <ul class="service-includes">
+
+            <li data-en="Seats and carpets vacuumed" data-es="Asientos y alfombras aspirados">Seats and carpets vacuumed</li>
+
+            <li data-en="Leather or fabric cleaned" data-es="Piel o tela limpia">Leather or fabric cleaned</li>
+
+            <li data-en="Dashboard, doors and console wiped" data-es="Tablero, puertas y consola limpios">Dashboard, doors and console wiped</li>
+
+            <li data-en="Interior glass and trunk" data-es="Vidrios interiores y cajuela">Interior glass and trunk</li>
+
+          </ul>
+          <div class="service-foot">
+            <p class="service-price">
+              <span class="service-price-label" data-en="From" data-es="Desde">From</span>
+              <span class="service-price-amount">$145</span>
+            </p>
+            <a class="btn btn-primary justify-center transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="booking.html?service=interior">
+              <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+              <span data-en="Book this" data-es="Reservar esto">Book this</span>
+            </a>
+          </div>
+        </div>
+      </article>
+
+    </section>
+
+    <section class="note wrap" aria-labelledby="not-sure-title">
+      <div class="note-inner" data-reveal>
+        <h2 id="not-sure-title" data-en="Not sure what you need?" data-es="¿No sabes qué necesitas?">Not sure what you need?</h2>
+        <div class="note-copy">
+          <p data-en="Answer two short questions and you will see a real range before you talk to anyone." data-es="Responde dos preguntas cortas y verás un rango real antes de hablar con alguien.">Answer two short questions and you will see a real range before you talk to anyone.</p>
+          <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="index.html#quick-quote"><span data-en="Get a quick quote" data-es="Pide una cotización rápida">Get a quick quote</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-top">
+      <div class="footer-brand">
+        <p class="footer-mark">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+          <span>Gulf Standard</span>
+        </p>
+        <p class="footer-line" data-en="Paint, interior and protection for Tampa cars" data-es="Pintura, interiores y protección para autos de Tampa">Paint, interior and protection for Tampa cars</p>
+      </div>
+
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h2 data-en="Visit" data-es="Visita">Visit</h2>
+          <p>1200 Sample Street<br>Tampa, FL 33602</p>
+          <p class="muted" data-en="Placeholder address" data-es="Dirección de ejemplo">Placeholder address</p>
+        </div>
+
+        <div class="footer-col">
+          <h2 data-en="Hours" data-es="Horario">Hours</h2>
+          <p>
+            <span data-en="Mon to Fri, 8am to 5pm" data-es="Lun a Vie, 8am a 5pm">Mon to Fri, 8am to 5pm</span><br><span data-en="Saturday, 9am to 2pm" data-es="Sábado, 9am a 2pm">Saturday, 9am to 2pm</span><br><span data-en="Sunday, closed" data-es="Domingo, cerrado">Sunday, closed</span>
+          </p>
+        </div>
+
+        <div class="footer-col footer-talk">
+          <h2 data-en="Talk" data-es="Contacto">Talk</h2>
+          <p class="footer-talk-row">
+            <a href="tel:+18135550147" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">(813) 555-0147</a>
+            <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">WhatsApp</a>
+          </p>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="mailto:hello@gulf.example">hello@gulf.example</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap footer-base">
+      <p>© 2026 Gulf Standard</p>
+      <p data-en="Template preview. Names, numbers, prices and reviews are placeholders." data-es="Vista previa de plantilla. Nombres, números, precios y reseñas son de ejemplo.">Template preview. Names, numbers, prices and reviews are placeholders.</p>
+    </div>
+  </footer>
+
+  <nav class="mobile-bar" aria-label="Quick contact" :aria-label="lang === 'es' ? 'Contacto rápido' : 'Quick contact'">
+    <a href="tel:+18135550147" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+      <span data-en="Call" data-es="Llamar">Call</span>
+    </a>
+    <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+      <span>WhatsApp</span>
+    </a>
+    <a class="bar-book transition-colors duration-200 hover:bg-teal-deep active:bg-teal-deep" href="booking.html">
+      <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+      <span data-en="Book" data-es="Reservar">Book</span>
+    </a>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+
+
+
+  <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+  <script src="js/main.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
+  <script src="js/animations.js" defer></script>
+
+</body>
+</html>
