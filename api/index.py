@@ -5,6 +5,7 @@ Routes (the function sees the full request path):
     POST /api/bookings      create a booking request, return a tracking code
     GET  /api/track/{code}  public status for one booking, never personal data
     GET  /api/config        demo flag and sample tracking codes
+    GET  /api/health        demo/live mode and a boolean per database table
 
 Environment (read on every request, never cached at import time):
 
@@ -116,13 +117,18 @@ BOOK_RATE_LIMIT = 5
 TRACK_RATE_LIMIT = 20
 RATE_LIMIT_WINDOW_SECONDS = 600
 CODE_ATTEMPTS = 5
+IDEMPOTENCY_KEY_MAX = 80
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O/1/I/L: readable on paper
 LANGS = ("en", "es")
+
+# Tables /api/health probes; order is stable so the payload is easy to read.
+HEALTH_TABLES = ("bookings", "booking_events", "admins", "rate_limits")
 
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 PHONE_RE = re.compile(r"^[0-9+\-(). ]+$")
 ISO_DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 CODE_RE = re.compile(r"^" + re.escape(TRACKING_PREFIX) + r"([A-Z0-9]{8})$")
+IDEMPOTENCY_KEY_RE = re.compile(r"^[A-Za-z0-9._:-]{1," + str(IDEMPOTENCY_KEY_MAX) + r"}$")
 
 # Demo codes follow the site's tracking prefix so a rebranded shop keeps working
 # sample chips: they must normalise through the same prefix-aware CODE_RE.
@@ -341,6 +347,22 @@ def _honeypot_filled(value: Any) -> bool:
     return str(value).strip() != ""
 
 
+def _idempotency_key(body: dict[str, Any]) -> str | None:
+    """Optional client token that makes a retried save return the first code.
+
+    Trimmed, capped at 80 characters and restricted to a URL-safe alphabet. An
+    absent, non-string or malformed value is treated as "no key": the booking
+    still saves normally, it just loses the double-submit protection.
+    """
+    raw = body.get("idempotencyKey")
+    if not isinstance(raw, str):
+        return None
+    candidate = raw.strip()
+    if not IDEMPOTENCY_KEY_RE.fullmatch(candidate):
+        return None
+    return candidate
+
+
 # ---------------------------------------------------------------------------
 # Tracking codes
 # ---------------------------------------------------------------------------
@@ -497,6 +519,19 @@ def _int_or_zero(value: Any) -> int:
         return int(value)
     except (TypeError, ValueError):
         return 0
+
+
+# Failure policy (deliberate, and different per endpoint class):
+#
+#   Public, anonymous endpoints (booking, tracking) FAIL OPEN. If the counter
+#   table is unreachable we log one warning and serve the request anyway:
+#   a customer's booking or a paying customer's tracking page must not vanish
+#   because an abuse counter is down. Availability wins over an approximate
+#   quota that only exists to slow bots down.
+#
+#   The admin login (Part 2) must FAIL CLOSED instead: if the limit cannot be
+#   read there, refuse the attempt rather than allow unlimited password guesses.
+#   Do not copy the fail-open handling below into the login route.
 
 
 async def check_rate_limit(key: str, limit: int, window_seconds: int) -> bool:
@@ -713,12 +748,26 @@ def _demo_orders() -> dict[str, dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 
-async def create_booking_with_code(row: dict[str, Any]) -> dict[str, Any]:
+class DuplicateBooking(Exception):
+    """The idempotency key was already stored; carries that booking's code."""
+
+    def __init__(self, tracking_code: str) -> None:
+        super().__init__("booking already stored for this idempotency key")
+        self.tracking_code = tracking_code
+
+
+async def create_booking_with_code(
+    row: dict[str, Any], idempotency_key: str | None = None
+) -> dict[str, Any]:
     """Insert a booking with a fresh code, retrying on a code collision.
 
-    A duplicate code is reported by PostgREST as HTTP 409 (code 23505). Other
-    failures are re-raised at once: retrying a 500 or a timeout five times would
-    blow the function's time budget and hide the real problem.
+    A duplicate is reported by PostgREST as HTTP 409 (code 23505). It can come
+    from either unique index, so when the row carried an idempotency key we
+    look the key up first: a hit means a previous submit already won the race
+    (raise DuplicateBooking so the route returns the original code), a miss
+    means the generated tracking code collided and the loop simply retries.
+    Other failures are re-raised at once: retrying a 500 or a timeout five
+    times would blow the function's time budget and hide the real problem.
     """
     last_error: SupabaseError | None = None
     async with SupabaseClient.from_env() as db:
@@ -730,6 +779,19 @@ async def create_booking_with_code(row: dict[str, Any]) -> dict[str, Any]:
             except SupabaseError as exc:
                 if exc.status == 409 or exc.code == "23505":
                     last_error = exc
+                    if idempotency_key:
+                        existing = await db.select(
+                            "bookings",
+                            {
+                                "select": "tracking_code",
+                                "idempotency_key": f"eq.{idempotency_key}",
+                                "limit": "1",
+                            },
+                        )
+                        if existing:
+                            raise DuplicateBooking(
+                                existing[0].get("tracking_code") or ""
+                            ) from exc
                     continue
                 raise
             if inserted:
@@ -811,13 +873,17 @@ async def create_booking(request: Request) -> JSONResponse:
     if errors:
         return json_response({"ok": False, "error": "validation", "fields": errors}, 400)
 
+    key = _idempotency_key(body)
+
     try:
         allowed = await check_rate_limit(
             "book:" + client_ip(request), BOOK_RATE_LIMIT, RATE_LIMIT_WINDOW_SECONDS
         )
     except Exception:
-        logger.warning("rate limit check failed for booking")
-        return _server_error()
+        # Fail open: a broken counter must not lose a real booking. See the
+        # policy note above check_rate_limit (login fails closed instead).
+        logger.warning("rate limit check failed for booking; continuing")
+        allowed = True
     if not allowed:
         return _rate_limited()
 
@@ -826,8 +892,30 @@ async def create_booking(request: Request) -> JSONResponse:
         # shows its demo note so nobody believes a request was saved.
         return json_response({"ok": True, "tracking_code": DEMO_CODES[0], "demo": True})
 
+    if key:
+        # A retried submit looks up its key before doing any work; a hit means
+        # the first attempt already saved the booking, so return its code.
+        try:
+            async with SupabaseClient.from_env() as db:
+                existing = await db.select(
+                    "bookings",
+                    {
+                        "select": "tracking_code",
+                        "idempotency_key": f"eq.{key}",
+                        "limit": "1",
+                    },
+                )
+        except Exception as exc:
+            logger.warning("idempotency lookup failed (%s)", type(exc).__name__)
+            return _server_error()
+        if existing:
+            return json_response(
+                {"ok": True, "tracking_code": existing[0].get("tracking_code") or ""}
+            )
+
     row = {
         "tracking_code": None,  # replaced per attempt inside create_booking_with_code
+        "idempotency_key": key,
         "name": values["name"],
         "phone": values["phone"],
         "email": values["email"],
@@ -845,7 +933,7 @@ async def create_booking(request: Request) -> JSONResponse:
     }
 
     try:
-        booking = await create_booking_with_code(row)
+        booking = await create_booking_with_code(row, idempotency_key=key)
         booking_id = booking.get("id")
         if not booking_id:
             # The row was written but PostgREST did not echo its id. Without it
@@ -865,6 +953,10 @@ async def create_booking(request: Request) -> JSONResponse:
                 },
                 returning=False,
             )
+    except DuplicateBooking as dup:
+        # Lost the race to an identical submit: return the code that won, and
+        # do not write another event row.
+        return json_response({"ok": True, "tracking_code": dup.tracking_code})
     except Exception as exc:
         # Generic on purpose: the client gets no Supabase or row details.
         logger.warning("booking save failed (%s)", type(exc).__name__)
@@ -886,8 +978,10 @@ async def track_booking(code: str, request: Request) -> JSONResponse:
             "track:" + client_ip(request), TRACK_RATE_LIMIT, RATE_LIMIT_WINDOW_SECONDS
         )
     except Exception:
-        logger.warning("rate limit check failed for tracking")
-        return _server_error()
+        # Fail open: tracking an order should not fail because the counter is
+        # down. See the policy note above check_rate_limit.
+        logger.warning("rate limit check failed for tracking; continuing")
+        allowed = True
     if not allowed:
         return _rate_limited()
 
@@ -958,6 +1052,34 @@ async def site_config() -> JSONResponse:
             "sample_codes": list(DEMO_CODES) if demo else [],
         }
     )
+
+
+@app.get("/api/health")
+async def health() -> JSONResponse:
+    """Always 200: demo/live mode plus one boolean per expected table.
+
+    Only booleans leave the server. A probe failure (missing table, bad key,
+    network) is reported as false and never as an error message, URL or stack
+    trace, so the payload is safe to expose publicly.
+    """
+    if is_demo():
+        return json_response({"ok": True, "mode": "demo", "tables": None})
+
+    tables = {name: False for name in HEALTH_TABLES}
+    try:
+        async with SupabaseClient.from_env() as db:
+            for name in HEALTH_TABLES:
+                try:
+                    await db.select(name, {"select": "*", "limit": "1"})
+                    tables[name] = True
+                except Exception:
+                    # Catch per table: one broken table must not hide the rest.
+                    tables[name] = False
+    except Exception:
+        # Client construction itself can fail; every probe stays false.
+        pass
+
+    return json_response({"ok": True, "mode": "live", "tables": tables})
 
 
 # ---------------------------------------------------------------------------

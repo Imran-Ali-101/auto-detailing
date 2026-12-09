@@ -5,9 +5,9 @@ const site = {
     "description": "Paint, interior and protection work for cars that live outside, in this sun, near this water. A detailing studio in Tampa.",
     "studioLine": "Studio on Sample Street, with mobile service across Hillsborough County",
     "headline": [
-      "Clean that",
-      "survives",
-      "Florida"
+      { "en": "Clean that", "es": "Limpieza que" },
+      { "en": "survives", "es": "sobrevive a" },
+      { "en": "Florida", "es": "Florida" }
     ],
     "kicker": "Auto detailing in Tampa",
     "kickerEs": "Detallado automotriz en Tampa",

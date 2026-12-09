@@ -670,3 +670,302 @@ def test_booking_saved_with_database_writes_row_and_event(
     assert event_row["booking_id"] == "b1"
     assert event_row["status"] == "new"
     assert event_row["customer_visible"] is True
+
+
+# ---------------------------------------------------------------------------
+# 7. Idempotency keys
+# ---------------------------------------------------------------------------
+
+
+def _keyed_select(stored: dict[str, dict]) -> Callable[[str, Any], list[dict]]:
+    """Select handler that resolves booking lookups by idempotency_key."""
+
+    def select(table: str, params: Any) -> list[dict]:
+        if table == "bookings" and params and "idempotency_key" in params:
+            key = params["idempotency_key"].removeprefix("eq.")
+            row = stored.get(key)
+            return [{"tracking_code": row["tracking_code"]}] if row else []
+        return []
+
+    return select
+
+
+def test_booking_double_submit_returns_same_code(
+    client: TestClient,
+    db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stored: dict[str, dict] = {}
+
+    def insert(table: str, row: dict) -> list[dict]:
+        if table == "bookings":
+            stored[row["idempotency_key"]] = {"tracking_code": row["tracking_code"]}
+            return [{"id": f"b{len(stored)}", "tracking_code": row["tracking_code"]}]
+        return []
+
+    fake, calls = make_fake_db(select=_keyed_select(stored), insert=insert)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    monkeypatch.setattr(index.random, "random", lambda: 1.0)
+
+    payload = booking_body(idempotencyKey="submit-1")
+    first = check(client.post("/api/bookings", json=payload), 200)
+    second = check(client.post("/api/bookings", json=payload), 200)
+
+    assert first.json()["ok"] is True
+    assert second.json() == {
+        "ok": True,
+        "tracking_code": first.json()["tracking_code"],
+    }
+    booking_inserts = [c for c in calls_of(calls, "insert") if c[1] == "bookings"]
+    event_inserts = [c for c in calls_of(calls, "insert") if c[1] == "booking_events"]
+    assert len(booking_inserts) == 1
+    assert booking_inserts[0][2]["idempotency_key"] == "submit-1"
+    assert len(event_inserts) == 1  # the duplicate wrote no second event
+
+
+def test_booking_unique_violation_on_retry_returns_existing_code(
+    client: TestClient,
+    db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lookups = {"count": 0}
+
+    def select(table: str, params: Any) -> list[dict]:
+        if table == "bookings" and params and "idempotency_key" in params:
+            lookups["count"] += 1
+            # First check misses, the check after the 409 finds the winner.
+            if lookups["count"] >= 2:
+                return [{"tracking_code": "GS-AAAA-BBBB"}]
+        return []
+
+    def insert(table: str, row: dict) -> list[dict]:
+        if table == "bookings":
+            raise index.SupabaseError(409, "23505")
+        return []
+
+    fake, calls = make_fake_db(select=select, insert=insert)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    monkeypatch.setattr(index.random, "random", lambda: 1.0)
+
+    response = check(
+        client.post("/api/bookings", json=booking_body(idempotencyKey="race-1")), 200
+    )
+    assert response.json() == {"ok": True, "tracking_code": "GS-AAAA-BBBB"}
+    booking_inserts = [c for c in calls_of(calls, "insert") if c[1] == "bookings"]
+    assert len(booking_inserts) == 1
+    # No event row: the lost-race path returned the winner's code untouched.
+    assert not [c for c in calls_of(calls, "insert") if c[1] == "booking_events"]
+
+
+@pytest.mark.parametrize(
+    "bad_key",
+    [
+        "bad key!",
+        "x" * (index.IDEMPOTENCY_KEY_MAX + 1),
+        "semi;colon",
+        12345,
+    ],
+)
+def test_invalid_idempotency_key_is_ignored_and_booking_saves(
+    client: TestClient,
+    db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+    bad_key: Any,
+) -> None:
+    saved: dict[str, Any] = {}
+
+    def insert(table: str, row: dict) -> list[dict]:
+        if table == "bookings":
+            saved.update(row)
+            return [{"id": "b1", "tracking_code": row["tracking_code"]}]
+        return []
+
+    fake, calls = make_fake_db(insert=insert)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    monkeypatch.setattr(index.random, "random", lambda: 1.0)
+
+    response = check(
+        client.post("/api/bookings", json=booking_body(idempotencyKey=bad_key)), 200
+    )
+    assert CODE_PATTERN.fullmatch(response.json()["tracking_code"])
+    assert saved["idempotency_key"] is None
+    booking_lookups = [
+        c for c in calls_of(calls, "select") if c[1] == "bookings"
+    ]
+    assert booking_lookups == []
+
+
+# ---------------------------------------------------------------------------
+# 8. Rate limit failure policy: public endpoints fail open
+# ---------------------------------------------------------------------------
+
+
+def test_booking_succeeds_when_rate_limit_check_raises(
+    client: TestClient,
+    db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def select(table: str, params: Any) -> list[dict]:
+        if table == "rate_limits":
+            raise index.SupabaseError(503)
+        return []
+
+    def insert(table: str, row: dict) -> list[dict]:
+        if table == "bookings":
+            return [{"id": "b1", "tracking_code": row["tracking_code"]}]
+        return []
+
+    fake, calls = make_fake_db(select=select, insert=insert)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    monkeypatch.setattr(index.random, "random", lambda: 1.0)
+
+    response = check(client.post("/api/bookings", json=booking_body()), 200)
+    body = response.json()
+    assert body["ok"] is True
+    assert CODE_PATTERN.fullmatch(body["tracking_code"])
+    assert "demo" not in body
+    assert len([c for c in calls_of(calls, "insert") if c[1] == "bookings"]) == 1
+
+
+def test_tracking_succeeds_when_rate_limit_check_raises(
+    client: TestClient,
+    db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def select(table: str, params: Any) -> list[dict]:
+        if table == "rate_limits":
+            raise index.SupabaseError(503)
+        return {
+            "bookings": [dict(PRIVATE_ORDER)],
+            "booking_events": [
+                {
+                    "status": "in_progress",
+                    "created_at": "2026-12-09T10:00:00Z",
+                    "note": "Work started",
+                }
+            ],
+        }.get(table, [])
+
+    fake, _ = make_fake_db(select=select)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    monkeypatch.setattr(index.random, "random", lambda: 1.0)
+
+    response = check(client.get("/api/track/GS-ABCD-EFGH"), 200)
+    body = response.json()
+    assert body["ok"] is True
+    assert body["tracking_code"] == "GS-ABCD-EFGH"
+    assert body["status"] == "in_progress"
+    assert body["first_name"] == "Ana"
+
+
+# ---------------------------------------------------------------------------
+# 9. /api/health
+# ---------------------------------------------------------------------------
+
+
+def test_health_in_demo_mode_reports_demo_and_no_tables(
+    client: TestClient,
+    demo_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def explode(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("health must not touch the database in demo mode")
+
+    fake, calls = make_fake_db(select=explode, insert=explode)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    response = check(client.get("/api/health"), 200)
+    assert response.json() == {"ok": True, "mode": "demo", "tables": None}
+    assert calls == []
+
+
+def test_health_live_probes_each_table_independently(
+    client: TestClient,
+    db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def select(table: str, params: Any) -> list[dict]:
+        if table == "admins":
+            raise index.SupabaseError(404)
+        return [{"ok": 1}]
+
+    fake, calls = make_fake_db(select=select)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    response = check(client.get("/api/health"), 200)
+    assert response.json() == {
+        "ok": True,
+        "mode": "live",
+        "tables": {
+            "bookings": True,
+            "booking_events": True,
+            "admins": False,
+            "rate_limits": True,
+        },
+    }
+    probed = [c[1] for c in calls_of(calls, "select")]
+    assert set(probed) == set(index.HEALTH_TABLES)
+
+
+def test_health_live_returns_false_booleans_when_probes_raise(
+    client: TestClient,
+    db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def select(table: str, params: Any) -> list[dict]:
+        raise index.SupabaseError(503)
+
+    fake, _ = make_fake_db(select=select)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    response = check(client.get("/api/health"), 200)
+    body = response.json()
+    assert body["ok"] is True
+    assert body["mode"] == "live"
+    assert body["tables"] == {
+        "bookings": False,
+        "booking_events": False,
+        "admins": False,
+        "rate_limits": False,
+    }
+    assert "error" not in response.text.lower()
+
+
+# ---------------------------------------------------------------------------
+# 10. DEMO_MODE overrides configured Supabase settings
+# ---------------------------------------------------------------------------
+
+
+def test_demo_mode_flag_overrides_supabase_settings(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DEMO_MODE", "true")
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key")
+
+    def explode(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("DEMO_MODE=true must not touch the database")
+
+    fake, calls = make_fake_db(
+        select=explode, insert=explode, update=explode, delete=explode
+    )
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    assert index.is_demo() is True
+
+    booking = check(client.post("/api/bookings", json=booking_body()), 200).json()
+    assert booking == {
+        "ok": True,
+        "tracking_code": "GS-DEMO-0001",
+        "demo": True,
+    }
+
+    config = check(client.get("/api/config"), 200).json()
+    assert config["demo"] is True
+    assert config["sample_codes"] == DEMO_CODES
+
+    health = check(client.get("/api/health"), 200).json()
+    assert health == {"ok": True, "mode": "demo", "tables": None}
+
+    assert calls == []

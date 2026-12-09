@@ -34,6 +34,13 @@ alter table public.bookings add column if not exists estimated_ready date;
 
 create unique index if not exists bookings_tracking_code_key on public.bookings (tracking_code);
 
+-- Client-supplied idempotency key: a retried submit with the same key returns
+-- the original tracking code instead of inserting a second booking. Nullable,
+-- so bookings without a key (and every existing row) stay valid. Postgres
+-- allows many NULLs in a unique index, which is exactly what we want.
+alter table public.bookings add column if not exists idempotency_key text;
+create unique index if not exists bookings_idempotency_key_key on public.bookings (idempotency_key);
+
 -- Value checks. Drop-then-add so the script is safe to re-run.
 -- Map the old status set onto the new one before the constraint is replaced.
 update public.bookings set status = 'completed' where status = 'done';

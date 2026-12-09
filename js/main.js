@@ -150,7 +150,8 @@
           state: 'form',
           trackingCode: '',
           copied: false,
-          errors: {}
+          errors: {},
+          idempotencyKey: ''
         },
         bookingCfg: {
           shop: '',
@@ -816,6 +817,13 @@
          * until the endpoint answers { ok: true }; errors never echo the
          * server response back to the visitor. */
 
+        bookingNewKey: function () {
+          if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+            return window.crypto.randomUUID();
+          }
+          return 'bk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+        },
+
         bookingInit: function () {
           var card = document.querySelector('[data-booking]');
           if (!card) return;
@@ -852,6 +860,8 @@
           pair(cfg.prefill.service, 'prefillService');
           pair(cfg.prefill.package, 'prefillPackage');
           pair(cfg.prefill.coating, 'prefillCoating');
+
+          this.booking.idempotencyKey = this.bookingNewKey();
 
           this.bookingClosedDays = [];
           card.querySelectorAll('.booking-hours-data [data-weekdays]').forEach(function (span) {
@@ -1094,7 +1104,8 @@
             timeWindow: b.time,
             notes: b.notes.trim(),
             lang: this.lang,
-            website: b.website
+            website: b.website,
+            idempotencyKey: b.idempotencyKey
           };
 
           fetch('/api/bookings', {
@@ -1228,6 +1239,7 @@
           this.booking.trackingCode = '';
           this.booking.copied = false;
           this.booking.errors = {};
+          this.booking.idempotencyKey = this.bookingNewKey();
           window.clearTimeout(this._bookingCopyTimer);
         },
 
