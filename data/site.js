@@ -80,10 +80,6 @@ const site = {
         "en": "A few frames of the kind of light and finish we look for. Open any photo for a closer look.",
         "es": "Algunos cuadros de la luz y el acabado que buscamos. Abre cualquier foto para verla de cerca."
       },
-      "note": {
-        "en": "Sample photos for the template. Real shop photos replace them.",
-        "es": "Fotos de ejemplo para la plantilla. Las fotos reales del taller las reemplazan."
-      },
       "compare": true,
       "lightbox": true,
       "hideCompareLink": true
@@ -1080,16 +1076,16 @@ const site = {
           }
         ],
         "photo": {
-          "src": "assets/images/wash-service.webp",
-          "width": 1400,
-          "height": 1867,
-          "alt": "A hand washing a car with a soapy sponge",
-          "altEs": "Una mano lavando un auto con una esponja con jabón",
-          "credit": {
-            "name": "Vladyslav Lytvyshchenko",
-            "url": "https://unsplash.com/photos/9-muyFk7RC4"
-          }
-        }
+     "src": "assets/images/interior-cleaning.webp",
+     "width": 1400,
+     "height": 788,
+     "alt": "A hand vacuuming the tan leather interior of a clean car with a detailing tool",
+     "altEs": "Una mano aspirando el interior de piel clara de un auto limpio con una herramienta de detallado",
+     "credit": {
+       "name": "Juanacosta84",
+       "url": "https://commons.wikimedia.org/wiki/File:Cleaning_interior.jpg"
+     }
+   }
       },
       {
         "id": "polish",

@@ -2291,14 +2291,13 @@ img-comparison-slider .compare-pane[slot="first"] {
   line-height: 1.5;
 }
 
-.contact-hours-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
+.contact-hours .contact-hours-row {
+  display: grid;
+  grid-template-columns: minmax(84px, max-content) 1fr;
+  gap: 2px 12px;
 }
 
-.contact-hours-row span:first-child {
-  min-width: 84px;
+.contact-hours .contact-hours-row span:first-child {
   color: var(--text-soft);
 }
 
