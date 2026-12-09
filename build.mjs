@@ -336,6 +336,35 @@ tailwind.config = {
 `;
 }
 
+/* ---------- validation ---------- */
+
+const HELPER_FRAGMENTS = [
+  '(Absolute /css',
+  '(No GSAP'
+  /* keep it easy to extend; this list catches instruction notes left as visible text */
+];
+
+function validateHtml(file, html) {
+  // 1. reject unclosed HTML comments
+  let searchIdx = 0;
+  while (true) {
+    const commentStart = html.indexOf('<!--', searchIdx);
+    if (commentStart === -1) break; // no more comments, done
+    const gtIdx = html.indexOf('-->', commentStart + 4);
+    if (gtIdx === -1) {
+      throw new Error(`${file}: unclosed HTML comment`);
+    }
+    searchIdx = gtIdx + 3;
+  }
+
+  // 2. reject known helper fragments appearing as visible text
+  for (const fragment of HELPER_FRAGMENTS) {
+    if (html.includes(fragment)) {
+      throw new Error(`${file}: stray helper text: ${fragment}`);
+    }
+  }
+}
+
 /* ---------- run ---------- */
 
 const files = (await readdir(srcDir)).filter((file) => file.endsWith('.html'));
@@ -365,6 +394,8 @@ for (const file of files) {
     }
   };
   const html = (await render(template, scope)).replace(/[ \t]+$/gm, '');
+
+  validateHtml(file, html);
 
   if (/\{\{[^}]+\}\}/.test(html)) {
     const leftover = html.match(/\{\{[^}]+\}\}/)[0];
@@ -402,6 +433,8 @@ for (const file of adminFiles) {
     }
   };
   const html = (await render(template, scope)).replace(/[ \t]+$/gm, '');
+
+  validateHtml(file, html);
 
   if (/\{\{[^}]+\}\}/.test(html)) {
     const leftover = html.match(/\{\{[^}]+\}\}/)[0];

@@ -148,6 +148,7 @@
         navOpen: false,
         dialogOpen: false,
         session: { email: '', mustChange: false, role: 'admin' },
+        sessionError: { kind: '', message: '' },
         login: { email: '', password: '', busy: false, error: '' },
         orders: {
           items: [],
@@ -200,6 +201,7 @@
           this._locationMap = readLabelMap('.admin-labels-data [data-location-id]', 'data-location-id', 'data-name-en', 'data-name-es');
           this._timeMap = readLabelMap('.admin-labels-data [data-time-id]', 'data-time-id', 'data-label-en', 'data-label-es');
           this._loginMessages = this._readLoginMessages();
+          this._sessionErrorMessages = this._readSessionErrorMessages();
 
           var savedLang = '';
           try {
@@ -212,6 +214,7 @@
           }
           this.lang = savedLang;
           this.applyLang(this.lang);
+          this.refreshIcons();
 
           if (this._page === 'login') {
             this._initLogin();
@@ -255,6 +258,46 @@
           return this.lang === 'es' ? (entry.es || entry.en || '') : (entry.en || entry.es || '');
         },
 
+        _readSessionErrorMessages: function () {
+          var messages = { unavailable: {}, server: {} };
+          document.querySelectorAll('[data-session-error]').forEach(function (el) {
+            var key = el.getAttribute('data-session-error') || '';
+            if (!messages[key]) return;
+            messages[key].en = el.getAttribute('data-en') || '';
+            messages[key].es = el.getAttribute('data-es') || el.getAttribute('data-en') || '';
+          });
+          if (!messages.unavailable.en) {
+            messages.unavailable = {
+              en: 'Sign-in is not available right now.',
+              es: 'El acceso no está disponible ahora mismo.'
+            };
+          }
+          if (!messages.server.en) {
+            messages.server = {
+              en: 'Could not load. Please try again.',
+              es: 'No se pudo cargar. Inténtalo otra vez.'
+            };
+          }
+          return messages;
+        },
+
+        _sessionErrorMessage: function (key) {
+          var entry = (this._sessionErrorMessages && this._sessionErrorMessages[key]) || {};
+          return this.lang === 'es' ? (entry.es || entry.en || '') : (entry.en || entry.es || '');
+        },
+
+        _setSessionError: function (kind) {
+          this.sessionError.kind = kind || '';
+          this.sessionError.message = kind ? this._sessionErrorMessage(kind) : '';
+          var self = this;
+          this.$nextTick(function () { self.refreshIcons(); });
+        },
+
+        retrySession: function () {
+          this._setSessionError('');
+          this._initAdminPage();
+        },
+
         _initLogin: function () {
           var self = this;
           requestJson('/api/admin/me', { method: 'GET' }).then(function (res) {
@@ -267,30 +310,36 @@
               return;
             }
             // 401 means stay on login; other errors stay quietly.
-            if (window.lucide && typeof window.lucide.createIcons === 'function') {
-              window.lucide.createIcons();
-            }
+            self.refreshIcons();
           });
         },
 
         _initAdminPage: function () {
           var self = this;
           this._loadSession().then(function (ok) {
-            if (!ok) return;
+            if (!ok) {
+              self.refreshIcons();
+              return;
+            }
             if (self.session.mustChange && self._page !== 'settings') {
-              window.location.href = '/admin/settings.html?required=1';
+              window.location.replace('/admin/settings.html?required=1');
               return;
             }
             if (self._page === 'orders') {
               self.refreshOrders();
               self.startAutoRefresh();
             }
-            if (window.lucide && typeof window.lucide.createIcons === 'function') {
-              window.lucide.createIcons();
-            }
+            self.refreshIcons();
           });
         },
+        refreshIcons: function () {
+          if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+          }
+        },
+
         applyLang: function (l) {
+          var self = this;
           this.lang = l === 'es' ? 'es' : 'en';
           applyLanguage(this.lang);
           document.documentElement.lang = this.lang;
@@ -299,6 +348,11 @@
           } catch (e) {
             // ignore storage errors
           }
+          // Re-apply any visible session error in the new language.
+          if (this.sessionError && this.sessionError.kind) {
+            this.sessionError.message = this._sessionErrorMessage(this.sessionError.kind);
+          }
+          this.$nextTick(function () { self.refreshIcons(); });
         },
 
         setLang: function (l) {
@@ -317,12 +371,12 @@
 
         _handleAuthError: function (status) {
           if (status === 401) {
-            window.location.href = '/admin/login.html';
+            window.location.replace('/admin/login.html');
             return true;
           }
           if (status === 403) {
             // 403 on admin API can mean password change required.
-            window.location.href = '/admin/settings.html?required=1';
+            window.location.replace('/admin/settings.html?required=1');
             return true;
           }
           return false;
@@ -333,18 +387,22 @@
           return requestJson('/api/admin/me', { method: 'GET' }).then(function (res) {
             if (res.ok && res.data && res.data.ok) {
               self._setSessionFromPayload(res.data);
+              self._setSessionError('');
               return true;
             }
             if (res.status === 401) {
-              window.location.href = '/admin/login.html';
+              window.location.replace('/admin/login.html');
               return false;
             }
             if (res.status === 403) {
-              // password required or forbidden; send to settings/login appropriately
-              window.location.href = '/admin/settings.html?required=1';
+              window.location.replace('/admin/settings.html?required=1');
               return false;
             }
-            self.orders.error = self._genericError();
+            if (res.status === 503 || res.status === 0) {
+              self._setSessionError('unavailable');
+            } else {
+              self._setSessionError('server');
+            }
             return false;
           });
         },
@@ -430,9 +488,7 @@
               self.orders.hasMore = !!res.data.hasMore;
               self.orders.lastUpdated = toLocalTimeString(new Date().toISOString(), self.lang);
               self.$nextTick(function () {
-                if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                  window.lucide.createIcons();
-                }
+                self.refreshIcons();
               });
               return;
             }
@@ -504,9 +560,7 @@
             if (res.ok && res.data && res.data.ok && res.data.booking) {
               self._applyBookingDetail(res.data.booking, res.data.events || []);
               self.$nextTick(function () {
-                if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                  window.lucide.createIcons();
-                }
+                self.refreshIcons();
               });
               return;
             }
@@ -623,9 +677,7 @@
               }
               self.orders.events = Array.isArray(res.data.events) ? res.data.events : [];
               self.$nextTick(function () {
-                if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                  window.lucide.createIcons();
-                }
+                self.refreshIcons();
               });
             }
           });

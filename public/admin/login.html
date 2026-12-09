@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" :class="{ 'admin-locked': navOpen || dialogOpen }">
-(Absolute /css and /js paths because admin pages live in /admin/.)
+<!-- Admin pages use absolute /css and /js paths because they live under /admin/. -->
 <main class="admin-login" aria-labelledby="admin-login-title">
   <div class="admin-login-card">
     <div class="admin-login-top">
@@ -61,6 +61,6 @@
 <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
 <script src="/js/admin.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
-(No GSAP, no Swiper, no main.js.)
+<!-- Admin pages load no GSAP, Swiper or main.js. -->
 </body>
 </html>
