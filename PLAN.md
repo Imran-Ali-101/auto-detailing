@@ -10,8 +10,9 @@ All content is sample content. Phone numbers, addresses, hours, prices and revie
 1. `index.html` Home: short hero, three-step quick quote, the Tampa sun, rain and salt story, packages, reviews, service area, FAQ.
 2. `services.html` What the studio does, explained for people who are not car people.
 3. `gallery.html` Finished work and paint correction comparisons. Real photos added per shop.
-4. `booking.html` Request form: service, vehicle, mobile or studio, time window, a date in the next two weeks, name, phone, optional email and notes. Posts to `api/book.js`, which saves to Supabase.
+4. `booking.html` Request form: service, vehicle, mobile or studio, time window, a date in the next two weeks, name, phone, optional email and notes. Posts to `api/index.py`, which saves to Supabase.
 5. `contact.html` Address, hours, phone, WhatsApp, map.
+6. `tracking.html` Track your car with a booking code
 
 ## Files
 
@@ -28,9 +29,10 @@ All content is sample content. Phone numbers, addresses, hours, prices and revie
 ├── package.json
 ├── .env.example            placeholder env var names, no values
 ├── api/
-│   └── book.js             Vercel function: validates and saves booking requests
+│   ├── index.py            FastAPI app: /api/bookings POST, /api/track/{code} GET, /api/config GET
+│   └── site_data.json      generated: vehicle/service/package ids, tracking prefix, demo codes
 ├── supabase/
-│   └── schema.sql          bookings table, check constraints, RLS, no public policies
+│   └── schema.sql          four tables: bookings, booking_events, admins, rate_limits; RLS on, no policies
 ├── css/
 │   ├── brand.css           generated from data/site.js
 │   ├── tokens.css          semantic names, type scale, space, motion
@@ -44,6 +46,7 @@ All content is sample content. Phone numbers, addresses, hours, prices and revie
 ├── assets/
 │   ├── favicon.svg
 │   └── images/             local WebP hero and detail photos
+├── tracking.html         tracking page with stepper, timeline and demo chips
 ├── CREDITS.md
 ├── README.md
 ├── REBRAND.md
@@ -237,10 +240,10 @@ Dark theme and analytics. The token layer keeps a slot for dark mode.
   with closed days rejected, name, phone, optional email and notes, a hidden honeypot, inline EN and
   ES errors, a success panel with a prefilled Confirm on WhatsApp button and a demo note when
   nothing was saved, an error panel with Call and WhatsApp fallbacks, and a loading submit. The
-  fixed mobile bar never covers the submit. `api/book.js` backs it with no dependencies, JSON-only
-  requests, server-side validation, a silent 200 for the honeypot, 5 requests per 10 minutes per
-  instance, a Supabase REST insert with the service role key, an optional Telegram ping that can
-  never fail a booking, and `{ ok: true, demo: true }` when the Supabase vars are missing.
+  fixed mobile bar never covers the submit. The earlier Vercel Node function backed it with server-side validation, a honeypot, a per-instance rate limit, a Supabase REST insert and a demo response when the Supabase vars were missing. FastAPI in `api/index.py` replaced it.
+  
+  
+  
   `supabase/schema.sql` creates `public.bookings` with check constraints, RLS and no public
   policies.
 
@@ -250,16 +253,39 @@ Dark theme and analytics. The token layer keeps a slot for dark mode.
 - Have a native speaker review the Spanish copy once content is final. The lightbox chrome still
   uses GLightbox's built-in English labels (close, previous, next).
 
+### Done (backend migration)
+
+- Migrated from Vercel Node function (`api/book.js`) to FastAPI at `api/index.py`
+- Four Supabase tables: `bookings`, `booking_events`, `admins`, `rate_limits` with RLS enabled, no public policies
+- Demo mode: without SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY, returns seeded demo orders
+- Rate limit: best-effort read-modify-write in DB (per instance, not shared quota)
+- Pytest suite: 41 tests in `tests/test_api.py`
+- Script `scripts/dev.py` for local phone testing
+- Security headers via `vercel.json`
+- Python 3.12 from `.python-version`
+- Dependencies in `requirements.txt` and `requirements-dev.txt`
+
+### Done (tracking UI)
+
+- `tracking.html` with stepper, timeline and demo chips
+- Home page track strip before FAQ
+- Booking success shows tracking code with Copy and Track link
+- Nav and footer link "Track your car"
+- Playwright checks for tracking page
+
 ### Known issues
 
 - Tailwind Play CDN prints its production warning. Expected for this static template; a compiled
   stylesheet removes it without markup changes.
-- The booking rate limit in `api/book.js` is per serverless instance only, so it is a speed bump,
-  not a shared quota.
-- The allowed vehicle, service, time-window and location ids are duplicated in `api/book.js` and
-  must stay in sync with `data/site.js`.
-- The success and error panels swap without a page reload, so the URL keeps any prefill params
-  after a request.
-- The `package` id is only validated as a short slug, not against a fixed list.
-- The hero, strip, story, service and before/after photos are sample photos, not photos of this
-  shop's work. The before/after pair is two different cars and is labelled as sample photos.
+- Rate limit is best effort (read-modify-write race, per DB not per instance); allowed ids duplicated
+  between data/site.js and api/index.py via api/site_data.json (generated, so the API reads the
+  generated site_data.json and the values must stay in sync with data/site.js)
+- The tracking page shows only the first name by design
+- Demo notes in the timeline are English-only
+- The Spanish copy still needs a native review
+- Tailwind Play CDN warning
+- Removed old Node mentions from backend
+
+### "Not in this phase"
+
+- Dark theme and analytics. The admin dashboard for the admins table is a next step - add it to Next.

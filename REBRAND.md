@@ -18,7 +18,7 @@ One file holds the shop facts. Edit it, run the build, replace the favicon and a
 | WhatsApp | `contact.whatsappDigits` | Country code plus number, digits only. No plus sign. |
 | Email | `contact.email` | Use the shop's real address. |
 | Address | `address.line1`, `address.line2`, `address.note` | Set `note` to an empty string once the address is real. |
-| Hours | `hours[]` | Each row needs English and Spanish day and time strings, plus a `weekdays[]` array. `weekdays[]` and `closed: true` drive the booking date rules, so they must match the real schedule. |
+| Hours | `hours[]` | Each row needs English and Spanish day and time strings, plus a `weekdays[]` array. `weekdays[]` and `closed: true` drive both the booking date rules and the tracking estimated-ready date logic, so they must match the real schedule. |
 | Service area | `serviceAreas[]` | Used by the service-area section and mobile-service copy. |
 | Packages | `packages[]` | Name, price, note, summary and includes. Replace every sample price. |
 | Reviews | `reviews[]` | Replace the sample reviews with real ones, with permission. Remove the placeholder flag only then. |
@@ -113,11 +113,12 @@ own before/after work. Replace them with the shop's real detail photos when thos
 
 | Page | Replace |
 | --- | --- |
-| Home (`index.html`) | Hero, strip, before/after pair, story photos, package names and prices, sample reviews, map. The quick quote reads `quote.*`. |
+| Home (`index.html`) | Hero, strip, before/after pair, story photos, package names and prices, sample reviews, map. The quick quote reads `quote.*`. The track strip before the FAQ uses `ui.trackLabel` and `ui.trackPlaceholder`. |
 | Services (`services.html`) | The four `quote.services` entries: `name`, `who`, `pageIncludes`, `photo` and `prices`. Keep the ids `wash`, `polish`, `ceramic` and `interior`, or update every reference (quick quote, service links, `booking.html?service=`). |
 | Gallery (`gallery.html`) | The same `photos.*` files and captions as the home page. The grid and the GLightbox captions read from one entry, so swap the file and its `caption`/`alt` together. |
 | Contact (`contact.html`) | Address, hours, phone, WhatsApp, email, the map link and `pages.contact.form`. The form sends nothing by itself: it opens WhatsApp with the message, and offers mailto as the second option. |
-| Booking (`booking.html`) | The request form and its copy: `pages.booking.form`, `times[]`, `errors`, `success` and `error`, plus the service, vehicle, location and time ids shared with `api/book.js`. |
+| Booking (`booking.html`) | The request form and its copy: `pages.booking.form`, `times[]`, `errors`, `success` and `error`, plus the service, vehicle, location and time ids shared with the API. The success panel shows the tracking code, Copy, Track link, and WhatsApp with the code. |
+| Tracking (`tracking.html`) | `pages.tracking.*` (heading, lede, input label, button, status labels, stepper copy, timeline labels, estimated ready, CTA buttons), `tracking.prefix` for the code format, and the eight customer status labels (`new` through `cancelled`). |
 
 ## 4. Check before launch
 
@@ -144,12 +145,25 @@ own before/after work. Replace them with the shop's real detail photos when thos
 ## 5. Deploy
 
 Upload the repository root to Vercel, or any static host for the pages alone. There is no server
-build. Booking runs on `api/book.js`, a Vercel Node function with no dependencies: run
-`supabase/schema.sql` in the Supabase SQL editor, then add `SUPABASE_URL` and
-`SUPABASE_SERVICE_ROLE_KEY` in the Vercel project settings. `TELEGRAM_BOT_TOKEN` and
-`TELEGRAM_CHAT_ID` are optional. Names only in docs; `.env` files are gitignored and `.env.example`
-holds the placeholders. Without the two Supabase variables the endpoint runs in demo mode and saves
-nothing.
+build. The API is a single FastAPI function at `api/index.py` (Vercel Python function;
+`requirements.txt` at the root; `.python-version` pins 3.12). Run `supabase/schema.sql` in the
+Supabase SQL editor (creates `bookings`, `booking_events`, `admins`, `rate_limits` with RLS and no
+public policies). Add four env var names in Vercel project settings:
+
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `DEMO_MODE` (optional; demo is automatic when the Supabase pair is missing)
+- `SITE_ORIGIN` (for CORS)
+
+No Telegram variables. Without the Supabase pair the API runs in demo mode: `POST /api/bookings`
+returns a sample tracking code with `demo: true`, nothing is written, and the tracking page offers
+sample codes as chips.
+
+Local dev: `python3 scripts/dev.py` runs uvicorn and serves the static site (css/js/assets and root
+HTML pages) on `0.0.0.0:8000` for phone testing. `vercel.json` provides security headers only
+(`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+`X-Frame-Options: SAMEORIGIN`); no CSP because the site depends on the Tailwind Play CDN, Alpine,
+GSAP, GLightbox and the OpenStreetMap iframe.
 
 ## Adding a page
 

@@ -198,6 +198,9 @@ Chips for Tampa, South Tampa, Hyde Park, Westchase, Brandon. A plain line about 
 A lazy-loaded OpenStreetMap iframe of the Tampa area — no API key needed, with a quiet
 "Open in Google Maps" text link below it.
 
+A quiet "Already booked? Track your car" strip sits just before the FAQ: a plain GET form that
+submits to `tracking.html?code=`.
+
 ## FAQ
 
 Five `<details>`/`<summary>` items. Real answers about service time, mobile service, ceramic
@@ -252,27 +255,55 @@ quick quote fills `vehicle`, `service`, `package` and `coating=1` in the URL, pr
 shows the carried values as plain chips.
 
 Validation runs inline with EN and ES errors under each field. A successful submit swaps to a result
-panel: "Request received. We will confirm by call or text.", a prefilled Confirm on WhatsApp button,
-and a demo note when nothing was saved. A failed submit shows the error panel with Call and WhatsApp
-fallbacks. The submit button carries a loading state while the request is in flight. The fixed
-mobile bar never covers the submit.
+panel showing the tracking code large (format `GS-XXXX-XXXX` from `data/site.js tracking.prefix`),
+a Copy button, a "Track this car" link to the tracking page, and a prefilled Confirm on WhatsApp
+button that includes the code in the message. A failed submit shows the error panel with Call and
+WhatsApp fallbacks. The submit button carries a loading state while the request is in flight. The
+fixed mobile bar never covers the submit.
 
-## Booking backend
+## Tracking page
 
-`api/book.js` is a Vercel Node function with no dependencies. `POST /api/book` accepts JSON only,
-validates every field server side (lengths, phone, email, allowed ids, and a date within the next
-14 days in `America/New_York`), answers the honeypot with a silent 200, and returns clean JSON with
-200, 400, 405, 413, 415, 429 or 500 and no internal details. A best-effort rate limit allows 5
-requests per 10 minutes per serverless instance; it is not shared between instances.
+`tracking.html` (generated from `src/tracking.html`), `noindex`. The nav marks it current.
 
-With `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, the function writes the row to Supabase
-over REST with the service role key. `supabase/schema.sql` creates `public.bookings` with check
-constraints, RLS enabled and no public policies, so only the service role writes.
-`TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are optional and add a notification that can never fail a
-booking. Without the two Supabase variables the endpoint returns `{ ok: true, demo: true }` and never
-pretends to save.
+One input plus a button. Reads `?code=` from the URL on load. Shows the current status in plain
+words, a vertical stepper (done / current / upcoming), the customer-visible timeline with times and
+notes, and the estimated ready date. Cancelled shows a calm panel instead of the stepper. Call and
+WhatsApp buttons carry a message that includes the code. Loading state, helpful inline errors, an
+`aria-live` region for status changes, `prefers-reduced-motion` respected. EN and ES from
+`data/site.js`.
 
-The site itself stays static. Only the function runs on a server, and no `vercel.json` is needed.
+Customer status labels (from `data/site.js`): `new` = Request received, `confirmed` = Confirmed,
+`checked_in` = Car arrived, `in_progress` = In progress, `quality_check` = Final check,
+`ready` = Ready for pickup, `completed` = Completed, `cancelled` = Cancelled.
+
+In demo mode (Supabase env vars missing) the page offers the four sample codes from
+`/api/config` as chips with a Demo note.
+
+FastAPI at `api/index.py`, deployed as a single Vercel Python function (Vercel entrypoint
+`api/index.py`; `requirements.txt` at the project root; `.python-version` pins 3.12).
+
+Endpoints:
+- `POST /api/bookings` — create a booking request, returns `{ ok: true, tracking_code: "GS-XXXX-XXXX" }` (or `demo: true` in demo mode).
+- `GET /api/track/{code}` — public status lookup, no personal data returned.
+- `GET /api/config` — demo flag and sample tracking codes for the tracking page.
+
+Tracking codes use the prefix from `data/site.js tracking.prefix` (default `GS`) followed by 8
+characters from an alphabet that excludes `0`, `O`, `1`, `I`, `L`. Input is forgiving: lowercase,
+spaces and missing dashes are accepted. Collisions retry until unique.
+
+With `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, the function writes to Supabase using the
+service role key. `supabase/schema.sql` creates `bookings` (with `tracking_code` unique and
+`estimated_ready`), `booking_events`, `admins` and `rate_limits`; RLS is enabled on all four tables
+with no public policies, so only the server (service role) can write. Rate limits live in the
+database because serverless memory is not shared (read-modify-write can race; best effort).
+
+Demo mode is automatic when the Supabase pair is missing: nothing is written, `POST /api/bookings`
+returns a sample code with `demo: true`, and the tracking page offers the four sample codes as chips
+with a Demo note.
+
+`vercel.json` exists for security headers only (`X-Content-Type-Options: nosniff`,
+`Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`); no CSP because
+the site depends on the Tailwind Play CDN, Alpine, GSAP, GLightbox and the OpenStreetMap iframe.
 
 ## Quick quote
 
