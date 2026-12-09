@@ -1,10 +1,10 @@
-"""Local development server: static site + FastAPI API on one port.
+"""Local development server: serves public/ plus the FastAPI API on one port.
 
 Run:
     python3 scripts/dev.py
 
 Loads a local .env if present, imports the FastAPI app from api/index.py,
-serves the site's css/js/assets and the root HTML pages, and runs uvicorn on
+serves the static files from public/ and the root HTML pages, and runs uvicorn on
 0.0.0.0 so a phone on the same network can open
 http://<computer-ip>:8000 (override with the PORT env var, default 8000).
 """
@@ -53,13 +53,13 @@ except ImportError as exc:
     print(f"Underlying error: {exc}")
     raise SystemExit(1)
 
-app.mount('/css', StaticFiles(directory=ROOT / 'css'), name='css')
-app.mount('/js', StaticFiles(directory=ROOT / 'js'), name='js')
-app.mount('/assets', StaticFiles(directory=ROOT / 'assets'), name='assets')
+app.mount('/css', StaticFiles(directory=ROOT / 'public' / 'css'), name='css')
+app.mount('/js', StaticFiles(directory=ROOT / 'public' / 'js'), name='js')
+app.mount('/assets', StaticFiles(directory=ROOT / 'public' / 'assets'), name='assets')
 
 @app.get('/')
 async def serve_root():
-    path = ROOT / 'index.html'
+    path = ROOT / 'public' / 'index.html'
     if not path.is_file():
         raise HTTPException(status_code=404, detail='Not Found')
     return FileResponse(path)
@@ -68,8 +68,8 @@ async def serve_root():
 async def serve_page(page: str):
     if '/' in page or '\\' in page or '..' in page:
         raise HTTPException(status_code=404, detail='Not Found')
-    path = (ROOT / f'{page}.html').resolve()
-    if not path.is_relative_to(ROOT) or not path.is_file():
+    path = (ROOT / 'public' / f'{page}.html').resolve()
+    if not path.is_relative_to(ROOT / 'public') or not path.is_file():
         raise HTTPException(status_code=404, detail='Not Found')
     return FileResponse(path)
 
@@ -81,7 +81,7 @@ async def serve_admin_redirect():
 async def serve_admin_page(page: str):
     if '/' in page or '\\' in page or '..' in page:
         raise HTTPException(status_code=404, detail='Not Found')
-    admin_dir = (ROOT / 'admin').resolve()
+    admin_dir = (ROOT / 'public' / 'admin').resolve()
     path = (admin_dir / f'{page}.html').resolve()
     if not path.is_relative_to(admin_dir) or not path.is_file():
         raise HTTPException(status_code=404, detail='Not Found')

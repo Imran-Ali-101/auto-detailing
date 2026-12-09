@@ -28,6 +28,7 @@ import data from './data/site.js';
 const root = process.cwd();
 const srcDir = join(root, 'src');
 const partialDir = join(srcDir, 'partials');
+const outDir = join(root, 'public');
 
 /* ---------- derived values ---------- */
 
@@ -343,8 +344,9 @@ if (!files.length) {
   throw new Error('No HTML templates found in src/');
 }
 
-await mkdir(join(root, 'css'), { recursive: true });
-await mkdir(join(root, 'js'), { recursive: true });
+await mkdir(outDir, { recursive: true });
+await mkdir(join(outDir, 'css'), { recursive: true });
+await mkdir(join(outDir, 'js'), { recursive: true });
 
 for (const file of files) {
   const template = await readFile(join(srcDir, file), 'utf8');
@@ -369,7 +371,7 @@ for (const file of files) {
     throw new Error(`${file}: unresolved token ${leftover}`);
   }
 
-  await writeFile(join(root, file), html, 'utf8');
+  await writeFile(join(outDir, file), html, 'utf8');
   console.log(`built ${file}`);
 }
 
@@ -406,15 +408,15 @@ for (const file of adminFiles) {
     throw new Error(`admin/${file}: unresolved token ${leftover}`);
   }
 
-  await mkdir(join(root, 'admin'), { recursive: true });
-  await writeFile(join(root, 'admin', file), html, 'utf8');
+  await mkdir(join(outDir, 'admin'), { recursive: true });
+  await writeFile(join(outDir, 'admin', file), html, 'utf8');
   console.log(`built admin/${file}`);
 }
 
-await writeFile(join(root, 'css', 'brand.css'), brandCss(), 'utf8');
+await writeFile(join(outDir, 'css', 'brand.css'), brandCss(), 'utf8');
 console.log('built css/brand.css');
 
-await writeFile(join(root, 'js', 'tailwind.config.js'), tailwindConfig(), 'utf8');
+await writeFile(join(outDir, 'js', 'tailwind.config.js'), tailwindConfig(), 'utf8');
 console.log('built js/tailwind.config.js');
 
 await mkdir(join(root, 'api'), { recursive: true });

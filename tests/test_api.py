@@ -969,3 +969,26 @@ def test_demo_mode_flag_overrides_supabase_settings(
     assert health == {"ok": True, "mode": "demo", "tables": None}
 
     assert calls == []
+
+
+# ---------------------------------------------------------------------------
+# 11. 404 handling: API paths stay JSON; other paths get friendly HTML
+# ---------------------------------------------------------------------------
+
+
+def test_unknown_page_returns_friendly_html_404(client: TestClient) -> None:
+    response = check(client.get("/definitely-not-a-page"), 404)
+    content_type = response.headers.get("content-type", "")
+    assert "text/html" in content_type
+    assert "application/json" not in content_type
+    body = response.text
+    assert "Page not found" in body
+    assert 'href="/"' in body
+    # Must not be the API JSON error shape.
+    assert '"ok"' not in body
+    assert '"error"' not in body
+
+
+def test_unknown_api_route_returns_json_404(client: TestClient) -> None:
+    response = check(client.get("/api/definitely-not-a-route"), 404)
+    assert response.json() == {"ok": False, "error": "not_found"}

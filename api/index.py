@@ -37,7 +37,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger("gulf_standard")
@@ -723,9 +723,36 @@ def json_response(
     return JSONResponse(content=payload, status_code=status, headers=merged)
 
 
+_NOT_FOUND_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page not found</title>
+</head>
+<body>
+  <main>
+    <h1>Page not found</h1>
+    <p>The page you requested could not be found.</p>
+    <p><a href="/">Go back home</a></p>
+  </main>
+</body>
+</html>
+"""
+
+
 def _not_found() -> JSONResponse:
     """One generic body for invalid and unknown codes alike."""
     return json_response({"ok": False, "error": "not_found"}, 404)
+
+
+def _page_not_found() -> HTMLResponse:
+    """Friendly HTML 404 for non-API paths."""
+    return HTMLResponse(
+        content=_NOT_FOUND_PAGE,
+        status_code=404,
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 def _rate_limited() -> JSONResponse:
@@ -1893,8 +1920,12 @@ async def admin_summary(request: Request) -> JSONResponse:
 
 
 @app.exception_handler(StarletteHTTPException)
-async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-    """Turn framework 404s and 405s into the same clean JSON shape."""
+async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse | HTMLResponse:
+    """Turn framework 404s and 405s into the same clean shape.
+
+    API paths keep the JSON error contract; non-API paths get a small friendly
+    HTML 404 page so the root/site surface never looks like an API error.
+    """
     if exc.status_code == 405:
         headers = {}
         for name, value in (exc.headers or {}).items():
@@ -1903,7 +1934,10 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
                 break
         return json_response({"ok": False, "error": "method"}, 405, headers)
     if exc.status_code == 404:
-        return _not_found()
+        path = request.url.path
+        if path == "/api" or path.startswith("/api/"):
+            return _not_found()
+        return _page_not_found()
     return json_response({"ok": False, "error": "request_failed"}, exc.status_code)
 
 
