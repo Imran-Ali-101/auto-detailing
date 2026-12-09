@@ -55,7 +55,7 @@ is the only action colour, so the page does not turn into a wall of buttons.
 
 ## Photography
 
-All photos are local WebP files in `assets/images`. Credits and source links live in `CREDITS.md`.
+All photos are local WebP files in `public/assets/images`. Credits and source links live in `CREDITS.md`.
 The set is chosen for Gulf light and for the work itself, not for a particular car brand.
 
 | Slot | File | Crop | Role |
@@ -96,8 +96,8 @@ no UV figures, no warranty claims.
 The pin only runs on a real desktop: `(min-width: 1024px) and (min-height: 640px) and
 (hover: hover) and (pointer: fine)`, with motion allowed. Width keeps tablets and phones in
 desktop-site mode on the stacked layout; height keeps short landscape windows from squeezing the
-stage; the pointer test catches touch screens that report a wide viewport. `js/animations.js` and
-`css/components.css` use the same query text, so the scrub and the pinned styles cannot disagree.
+stage; the pointer test catches touch screens that report a wide viewport. `public/js/animations.js` and
+`public/css/components.css` use the same query text, so the scrub and the pinned styles cannot disagree.
 
 When it runs, the stage is exactly one viewport minus the header and the section heading lives
 inside it, on the same left line as the rest of the page. The photo takes 55 to 60 percent of the
@@ -263,7 +263,7 @@ fixed mobile bar never covers the submit.
 
 ## Tracking page
 
-`tracking.html` (generated from `src/tracking.html`), `noindex`. The nav marks it current.
+`public/tracking.html` (generated from `src/tracking.html`), `noindex`. The nav marks it current.
 
 One input plus a button. Reads `?code=` from the URL on load. Shows the current status in plain
 words, a vertical stepper (done / current / upcoming), the customer-visible timeline with times and
@@ -349,7 +349,7 @@ Pinned from CDNs, no bundler and no local `node_modules` at runtime.
 | img-comparison-slider | 8.0.7 | The before/after frame on the home and gallery pages. Divider colour and width come from its CSS custom properties; the handle and tags are light DOM. |
 | GLightbox | 3.3.1 | The gallery lightbox: keyboard, touch swipe, captions, close button. |
 
-Tailwind reads `js/tailwind.config.js`, which is generated from `data/site.js` by `build.mjs`.
+Tailwind reads `public/js/tailwind.config.js`, which is generated from `data/site.js` by `build.mjs`.
 Preflight is disabled because `css/base.css` already owns the reset. `base.css` declares the
 `--tw-*` defaults and the `border-style: solid; border-width: 0` pair that transform and border
 utilities need without preflight, so hover scale and press translate still work. Do not remove
@@ -417,8 +417,8 @@ Quiet and physical, like light moving across a panel.
 
 Edit `data/site.js` for the shop name, tagline, kicker, phone, WhatsApp number, email, address,
 hours, service areas, packages, prices, reviews, social links, colours, fonts, photos and SEO copy.
-Replace `assets/favicon.svg`, the photos in `assets/images` and the credits in `CREDITS.md`. Then
-run `npm run build` and commit the generated HTML, `css/brand.css` and `js/tailwind.config.js`. The
+Replace `assets/favicon.svg`, the photos in `public/assets/images` and the credits in `CREDITS.md`. Then
+run `npm run build` and commit the generated HTML, `public/css/brand.css` and `public/js/tailwind.config.js`. The
 full checklist lives in `REBRAND.md`.
 
 ## Dark mode slot

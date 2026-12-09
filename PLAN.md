@@ -18,7 +18,27 @@ All content is sample content. Phone numbers, addresses, hours, prices and revie
 
 ```text
 /
-├── index.html              generated, committed
+├── public/                 generated static site, served by Vercel CDN
+│   ├── index.html
+│   ├── services.html
+│   ├── gallery.html
+│   ├── booking.html
+│   ├── contact.html
+│   ├── tracking.html
+│   ├── admin/
+│   ├── css/
+│   │   ├── brand.css       generated from data/site.js
+│   │   ├── tokens.css      semantic names, type scale, space, motion
+│   │   ├── base.css        reset, typography, layout, focus, utilities
+│   │   ├── components.css  header, nav, buttons, hero, quick quote, photo strip, footer, sticky bar
+│   │   └── animations.css  motion rules and reduced-motion fallbacks
+│   ├── js/
+│   │   ├── main.js         Alpine state, language toggle, quick quote, Lucide, library init
+│   │   ├── animations.js   GSAP + ScrollTrigger page load and scroll work
+│   │   └── tailwind.config.js  generated from data/site.js
+│   └── assets/
+│       ├── favicon.svg
+│       └── images/         local WebP hero and detail photos
 ├── data/
 │   └── site.js             single source: shop facts, brand, photos, packages, reviews, UI labels
 ├── src/
@@ -31,22 +51,12 @@ All content is sample content. Phone numbers, addresses, hours, prices and revie
 ├── api/
 │   ├── index.py            FastAPI app: /api/bookings POST, /api/track/{code} GET, /api/config GET
 │   └── site_data.json      generated: vehicle/service/package ids, tracking prefix, demo codes
+├── scripts/
+│   └── dev.py              local dev server (serves public/ + /api)
 ├── supabase/
 │   └── schema.sql          four tables: bookings, booking_events, admins, rate_limits; RLS on, no policies
-├── css/
-│   ├── brand.css           generated from data/site.js
-│   ├── tokens.css          semantic names, type scale, space, motion
-│   ├── base.css            reset, typography, layout, focus, utilities
-│   ├── components.css      header, nav, buttons, hero, quick quote, photo strip, footer, sticky bar
-│   └── animations.css      motion rules and reduced-motion fallbacks
-├── js/
-│   ├── main.js             Alpine state, language toggle, quick quote, Lucide, library init
-│   ├── animations.js       GSAP + ScrollTrigger page load and scroll work
-│   └── tailwind.config.js  generated from data/site.js
-├── assets/
-│   ├── favicon.svg
-│   └── images/             local WebP hero and detail photos
-├── tracking.html         tracking page with stepper, timeline and demo chips
+├── tests/
+├── vercel.json
 ├── CREDITS.md
 ├── README.md
 ├── REBRAND.md
@@ -56,7 +66,7 @@ All content is sample content. Phone numbers, addresses, hours, prices and revie
 
 Tailwind Play CDN 3.4.17, Alpine.js 3.17.6, Lucide 1.88.0, GSAP 3.12.5 and ScrollTrigger
 3.12.5, Swiper 14.5.0 and img-comparison-slider 8.0.7 are loaded from pinned CDN URLs. Fonts come
-from Google Fonts. Photos are local files in `assets/images`.
+from Google Fonts. Photos are local files in `public/assets/images`.
 
 ## Single source of truth
 
@@ -64,13 +74,14 @@ from Google Fonts. Photos are local files in `assets/images`.
 email, address, hours, service areas, packages, quote vehicles and price ranges, reviews, social
 links, brand colours, fonts, photos, SEO copy and interface labels.
 
-`npm run build` reads `data/site.js` and writes the root HTML files, `css/brand.css` and
-`js/tailwind.config.js`. Templates live in `src/`; generated files are committed, so the site works
-on any static host without running Node at request time. The generated HTML contains real text,
-which keeps it readable without JavaScript and available to search engines.
+`npm run build` reads `data/site.js` and writes the generated HTML files in `public/`, plus
+`public/css/brand.css` and `public/js/tailwind.config.js`. Templates live in `src/`; generated files
+are committed, so the site works on any static host without running Node at request time. The
+generated HTML contains real text, which keeps it readable without JavaScript and available to
+search engines.
 
-To rebrand the template, edit `data/site.js`, replace `assets/favicon.svg` and the photos in
-`assets/images`, update `CREDITS.md`, then run the build. See `REBRAND.md` for the checklist.
+To rebrand the template, edit `data/site.js`, replace `public/assets/favicon.svg` and the photos in
+`public/assets/images`, update `CREDITS.md`, then run the build. See `REBRAND.md` for the checklist.
 
 ## Build order
 
@@ -272,6 +283,10 @@ Dark theme and analytics. The token layer keeps a slot for dark mode.
 - Booking success shows tracking code with Copy and Track link
 - Nav and footer link "Track your car"
 - Playwright checks for tracking page
+
+### Done (deploy structure)
+
+- Static site moved to public/ so Vercel serves it from the CDN and only /api/* reaches FastAPI; local dev serves public/ too (scripts/dev.py).
 
 ### Known issues
 

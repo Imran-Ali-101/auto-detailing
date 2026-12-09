@@ -49,18 +49,18 @@ npm run build
 
 This writes:
 
-- Root HTML files from `src/*.html`
-- `css/brand.css` from the colour and font keys
-- `js/tailwind.config.js` from the same colour, font, radius and spacing keys
+- public/ HTML files from `src/*.html`
+- `public/css/brand.css` from the colour and font keys
+- `public/js/tailwind.config.js` from the same colour, font, radius and spacing keys
 
 All three are committed so the site still works on any static host without Node. Do not edit the
 generated files by hand; edit `src/index.html` or `data/site.js`, then rebuild.
 
 ## 3. Replace the mark and images
 
-- `assets/favicon.svg`: the copper sun over a teal horizon. Replace it with the shop mark.
+- `public/assets/favicon.svg`: the copper sun over a teal horizon. Replace it with the shop mark.
 - `src/partials/brand-mark.svg`: the header and footer mark.
-- `assets/images/`: ten local WebP photos used by the hero, the before/after frame, the photo
+- `public/assets/images/`: ten local WebP photos used by the hero, the before/after frame, the photo
   strip, the Sun, Rain and Salt story and the services page. `interior-cleaning.webp` is from
   Wikimedia Commons under CC BY-SA 4.0, credit Juanacosta84; keep that attribution when rebranding.
   The rest are Unsplash. Keep the file names or update `photos`, `story.scenes[].photo` and
@@ -89,11 +89,11 @@ Never present a stock pair as one customer's car. If only one side is real, do n
    face. Warm or neutral light, never a black studio void.
 2. Export WebP. Hero about 1600px wide, every below-fold photo about 1000px wide, story photos
    1280 to 1400px wide and under 150 KB, with the subject centred because CSS crops them.
-3. Save it in `assets/images/` and update the matching entry in `data/site.js`:
+3. Save it in `public/assets/images/` and update the matching entry in `data/site.js`:
 
    ```js
    hero: {
-     src: 'assets/images/your-hero.webp',
+     src: 'public/assets/images/your-hero.webp',
      width: 1600,
      height: 2400,
      alt: 'What is in the frame, not what the shop sells',
@@ -144,22 +144,18 @@ own before/after work. Replace them with the shop's real detail photos when thos
 
 ## 5. Deploy
 
-Upload the repository root to Vercel, or any static host for the pages alone. There is no server
-build. The API is a single FastAPI function at `api/index.py` (Vercel Python function;
-`requirements.txt` at the root; `.python-version` pins 3.12). Run `supabase/schema.sql` in the
-Supabase SQL editor (creates `bookings`, `booking_events`, `admins`, `rate_limits` with RLS and no
-public policies). Add four env var names in Vercel project settings:
+Deploy by uploading the repository root to Vercel, or import the Git repository. Vercel serves the
+`public/` directory from the CDN and routes `/api/*` to the FastAPI function at `api/index.py`;
+admin pages live at `public/admin/*.html`, so their URLs are `/admin/*.html`.
 
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `DEMO_MODE` (optional; demo is automatic when the Supabase pair is missing)
-- `SITE_ORIGIN` (for CORS)
+Run `supabase/schema.sql` in the Supabase SQL editor first: it creates `bookings`, `booking_events`,
+`admins` and `rate_limits` with RLS enabled and no public policies.
 
 No Telegram variables. Without the Supabase pair the API runs in demo mode: `POST /api/bookings`
 returns a sample tracking code with `demo: true`, nothing is written, and the tracking page offers
 sample codes as chips.
 
-Local dev: `python3 scripts/dev.py` runs uvicorn and serves the static site (css/js/assets and root
+Local dev: `python3 scripts/dev.py` runs uvicorn and serves the static site (css/js/assets and `public/`
 HTML pages) on `0.0.0.0:8000` for phone testing. `vercel.json` provides security headers only
 (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
 `X-Frame-Options: SAMEORIGIN`); no CSP because the site depends on the Tailwind Play CDN, Alpine,
