@@ -1,0 +1,672 @@
+"""Tests for the Gulf Standard API (api/index.py).
+
+Everything here runs offline: the Supabase client is replaced with a small
+async-context-manager stand-in, and every "today" used to build a booking
+payload is derived from the current date instead of a hard-coded value, so the
+suite stays deterministic.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Callable
+
+import pytest
+from fastapi.testclient import TestClient
+
+import index
+
+# The form is validated against the shop's own calendar, not the machine's, so
+# boundary dates are built from index.shop_today(). Plain date.today() is used
+# for offsets that are safe under any timezone skew (20 days out, next Sunday).
+TODAY = date.today()
+SHOP_TODAY = index.shop_today()
+
+CODE_PATTERN = re.compile(r"^GS-[A-Z2-9]{4}-[A-Z2-9]{4}$")
+LOOKALIKES = set("0O1IL")
+
+DEMO_CODES = ["GS-DEMO-0001", "GS-DEMO-0002", "GS-DEMO-0003", "GS-DEMO-0004"]
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def client() -> TestClient:
+    return TestClient(index.app)
+
+
+def check(response: Any, status: int) -> Any:
+    """Assert the status and the mandatory no-store header on every response."""
+    assert response.status_code == status, response.text
+    assert response.headers.get("cache-control") == "no-store"
+    return response
+
+
+@pytest.fixture()
+def db_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Supabase configured, demo mode not forced: the API talks to the fake DB."""
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key")
+    monkeypatch.delenv("DEMO_MODE", raising=False)
+
+
+@pytest.fixture()
+def demo_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No Supabase settings and no DEMO_MODE flag: demo mode is automatic."""
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+    monkeypatch.delenv("DEMO_MODE", raising=False)
+
+
+def next_open_day(start: date | None = None) -> date:
+    """First weekday the shop is open, always within the 13-day window."""
+    day = start or SHOP_TODAY
+    # index.OPEN_WEEKDAYS uses the site's numbering (Sunday = 0), like the API.
+    while day.isoweekday() % 7 not in index.OPEN_WEEKDAYS:
+        day += timedelta(days=1)
+    return day
+
+
+def next_sunday(start: date | None = None) -> date:
+    """Next Sunday strictly after `start`, well inside the booking window."""
+    day = start or TODAY
+    offset = (6 - day.weekday()) % 7
+    return day + timedelta(days=offset or 7)
+
+
+def booking_body(**overrides: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "name": "Ana Maria Lopez",
+        "phone": "+1 (813) 555-0199",
+        "email": "ana@example.com",
+        "vehicle": "suv",
+        "service": "wash",
+        "package": "signature",
+        "coating": False,
+        "locationType": "mobile",
+        "preferredDate": next_open_day().isoformat(),
+        "timeWindow": "morning",
+        "notes": "Please call at the gate, unit 4412",
+    }
+    body.update(overrides)
+    return body
+
+
+def make_fake_db(
+    *,
+    select: Callable[[str, Any], Any] | None = None,
+    insert: Callable[[str, Any], Any] | None = None,
+    update: Callable[[str, Any], Any] | None = None,
+    delete: Callable[[str, Any], Any] | None = None,
+) -> tuple[type, list[tuple[str, str, Any]]]:
+    """Return an index.SupabaseClient stand-in plus its call log.
+
+    Handlers receive ``(table, payload)`` and their return value is passed back
+    to the API. Update payloads are ``{"params": ..., "row": ...}``. Every call
+    is recorded as ``(method, table, payload)`` in the shared ``calls`` list.
+    """
+    calls: list[tuple[str, str, Any]] = []
+    handlers: dict[str, Callable[[str, Any], Any] | None] = {
+        "select": select,
+        "insert": insert,
+        "update": update,
+        "delete": delete,
+    }
+
+    async def dispatch(method: str, table: str, payload: Any) -> Any:
+        calls.append((method, table, payload))
+        handler = handlers[method]
+        if handler is None:
+            return [] if method == "select" else None
+        return handler(table, payload)
+
+    class FakeSupabase:
+        @classmethod
+        def from_env(cls) -> "FakeSupabase":
+            return cls()
+
+        async def __aenter__(self) -> "FakeSupabase":
+            return self
+
+        async def __aexit__(self, exc_type: Any, exc: Any, traceback: Any) -> bool:
+            return False
+
+        async def select(self, table: str, params: dict | None = None) -> Any:
+            return await dispatch("select", table, params)
+
+        async def insert(self, table: str, row: dict, returning: bool = True) -> Any:
+            return await dispatch("insert", table, row)
+
+        async def update(self, table: str, params: dict, row: dict) -> None:
+            await dispatch("update", table, {"params": params, "row": row})
+
+        async def delete(self, table: str, params: dict) -> None:
+            await dispatch("delete", table, params)
+
+    return FakeSupabase, calls
+
+
+def calls_of(calls: list[tuple[str, str, Any]], method: str) -> list[tuple[str, str, Any]]:
+    return [call for call in calls if call[0] == method]
+
+
+# A realistic order row: the tracking view must never echo the private columns.
+PRIVATE_ORDER: dict[str, Any] = {
+    "id": "9f8e7d6c-5b4a-4321-8765-0f1e2d3c4b5a",
+    "tracking_code": "GS-ABCD-EFGH",
+    "name": "Ana Maria Lopez",
+    "phone": "+1 (813) 555-0199",
+    "email": "ana.lopez@example.com",
+    "notes": "Please call at the gate, unit 4412",
+    "vehicle": "suv",
+    "service": "wash",
+    "location_type": "mobile",
+    "status": "in_progress",
+    "estimated_ready": "2026-12-11",
+    "timeline": [
+        {"status": "in_progress", "at": "2026-12-09T10:00:00Z", "note": "Work started"}
+    ],
+}
+
+PRIVATE_VALUES = (
+    "Lopez",
+    "Maria Lopez",
+    PRIVATE_ORDER["phone"],
+    "8135550199",
+    PRIVATE_ORDER["email"],
+    PRIVATE_ORDER["notes"],
+    "4412",
+    PRIVATE_ORDER["id"],
+)
+
+
+# ---------------------------------------------------------------------------
+# 1. Validation
+# ---------------------------------------------------------------------------
+
+
+def test_empty_body_reports_every_required_field(client: TestClient) -> None:
+    response = check(client.post("/api/bookings", json={}), 400)
+    body = response.json()
+    assert body["ok"] is False
+    assert body["error"] == "validation"
+    for field in (
+        "name",
+        "phone",
+        "vehicle",
+        "service",
+        "locationType",
+        "preferredDate",
+        "timeWindow",
+    ):
+        assert field in body["fields"], field
+        assert body["fields"][field] == "required"
+
+
+def test_bad_phone_is_rejected(client: TestClient) -> None:
+    response = check(client.post("/api/bookings", json=booking_body(phone="abc")), 400)
+    body = response.json()
+    assert body["error"] == "validation"
+    assert body["fields"] == {"phone": "invalid"}
+
+
+def test_unknown_vehicle_is_rejected(client: TestClient) -> None:
+    response = check(
+        client.post("/api/bookings", json=booking_body(vehicle="rocketship")), 400
+    )
+    body = response.json()
+    assert body["fields"] == {"vehicle": "invalid"}
+
+
+def test_preferred_date_far_future_and_past_are_out_of_range(client: TestClient) -> None:
+    offsets = (TODAY + timedelta(days=20), SHOP_TODAY - timedelta(days=1))
+    for when in offsets:
+        response = check(
+            client.post("/api/bookings", json=booking_body(preferredDate=when.isoformat())),
+            400,
+        )
+        body = response.json()
+        assert body["fields"]["preferredDate"] == "out_of_range", when.isoformat()
+
+
+def test_sunday_within_window_is_closed(client: TestClient) -> None:
+    """The shop is closed on Sundays (site hours + js/main.js agree).
+
+    The date is always a future Sunday inside the booking window. If this
+    fails with 200, the weekday numbering in api/index.py drifted from the
+    site data (date.weekday() is Monday-based, the site data is Sunday-based).
+    """
+    sunday = next_sunday()
+    # sanity: the chosen Sunday really is inside the shop's booking window
+    assert sunday.strftime("%A") == "Sunday"
+    assert SHOP_TODAY <= sunday <= SHOP_TODAY + timedelta(days=index.BOOKING_DAYS_AHEAD + 1)
+
+    response = client.post(
+        "/api/bookings", json=booking_body(preferredDate=sunday.isoformat())
+    )
+    assert response.status_code == 400, (
+        f"Sunday {sunday.isoformat()} must be rejected as closed; got "
+        f"{response.status_code} {response.json()}"
+    )
+    assert response.headers.get("cache-control") == "no-store"
+    body = response.json()
+    assert body["fields"]["preferredDate"] == "closed"
+
+
+def test_non_json_content_type_is_415(client: TestClient) -> None:
+    response = check(
+        client.post(
+            "/api/bookings",
+            content=b"{}",
+            headers={"Content-Type": "text/plain; charset=utf-8"},
+        ),
+        415,
+    )
+    assert response.json() == {"ok": False, "error": "content_type"}
+
+
+def test_malformed_json_is_400(client: TestClient) -> None:
+    response = check(
+        client.post(
+            "/api/bookings",
+            content=b'{"name": "Ana" ',
+            headers={"Content-Type": "application/json"},
+        ),
+        400,
+    )
+    body = response.json()
+    assert body["ok"] is False
+    assert body["error"] == "validation"
+    assert body["fields"] == {"body": "invalid"}
+
+
+# ---------------------------------------------------------------------------
+# 2. Tracking codes: shape, alphabet, normalisation
+# ---------------------------------------------------------------------------
+
+
+def test_generate_code_shape_and_alphabet() -> None:
+    for _ in range(300):
+        code = index.generate_code()
+        assert CODE_PATTERN.fullmatch(code), code
+        assert not (set(code) & LOOKALIKES), code
+        assert set(code[3:7] + code[8:12]) <= set(index.CODE_ALPHABET)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "GS-ABCD-EFGH",
+        "gs-abcd-efgh",
+        "Gs-AbCd-EfGh",
+        "  gs abcd efgh  ",
+        "gsabcd efgh",
+        "G S A B C D E F G H",
+        "gs demo 0002",
+    ],
+)
+def test_normalize_code_accepts_messy_input(raw: str) -> None:
+    expected = "GS-DEMO-0002" if "demo" in raw.lower() else "GS-ABCD-EFGH"
+    assert index.normalize_code(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        None,
+        12345,
+        "",
+        "   ",
+        "hello there",
+        "GS-ABCD-EFG",
+        "GS-ABCD-EFGH-EXTRA",
+        "not a tracking code",
+    ],
+)
+def test_normalize_code_rejects_garbage(raw: Any) -> None:
+    assert index.normalize_code(raw) is None
+
+
+# ---------------------------------------------------------------------------
+# 3. Uniqueness retry
+# ---------------------------------------------------------------------------
+
+
+def test_create_booking_retries_once_on_code_collision(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    attempts = {"insert": 0}
+
+    def insert(table: str, row: dict) -> list[dict]:
+        attempts["insert"] += 1
+        if attempts["insert"] == 1:
+            raise index.SupabaseError(409)
+        return [{"id": "b1", "tracking_code": "GS-ABCD-EFGH"}]
+
+    fake, calls = make_fake_db(insert=insert)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    result = asyncio.run(index.create_booking_with_code({"name": "Ana"}))
+
+    assert result == {"id": "b1", "tracking_code": "GS-ABCD-EFGH"}
+    inserts = calls_of(calls, "insert")
+    assert attempts["insert"] == 2
+    assert len(inserts) == 2
+    assert all(item[1] == "bookings" for item in inserts)
+    assert all(CODE_PATTERN.fullmatch(item[2]["tracking_code"]) for item in inserts)
+
+
+def test_create_booking_gives_up_after_five_collisions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def insert(table: str, row: dict) -> list[dict]:
+        raise index.SupabaseError(409, "23505")
+
+    fake, calls = make_fake_db(insert=insert)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    with pytest.raises(index.SupabaseError) as excinfo:
+        asyncio.run(index.create_booking_with_code({"name": "Ana"}))
+
+    assert excinfo.value.status == 409
+    assert index.CODE_ATTEMPTS == 5
+    assert len(calls_of(calls, "insert")) == 5
+
+
+def test_create_booking_does_not_retry_other_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def insert(table: str, row: dict) -> list[dict]:
+        raise index.SupabaseError(500)
+
+    fake, calls = make_fake_db(insert=insert)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    with pytest.raises(index.SupabaseError) as excinfo:
+        asyncio.run(index.create_booking_with_code({"name": "Ana"}))
+
+    assert excinfo.value.status == 500
+    assert len(calls_of(calls, "insert")) == 1
+
+
+# ---------------------------------------------------------------------------
+# 4. Tracking redaction
+# ---------------------------------------------------------------------------
+
+
+def test_tracking_payload_hides_personal_data() -> None:
+    payload = index._tracking_payload(dict(PRIVATE_ORDER), demo=False)
+    text = json.dumps(payload)
+
+    assert payload["first_name"] == "Ana"
+    assert "Ana" in text
+    assert "tracking_code" in payload and payload["tracking_code"] == "GS-ABCD-EFGH"
+    assert "demo" not in payload
+    for secret in PRIVATE_VALUES:
+        assert secret not in text, secret
+
+
+def test_track_route_hides_personal_data(
+    client: TestClient,
+    db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    event = {
+        "status": "in_progress",
+        "created_at": "2026-12-09T10:00:00Z",
+        "note": "Work started",
+    }
+
+    def select(table: str, params: Any) -> list[dict]:
+        return {
+            "bookings": [dict(PRIVATE_ORDER)],
+            "booking_events": [event],
+            "rate_limits": [],
+        }.get(table, [])
+
+    fake, calls = make_fake_db(select=select)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    monkeypatch.setattr(index.random, "random", lambda: 1.0)  # no housekeeping
+
+    response = check(client.get("/api/track/gs-abcd-efgh"), 200)
+    body = response.json()
+
+    assert body["ok"] is True
+    assert body["tracking_code"] == "GS-ABCD-EFGH"
+    assert body["first_name"] == "Ana"
+    assert body["status"] == "in_progress"
+    assert body["timeline"] == [
+        {"status": "in_progress", "at": "2026-12-09T10:00:00Z", "note": "Work started"}
+    ]
+    assert "demo" not in body
+    assert "Ana" in response.text
+    for secret in PRIVATE_VALUES:
+        assert secret not in response.text, secret
+
+    booking_selects = [
+        call for call in calls if call[0] == "select" and call[1] == "bookings"
+    ]
+    assert booking_selects
+
+
+def test_track_route_404_when_code_is_unknown(
+    client: TestClient,
+    db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake, calls = make_fake_db(select=lambda table, params: [])
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    monkeypatch.setattr(index.random, "random", lambda: 1.0)
+
+    response = check(client.get("/api/track/GS-ZZZZ-ZZZZ"), 404)
+    assert response.json() == {"ok": False, "error": "not_found"}
+    assert any(call[1] == "bookings" for call in calls)
+
+
+# ---------------------------------------------------------------------------
+# 5. Rate limit logic
+# ---------------------------------------------------------------------------
+
+
+def run_rate_limit(
+    monkeypatch: pytest.MonkeyPatch,
+    rows: list[dict] | None,
+    *,
+    key: str = "k",
+    limit: int = 5,
+    window: int = 600,
+) -> tuple[bool, list[tuple[str, str, Any]]]:
+    """Run check_rate_limit against a fake DB returning `rows` from select."""
+    monkeypatch.setattr(index, "is_demo", lambda: False)
+    monkeypatch.setattr(index.random, "random", lambda: 1.0)  # no housekeeping
+
+    fake, calls = make_fake_db(select=lambda table, params: list(rows or []))
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    allowed = asyncio.run(index.check_rate_limit(key, limit, window))
+    return allowed, calls
+
+
+def recent_window_start() -> str:
+    return index._iso_timestamp(datetime.now(timezone.utc))
+
+
+def test_rate_limit_blocks_at_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    allowed, calls = run_rate_limit(
+        monkeypatch,
+        [{"key": "k", "count": 5, "window_start": recent_window_start()}],
+    )
+    assert allowed is False
+    assert calls_of(calls, "insert") == []
+    assert calls_of(calls, "update") == []
+
+
+def test_rate_limit_counts_up_below_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    allowed, calls = run_rate_limit(
+        monkeypatch,
+        [{"key": "k", "count": 4, "window_start": recent_window_start()}],
+    )
+    assert allowed is True
+    updates = calls_of(calls, "update")
+    assert len(updates) == 1
+    assert updates[0][1] == "rate_limits"
+    assert updates[0][2]["row"] == {"count": 5}
+    assert updates[0][2]["params"] == {"key": "eq.k"}
+
+
+def test_rate_limit_inserts_first_hit(monkeypatch: pytest.MonkeyPatch) -> None:
+    allowed, calls = run_rate_limit(monkeypatch, [])
+    assert allowed is True
+    inserts = calls_of(calls, "insert")
+    assert len(inserts) == 1
+    insert_row = inserts[0][2]
+    assert inserts[0][1] == "rate_limits"
+    assert insert_row["key"] == "k"
+    assert insert_row["count"] == 1
+    assert isinstance(insert_row["window_start"], str)
+
+
+def test_rate_limit_resets_stale_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    stale = index._iso_timestamp(
+        datetime.now(timezone.utc) - timedelta(seconds=7200)
+    )
+    allowed, calls = run_rate_limit(
+        monkeypatch,
+        [{"key": "k", "count": 5, "window_start": stale}],
+    )
+    assert allowed is True
+    updates = calls_of(calls, "update")
+    assert len(updates) == 1
+    assert updates[0][2]["row"]["count"] == 1
+    assert updates[0][2]["row"]["window_start"] != stale
+
+
+def test_rate_limit_skips_database_in_demo_mode(
+    monkeypatch: pytest.MonkeyPatch, demo_env: None
+) -> None:
+    def explode(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("demo mode must not touch the database")
+
+    fake, calls = make_fake_db(select=explode, insert=explode, update=explode)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    assert asyncio.run(index.check_rate_limit("k", 5, 600)) is True
+    assert calls == []
+
+
+# ---------------------------------------------------------------------------
+# 6. Demo mode
+# ---------------------------------------------------------------------------
+
+
+def test_demo_booking_returns_sample_code(client: TestClient, demo_env: None) -> None:
+    response = check(client.post("/api/bookings", json=booking_body()), 200)
+    assert response.json() == {
+        "ok": True,
+        "tracking_code": "GS-DEMO-0001",
+        "demo": True,
+    }
+
+
+def test_demo_tracking_returns_seeded_order(client: TestClient, demo_env: None) -> None:
+    body = check(client.get("/api/track/GS-DEMO-0002"), 200).json()
+    assert body["ok"] is True
+    assert body["tracking_code"] == "GS-DEMO-0002"
+    assert body["status"] == "in_progress"
+    assert body["demo"] is True
+    assert body["first_name"] == "Ana"
+    assert body["timeline"]
+    assert "phone" not in body and "email" not in body and "notes" not in body
+
+
+def test_demo_tracking_accepts_lowercase_and_spaces(
+    client: TestClient, demo_env: None
+) -> None:
+    canonical = check(client.get("/api/track/GS-DEMO-0002"), 200).json()
+    messy = check(client.get("/api/track/gs%20demo%200002"), 200).json()
+    dashed = check(client.get("/api/track/gs-demo-0002"), 200).json()
+
+    def stable(body: dict) -> dict:
+        # Demo timestamps are rebuilt per request, so compare the public shape
+        # and the statuses rather than the exact clock values.
+        copy = dict(body)
+        copy["timeline"] = [event["status"] for event in body.get("timeline", [])]
+        return copy
+
+    assert stable(messy) == stable(canonical)
+    assert stable(dashed) == stable(canonical)
+
+
+def test_demo_unknown_and_malformed_codes_are_identical(
+    client: TestClient, demo_env: None
+) -> None:
+    unknown = check(client.get("/api/track/GS-ZZZZ-ZZZZ"), 404)
+    malformed = check(client.get("/api/track/definitely-not-a-code"), 404)
+
+    assert unknown.json() == {"ok": False, "error": "not_found"}
+    assert malformed.json() == unknown.json()
+    assert malformed.text == unknown.text
+
+
+def test_demo_config_lists_sample_codes(client: TestClient, demo_env: None) -> None:
+    body = check(client.get("/api/config"), 200).json()
+    assert body["demo"] is True
+    assert body["tracking_prefix"] == "GS"
+    assert body["sample_codes"] == DEMO_CODES
+    assert list(index.DEMO_CODES) == DEMO_CODES
+
+
+def test_config_without_database_hides_sample_codes(
+    client: TestClient, db_env: None
+) -> None:
+    body = check(client.get("/api/config"), 200).json()
+    assert body["demo"] is False
+    assert body["sample_codes"] == []
+
+
+# ---------------------------------------------------------------------------
+# Booking route with a database (fake) present
+# ---------------------------------------------------------------------------
+
+
+def test_booking_saved_with_database_writes_row_and_event(
+    client: TestClient,
+    db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def select(table: str, params: Any) -> list[dict]:
+        return []  # empty rate_limits table: first hit for this IP
+
+    def insert(table: str, row: dict) -> list[dict]:
+        if table == "bookings":
+            return [{"id": "b1", "tracking_code": row["tracking_code"]}]
+        return []
+
+    fake, calls = make_fake_db(select=select, insert=insert)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    monkeypatch.setattr(index.random, "random", lambda: 1.0)
+
+    response = check(client.post("/api/bookings", json=booking_body(notes="unit 4412")), 200)
+    body = response.json()
+
+    assert body["ok"] is True
+    assert CODE_PATTERN.fullmatch(body["tracking_code"])
+    assert "demo" not in body
+
+    inserts = calls_of(calls, "insert")
+    tables = [item[1] for item in inserts]
+    assert tables.count("bookings") == 1
+    assert tables.count("booking_events") == 1
+
+    booking_row = next(item[2] for item in inserts if item[1] == "bookings")
+    event_row = next(item[2] for item in inserts if item[1] == "booking_events")
+    assert booking_row["tracking_code"] == body["tracking_code"]
+    assert booking_row["status"] == "new"
+    assert event_row["booking_id"] == "b1"
+    assert event_row["status"] == "new"
+    assert event_row["customer_visible"] is True

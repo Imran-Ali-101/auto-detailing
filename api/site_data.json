@@ -1,0 +1,39 @@
+{
+  "trackingPrefix": "GS",
+  "vehicles": [
+    "sedan",
+    "suv",
+    "truck"
+  ],
+  "services": [
+    "wash",
+    "polish",
+    "ceramic",
+    "interior"
+  ],
+  "packages": [
+    "essential",
+    "signature",
+    "ultimate"
+  ],
+  "timeWindows": [
+    "morning",
+    "midday",
+    "afternoon"
+  ],
+  "locationTypes": [
+    "mobile",
+    "studio"
+  ],
+  "openWeekdays": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "closedWeekdays": [
+    0
+  ]
+}
