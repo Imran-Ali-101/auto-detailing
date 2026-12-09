@@ -19,7 +19,7 @@
   }
 
   /* Booking dates follow the shop's calendar day in Tampa, the same clock
-     api/book.js validates against, so every visitor sees the exact 14-day
+     api/index.py validates against, so every visitor sees the exact 14-day
      window the server accepts. */
   var shopDate = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/New_York',
@@ -148,6 +148,8 @@
           busy: false,
           demo: false,
           state: 'form',
+          trackingCode: '',
+          copied: false,
           errors: {}
         },
         bookingCfg: {
@@ -188,6 +190,40 @@
         bookingMin: '',
         bookingMax: '',
         bookingClosedDays: [],
+
+        /* ---------- Tracking ----------
+         * Labels are stored in both languages and resolved with this.lang at
+         * call time, so switching the language re-renders them without a
+         * reload and without caching a single-language string in state. */
+        tracking: {
+          code: '',
+          busy: false,
+          message: '',
+          messageKey: '',
+          result: null,
+          demoCodes: [],
+          announce: ''
+        },
+        trackingCfg: {
+          shop: '',
+          phone: '',
+          wa: '',
+          prefix: '',
+          waEn: '',
+          waEs: '',
+          invalidEn: '',
+          invalidEs: '',
+          notFoundEn: '',
+          notFoundEs: '',
+          errorEn: '',
+          errorEs: ''
+        },
+        trackingLabels: {
+          statuses: [],
+          vehicles: {},
+          services: {},
+          locations: {}
+        },
 
         init: function () {
           var self = this;
@@ -248,6 +284,7 @@
           this.initFaq();
           this.initMapLang();
           this.bookingInit();
+          if (document.querySelector('[data-tracking]')) this.trackingInit();
         },
 
         toggleMenu: function () {
@@ -285,6 +322,9 @@
              Validating again keeps the same keys and drops any field the
              visitor has already corrected. */
           if (Object.keys(this.booking.errors).length) this.bookingValidate();
+          /* The tracking message is bound straight to the panel copy, so keep
+             its key and rebuild it in the new language. */
+          if (this.tracking.messageKey) this.trackingSetMessage(this.tracking.messageKey);
           document.dispatchEvent(new CustomEvent('site:lang', { detail: lang }));
           if (this.contactForm.tried) this.contactValidate();
           this.contactForm.status = '';
@@ -772,7 +812,7 @@
         },
 
         /* ---------- Booking ----------
-         * The form posts to /api/book. Nothing is written from the browser
+         * The form posts to /api/bookings. Nothing is written from the browser
          * until the endpoint answers { ok: true }; errors never echo the
          * server response back to the visitor. */
 
@@ -987,7 +1027,7 @@
           if (!b.time) errors.time = 'time';
           if (!b.name.trim()) errors.name = 'name';
 
-          /* Same rule as api/book.js: length, allowed characters, 10 digits. */
+          /* Same rule as api/index.py: length, allowed characters, 10 digits. */
           var phone = b.phone.trim();
           if (
             phone.length < 7 ||
@@ -1057,7 +1097,7 @@
             website: b.website
           };
 
-          fetch('/api/book', {
+          fetch('/api/bookings', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -1076,6 +1116,8 @@
             .then(function (result) {
               if (result.ok && result.data.ok) {
                 b.demo = !!result.data.demo;
+                b.trackingCode = result.data.tracking_code || '';
+                b.copied = false;
                 b.state = 'done';
                 self.bookingAnnounceSuccess();
               } else {
@@ -1135,15 +1177,319 @@
             .replace(/\{service\}/g, this.bookingOptionLabel('booking-service', b.service))
             .replace(/\{vehicle\}/g, this.bookingOptionLabel('booking-vehicle', b.vehicle))
             .replace(/\{date\}/g, date)
-            .replace(/\{window\}/g, this.bookingTimeLabel(b.time));
+            .replace(/\{window\}/g, this.bookingTimeLabel(b.time))
+            .replace(/\{code\}/g, b.trackingCode);
 
           return fallback + '?text=' + encodeURIComponent(message);
+        },
+
+        /* Clipboard first, hidden textarea second. Either way the button reads
+           Copied for two seconds, and a fresh copy restarts that clock. */
+        bookingCopyCode: function () {
+          var code = this.booking.trackingCode;
+          if (!code) return;
+
+          var self = this;
+          var copied = function () {
+            self.booking.copied = true;
+            window.clearTimeout(self._bookingCopyTimer);
+            self._bookingCopyTimer = window.setTimeout(function () {
+              self.booking.copied = false;
+            }, 2000);
+          };
+          var fallback = function () {
+            var area = document.createElement('textarea');
+            area.value = code;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.top = '-1000px';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            try {
+              document.execCommand('copy');
+            } catch (error) {
+              /* The code is still on screen to select by hand. */
+            }
+            document.body.removeChild(area);
+            copied();
+          };
+
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(copied, fallback);
+          } else {
+            fallback();
+          }
         },
 
         bookingReset: function () {
           this.booking.state = 'form';
           this.booking.demo = false;
+          this.booking.trackingCode = '';
+          this.booking.copied = false;
           this.booking.errors = {};
+          window.clearTimeout(this._bookingCopyTimer);
+        },
+
+        /* ---------- Tracking ---------- */
+
+        trackingInit: function () {
+          var card = document.querySelector('[data-tracking]');
+          if (!card) return;
+
+          var data = card.dataset;
+          var cfg = this.trackingCfg;
+
+          cfg.shop = data.shop || '';
+          cfg.phone = data.phone || '';
+          cfg.wa = data.wa || '';
+          cfg.prefix = data.prefix || '';
+          cfg.waEn = data.waEn || '';
+          cfg.waEs = data.waEs || '';
+          cfg.invalidEn = data.invalidEn || '';
+          cfg.invalidEs = data.invalidEs || '';
+          cfg.notFoundEn = data.notFoundEn || '';
+          cfg.notFoundEs = data.notFoundEs || '';
+          cfg.errorEn = data.errorEn || '';
+          cfg.errorEs = data.errorEs || '';
+
+          /* The label block holds all four kinds of span; the data attribute
+             present on the span says which map it belongs to. Statuses keep
+             their document order because the stepper follows it. */
+          var labels = { statuses: [], vehicles: {}, services: {}, locations: {} };
+          card.querySelectorAll('.tracking-labels-data span').forEach(function (span) {
+            var s = span.dataset;
+
+            if (s.statusId) {
+              labels.statuses.push({ id: s.statusId, en: s.labelEn || '', es: s.labelEs || '' });
+            } else if (s.vehicleId) {
+              labels.vehicles[s.vehicleId] = { en: s.nameEn || '', es: s.nameEs || '' };
+            } else if (s.serviceId) {
+              labels.services[s.serviceId] = { en: s.nameEn || '', es: s.nameEs || '' };
+            } else if (s.locationId) {
+              labels.locations[s.locationId] = { en: s.nameEn || '', es: s.nameEs || '' };
+            }
+          });
+          this.trackingLabels = labels;
+
+          var self = this;
+          fetch('/api/config')
+            .then(function (response) {
+              return response.ok ? response.json() : null;
+            })
+            .then(function (body) {
+              if (!body || !Array.isArray(body.sample_codes)) return;
+              self.tracking.demoCodes = body.sample_codes.slice();
+            })
+            .catch(function () {
+              /* Demo chips are a convenience; the form works without them. */
+            });
+
+          var code = (new URLSearchParams(window.location.search).get('code') || '').trim();
+          if (!code) return;
+
+          this.tracking.code = code.toUpperCase();
+          this.trackingSubmit();
+        },
+
+        /* Typed codes read best in caps; the model is the source of truth so
+           the field and the request agree. */
+        trackingFormat: function () {
+          var code = (this.tracking.code || '').toUpperCase();
+          if (code !== this.tracking.code) this.tracking.code = code;
+          this.trackingSetMessage('');
+        },
+
+        /* The panel binds tracking.message directly, so it holds the resolved
+           copy; the key is kept to rebuild it when the language flips. */
+        trackingSetMessage: function (key) {
+          var cfg = this.trackingCfg;
+          this.tracking.messageKey = key || '';
+
+          if (!key) {
+            this.tracking.message = '';
+            return;
+          }
+
+          var pairs = {
+            invalid: { en: cfg.invalidEn, es: cfg.invalidEs },
+            notFound: { en: cfg.notFoundEn, es: cfg.notFoundEs },
+            error: { en: cfg.errorEn, es: cfg.errorEs }
+          };
+          var pair = pairs[key] || { en: '', es: '' };
+          this.tracking.message = this.lang === 'es' ? pair.es : pair.en;
+        },
+
+        trackingSubmit: function () {
+          var self = this;
+          var t = this.tracking;
+          if (t.busy) return;
+
+          var code = (t.code || '').trim().toUpperCase();
+          if (!code) {
+            this.trackingSetMessage('invalid');
+            return;
+          }
+
+          t.code = code;
+          t.announce = '';
+          t.busy = true;
+          this.trackingSetMessage('');
+
+          fetch('/api/track/' + encodeURIComponent(code))
+            .then(function (response) {
+              if (response.status === 404) {
+                t.result = null;
+                self.trackingSetMessage('notFound');
+                return null;
+              }
+              if (!response.ok) {
+                t.result = null;
+                self.trackingSetMessage('error');
+                return null;
+              }
+
+              return response.json().then(
+                function (body) {
+                  if (!body || typeof body !== 'object' || !body.ok) {
+                    t.result = null;
+                    self.trackingSetMessage('error');
+                    return;
+                  }
+                  t.result = body;
+                  self.trackingSetMessage('');
+                  t.announce = self.trackingStatusLabel();
+                },
+                function () {
+                  t.result = null;
+                  self.trackingSetMessage('error');
+                }
+              );
+            })
+            .catch(function () {
+              t.result = null;
+              self.trackingSetMessage('error');
+            })
+            .then(function () {
+              t.busy = false;
+            });
+        },
+
+        trackingUseDemo: function (code) {
+          this.tracking.code = (code || '').toUpperCase();
+          this.trackingSubmit();
+        },
+
+        trackingStatusLabel: function () {
+          var result = this.tracking.result;
+          if (!result || !result.status) return '';
+          return this.trackingStatusById(result.status);
+        },
+
+        trackingStatusById: function (id) {
+          if (!id) return '';
+
+          var statuses = this.trackingLabels.statuses;
+          for (var i = 0; i < statuses.length; i++) {
+            if (statuses[i].id === id) {
+              return this.lang === 'es' ? statuses[i].es : statuses[i].en;
+            }
+          }
+          return id;
+        },
+
+        /* Done, current, upcoming, in the order the status spans declare.
+           A cancelled request has no stepper at all. */
+        trackingSteps: function () {
+          var result = this.tracking.result;
+          if (!result || !result.status || result.status === 'cancelled') return [];
+
+          var lang = this.lang;
+          var list = [];
+          this.trackingLabels.statuses.forEach(function (item) {
+            if (item.id !== 'cancelled') list.push(item);
+          });
+
+          var current = -1;
+          list.forEach(function (item, index) {
+            if (item.id === result.status) current = index;
+          });
+
+          return list.map(function (item, index) {
+            var state = index < current ? 'done' : index === current ? 'current' : 'upcoming';
+            return {
+              id: item.id,
+              label: lang === 'es' ? item.es : item.en,
+              state: state
+            };
+          });
+        },
+
+        trackingIsCancelled: function () {
+          var result = this.tracking.result;
+          return !!(result && result.status === 'cancelled');
+        },
+
+        trackingFormatDate: function (iso) {
+          if (!iso) return '';
+
+          var date = new Date(iso);
+          if (isNaN(date.getTime())) return '';
+
+          return date.toLocaleString(this.lang === 'es' ? 'es-US' : 'en-US', {
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit'
+          });
+        },
+
+        /* Built from parts so the calendar day never moves with the timezone. */
+        trackingFormatDay: function (iso) {
+          var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+          if (!match) return '';
+
+          var date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+          return date.toLocaleDateString(this.lang === 'es' ? 'es-US' : 'en-US', {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric'
+          });
+        },
+
+        trackingMeta: function () {
+          var result = this.tracking.result;
+          if (!result) return '';
+
+          var lang = this.lang;
+          var lookup = function (map, id) {
+            var entry = map[id];
+            if (!entry) return '';
+            return lang === 'es' ? entry.es : entry.en;
+          };
+
+          var parts = [
+            lookup(this.trackingLabels.vehicles, result.vehicle),
+            lookup(this.trackingLabels.services, result.service),
+            lookup(this.trackingLabels.locations, result.location_type)
+          ];
+
+          return parts.filter(Boolean).join(' · ');
+        },
+
+        trackingWhatsAppHref: function () {
+          var cfg = this.trackingCfg;
+          var fallback = 'https://wa.me/' + cfg.wa;
+          var template = this.lang === 'es' ? cfg.waEs : cfg.waEn;
+          if (!template) return fallback;
+
+          var result = this.tracking.result;
+          var code = result && result.tracking_code ? result.tracking_code : this.tracking.code;
+          var message = template
+            .replace(/\{shop\}/g, cfg.shop)
+            .replace(/\{code\}/g, code || '');
+
+          return fallback + '?text=' + encodeURIComponent(message);
         }
       };
     });

@@ -378,3 +378,29 @@ console.log('built css/brand.css');
 
 await writeFile(join(root, 'js', 'tailwind.config.js'), tailwindConfig(), 'utf8');
 console.log('built js/tailwind.config.js');
+
+await mkdir(join(root, 'api'), { recursive: true });
+
+const siteData = {
+  trackingPrefix: data.tracking.prefix,
+  vehicles: data.quote.vehicles.map((vehicle) => vehicle.id),
+  services: data.quote.services.map((service) => service.id),
+  packages: data.packages.items.map((item) => item.id),
+  timeWindows: data.pages.booking.times.map((slot) => slot.id),
+  locationTypes: ['mobile', 'studio'],
+  openWeekdays: data.hours
+    .filter((row) => !row.closed)
+    .flatMap((row) => row.weekdays)
+    .sort((a, b) => a - b),
+  closedWeekdays: data.hours
+    .filter((row) => row.closed)
+    .flatMap((row) => row.weekdays)
+    .sort((a, b) => a - b)
+};
+
+await writeFile(
+  join(root, 'api', 'site_data.json'),
+  `${JSON.stringify(siteData, null, 2)}\n`,
+  'utf8'
+);
+console.log('built api/site_data.json');

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{page.seo.title}}</title>
   <meta name="description" content="{{page.seo.description}}">
+  {{#if page.noindex}}<meta name="robots" content="noindex">{{/if}}
   <meta property="og:title" content="{{page.seo.title}}">
   <meta property="og:description" content="{{page.seo.description}}">
   <meta property="og:type" content="website">

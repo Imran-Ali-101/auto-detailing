@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Booking | Gulf Standard auto detailing in Tampa</title>
   <meta name="description" content="Request a detailing appointment at Gulf Standard in Tampa. Tell us the car, the work and when you would like to come in. We confirm by call or text.">
+
   <meta property="og:title" content="Booking | Gulf Standard auto detailing in Tampa">
   <meta property="og:description" content="Request a detailing appointment at Gulf Standard in Tampa. Tell us the car, the work and when you would like to come in. We confirm by call or text.">
   <meta property="og:type" content="website">
@@ -53,6 +54,8 @@
 
           <li><a href="contact.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Contact" data-es="Contacto">Contact</span></a></li>
 
+          <li><a href="tracking.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Track your car" data-es="Rastrea tu auto">Track your car</span></a></li>
+
         </ul>
         <div class="lang" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
           <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('en')" :class="lang === 'en' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'en'" lang="en">EN</button>
@@ -91,8 +94,8 @@
         data-shop="Gulf Standard"
         data-phone="+18135550147"
         data-wa="18135550147"
-        data-wa-success-en="Hi {shop}, I sent a booking request: {service} for my {vehicle}, {date}, {window}. Can you confirm?"
-        data-wa-success-es="Hola {shop}, envié una solicitud: {service} para mi {vehicle}, {date}, {window}. ¿Me confirman?"
+        data-wa-success-en="Hi {shop}, I sent a booking request: {service} for my {vehicle}, {date}, {window}. Tracking code {code}. Can you confirm?"
+        data-wa-success-es="Hola {shop}, envié una solicitud: {service} para mi {vehicle}, {date}, {window}. Código de seguimiento {code}. ¿Me confirman?"
         data-service-error-en="Choose a service."
         data-service-error-es="Elige un servicio."
         data-vehicle-error-en="Choose a vehicle type."
@@ -294,7 +297,19 @@
           </div>
           <h2 class="booking-result-title" tabindex="-1" data-en="Request received" data-es="Solicitud recibida">Request received</h2>
           <p class="booking-result-body" data-en="We will confirm by call or text." data-es="Te confirmamos por llamada o mensaje.">We will confirm by call or text.</p>
-          <p class="booking-demo" x-show="booking.demo" data-en="Demo mode: nothing was saved." data-es="Modo demo: no se guardó nada.">Demo mode: nothing was saved.</p>
+          <p class="booking-demo" x-show="booking.demo" data-en="Demo: nothing was saved" data-es="Demo: no se guardó nada">Demo: nothing was saved</p>
+          <div class="booking-code-block" x-show="booking.trackingCode" x-cloak>
+            <p class="booking-code-label" data-en="Your tracking code" data-es="Tu código de seguimiento">Your tracking code</p>
+            <p class="booking-code" x-text="booking.trackingCode"></p>
+            <div class="booking-code-actions">
+              <button type="button" class="btn btn-quiet booking-copy" @click="bookingCopyCode()">
+                <i data-lucide="copy" class="icon" aria-hidden="true"></i>
+                <span x-show="!booking.copied" data-en="Copy code" data-es="Copiar código">Copy code</span>
+                <span x-show="booking.copied" x-cloak data-en="Copied" data-es="Copiado">Copied</span>
+              </button>
+              <a class="text-link" :href="'tracking.html?code=' + encodeURIComponent(booking.trackingCode)"><span data-en="Track this car" data-es="Rastrea este auto">Track this car</span></a>
+            </div>
+          </div>
           <div class="booking-result-actions">
             <a class="btn btn-primary" :href="bookingWhatsAppHref()" target="_blank" rel="noopener">
               <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
@@ -361,6 +376,7 @@
             <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">WhatsApp</a>
           </p>
           <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="mailto:hello@gulf.example">hello@gulf.example</a>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="tracking.html" data-en="Track your car" data-es="Rastrea tu auto">Track your car</a>
         </div>
       </div>
     </div>

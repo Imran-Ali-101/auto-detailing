@@ -376,8 +376,8 @@ const site = {
           "es": "Te confirmamos por llamada o mensaje."
         },
         "demo": {
-          "en": "Demo mode: nothing was saved.",
-          "es": "Modo demo: no se guardó nada."
+          "en": "Demo: nothing was saved",
+          "es": "Demo: no se guardó nada"
         },
         "whatsapp": {
           "en": "Confirm on WhatsApp",
@@ -388,8 +388,24 @@ const site = {
           "es": "Manda otra solicitud"
         },
         "waMessage": {
-          "en": "Hi {shop}, I sent a booking request: {service} for my {vehicle}, {date}, {window}. Can you confirm?",
-          "es": "Hola {shop}, envié una solicitud: {service} para mi {vehicle}, {date}, {window}. ¿Me confirman?"
+          "en": "Hi {shop}, I sent a booking request: {service} for my {vehicle}, {date}, {window}. Tracking code {code}. Can you confirm?",
+          "es": "Hola {shop}, envié una solicitud: {service} para mi {vehicle}, {date}, {window}. Código de seguimiento {code}. ¿Me confirman?"
+        },
+        "codeLabel": {
+          "en": "Your tracking code",
+          "es": "Tu código de seguimiento"
+        },
+        "copy": {
+          "en": "Copy code",
+          "es": "Copiar código"
+        },
+        "copied": {
+          "en": "Copied",
+          "es": "Copiado"
+        },
+        "track": {
+          "en": "Track this car",
+          "es": "Rastrea este auto"
         }
       },
       "error": {
@@ -410,7 +426,175 @@ const site = {
           "es": "Manda un WhatsApp"
         }
       }
+    },
+    "tracking": {
+      "noindex": true,
+      "seo": {
+        "title": "Track your car | Gulf Standard auto detailing",
+        "description": "Check the status of your detailing request at Gulf Standard in Tampa with the code from your booking."
+      },
+      "heading": {
+        "en": "Track your car",
+        "es": "Rastrea tu auto"
+      },
+      "lede": {
+        "en": "Enter the code from your booking to see where your car is.",
+        "es": "Escribe el código de tu reserva para ver dónde está tu auto."
+      },
+      "form": {
+        "label": {
+          "en": "Tracking code",
+          "es": "Código de seguimiento"
+        },
+        "hint": {
+          "en": "It looks like GS-1234-5678. Paste it with or without dashes.",
+          "es": "Se ve así: GS-1234-5678. Pégalo con o sin guiones."
+        },
+        "placeholder": "GS-XXXX-XXXX",
+        "submit": {
+          "en": "Track",
+          "es": "Rastrear"
+        },
+        "loading": {
+          "en": "Looking it up...",
+          "es": "Buscando..."
+        },
+        "invalid": {
+          "en": "That code does not look complete. Check it and try again.",
+          "es": "Ese código no se ve completo. Revísalo e inténtalo otra vez."
+        },
+        "notFound": {
+          "en": "We could not find that code. Check it, or call us and we will look it up.",
+          "es": "No encontramos ese código. Revísalo, o llámanos y lo buscamos."
+        },
+        "error": {
+          "en": "Something went wrong on the way. Try again, or call us.",
+          "es": "Algo salió mal en el camino. Inténtalo otra vez, o llámanos."
+        },
+        "demoLabel": {
+          "en": "Demo codes",
+          "es": "Códigos de ejemplo"
+        },
+        "demoNote": {
+          "en": "Demo: nothing was saved",
+          "es": "Demo: no se guardó nada"
+        }
+      },
+      "result": {
+        "codeLabel": {
+          "en": "Tracking code",
+          "es": "Código de seguimiento"
+        },
+        "statusLabel": {
+          "en": "Now",
+          "es": "Ahora"
+        },
+        "timelineLabel": {
+          "en": "History",
+          "es": "Historial"
+        },
+        "estimatedLabel": {
+          "en": "Estimated ready",
+          "es": "Listo, estimado"
+        },
+        "call": {
+          "en": "Call the studio",
+          "es": "Llama al estudio"
+        },
+        "whatsapp": {
+          "en": "WhatsApp",
+          "es": "WhatsApp"
+        },
+        "waMessage": {
+          "en": "Hi {shop}, I am asking about my car, tracking code {code}.",
+          "es": "Hola {shop}, pregunto por mi auto, código {code}."
+        },
+        "cancelledTitle": {
+          "en": "This request was cancelled",
+          "es": "Esta solicitud fue cancelada"
+        },
+        "cancelledBody": {
+          "en": "If that is a surprise, call us and we will sort it out.",
+          "es": "Si no esperabas esto, llámanos y lo aclaramos."
+        }
+      },
+      "statuses": [
+        {
+          "id": "new",
+          "label": {
+            "en": "Request received",
+            "es": "Solicitud recibida"
+          }
+        },
+        {
+          "id": "confirmed",
+          "label": {
+            "en": "Confirmed",
+            "es": "Confirmada"
+          }
+        },
+        {
+          "id": "checked_in",
+          "label": {
+            "en": "Car arrived",
+            "es": "Auto recibido"
+          }
+        },
+        {
+          "id": "in_progress",
+          "label": {
+            "en": "In progress",
+            "es": "En proceso"
+          }
+        },
+        {
+          "id": "quality_check",
+          "label": {
+            "en": "Final check",
+            "es": "Revisión final"
+          }
+        },
+        {
+          "id": "ready",
+          "label": {
+            "en": "Ready for pickup",
+            "es": "Listo para recoger"
+          }
+        },
+        {
+          "id": "completed",
+          "label": {
+            "en": "Completed",
+            "es": "Completado"
+          }
+        },
+        {
+          "id": "cancelled",
+          "label": {
+            "en": "Cancelled",
+            "es": "Cancelado"
+          }
+        }
+      ],
+      "strip": {
+        "heading": {
+          "en": "Already booked?",
+          "es": "¿Ya reservaste?"
+        },
+        "note": {
+          "en": "Track your car with the code from your booking.",
+          "es": "Rastrea tu auto con el código de tu reserva."
+        },
+        "placeholder": "GS-XXXX-XXXX",
+        "submit": {
+          "en": "Track",
+          "es": "Rastrear"
+        }
+      }
     }
+  },
+  "tracking": {
+    "prefix": "GS"
   },
   "contact": {
     "phoneDisplay": "(813) 555-0147",
@@ -809,8 +993,17 @@ const site = {
         "href": "contact.html",
         "en": "Contact",
         "es": "Contacto"
+      },
+      {
+        "href": "tracking.html",
+        "en": "Track your car",
+        "es": "Rastrea tu auto"
       }
     ],
+    "track": {
+      "en": "Track your car",
+      "es": "Rastrea tu auto"
+    },
     "footer": {
       "visit": {
         "en": "Visit",

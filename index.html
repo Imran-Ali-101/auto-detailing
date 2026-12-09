@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gulf Standard | Auto detailing in Tampa, FL</title>
   <meta name="description" content="A sample template for a premium auto detailing studio in Tampa, Florida. Paint, interior and protection work for cars that live outdoors.">
+
   <meta property="og:title" content="Gulf Standard | Auto detailing in Tampa, FL">
   <meta property="og:description" content="A sample template for a premium auto detailing studio in Tampa, Florida. Paint, interior and protection work for cars that live outdoors.">
   <meta property="og:type" content="website">
@@ -52,6 +53,8 @@
           <li><a href="booking.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Booking" data-es="Reservar">Booking</span></a></li>
 
           <li><a href="contact.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Contact" data-es="Contacto">Contact</span></a></li>
+
+          <li><a href="tracking.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Track your car" data-es="Rastrea tu auto">Track your car</span></a></li>
 
         </ul>
         <div class="lang" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
@@ -629,6 +632,20 @@
       </div>
     </section>
 
+    <section class="track-strip wrap" aria-labelledby="track-strip-title">
+      <div class="track-strip-inner">
+        <div class="track-strip-copy">
+          <h2 id="track-strip-title" data-en="Already booked?" data-es="¿Ya reservaste?">Already booked?</h2>
+          <p data-en="Track your car with the code from your booking." data-es="Rastrea tu auto con el código de tu reserva.">Track your car with the code from your booking.</p>
+        </div>
+        <form class="track-strip-form" action="tracking.html" method="get">
+          <label class="sr-only" for="track-strip-code" data-en="Tracking code" data-es="Código de seguimiento">Tracking code</label>
+          <input id="track-strip-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GS-XXXX-XXXX">
+          <button class="btn btn-outline" type="submit" data-en="Track" data-es="Rastrear">Track</button>
+        </form>
+      </div>
+    </section>
+
     <section class="faq wrap" id="faq" aria-labelledby="faq-title">
       <div class="section-head" data-reveal>
         <h2 id="faq-title" data-en="A few things people ask" data-es="Algunas cosas que preguntan">A few things people ask</h2>
@@ -726,6 +743,7 @@
             <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">WhatsApp</a>
           </p>
           <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="mailto:hello@gulf.example">hello@gulf.example</a>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="tracking.html" data-en="Track your car" data-es="Rastrea tu auto">Track your car</a>
         </div>
       </div>
     </div>

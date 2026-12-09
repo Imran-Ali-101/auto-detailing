@@ -2791,9 +2791,466 @@ img-comparison-slider .compare-pane[slot="first"] {
   line-height: 1.45;
 }
 
+/* The code the visitor has to keep. A hairline panel, no fill trickery, so
+   it reads as a receipt line rather than a badge. */
+.booking-code-block {
+  display: grid;
+  gap: 8px;
+  justify-self: start;
+  width: 100%;
+  max-width: 380px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+
+.booking-code-label {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.booking-code {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.booking-code-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 2px;
+}
+
+.booking-copy {
+  gap: 0.4rem;
+  font-size: var(--text-sm);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .booking-spinner {
     animation: none;
+  }
+}
+
+/* ---------- Track strip (home) ----------
+ * A quiet band between the service area and the FAQ: one line of copy and
+ * one field. Hairline top, real section padding below. */
+
+.track-strip {
+  padding-block: clamp(28px, 4vw, 48px);
+  border-top: 1px solid var(--border);
+}
+
+.track-strip-inner {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.track-strip-copy h2 {
+  font-size: var(--text-lg);
+  letter-spacing: -0.01em;
+  line-height: var(--leading-tight);
+}
+
+.track-strip-copy p {
+  max-width: 46ch;
+  margin-top: 6px;
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.track-strip-form {
+  display: flex;
+  gap: 10px;
+}
+
+/* Same box as .field input, minus the field wrapper. */
+.track-strip-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  letter-spacing: 0.03em;
+}
+
+.track-strip-form input:focus-visible {
+  outline: 2px solid var(--copper);
+  outline-offset: 2px;
+}
+
+.track-strip-form .btn {
+  flex: none;
+  height: 48px;
+}
+
+@media (min-width: 720px) {
+  .track-strip-inner {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--sp-6);
+  }
+}
+
+/* ---------- Tracking ---------- */
+
+.tracking-panel {
+  padding-bottom: var(--section-y);
+}
+
+/* Clear the fixed mobile bar, same as the booking panel. */
+@media (max-width: 899px) {
+  .tracking-panel {
+    padding-bottom: calc(var(--section-y) + 72px);
+  }
+}
+
+.tracking-card {
+  display: grid;
+  gap: var(--sp-5);
+  max-width: 720px;
+  padding: clamp(20px, 3.5vw, 36px);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.tracking-form {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+/* The code is typed in caps; spacing keeps the dashes readable. */
+.tracking-form input {
+  font-family: var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Same label swap as the booking submit; the floor stops the width jump. */
+.tracking-submit {
+  min-width: 184px;
+}
+
+.tracking-demo {
+  display: grid;
+  gap: 8px;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+
+.tracking-demo-label {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.tracking-demo-note {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.tracking-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tracking-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.tracking-chip:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+.tracking-result {
+  display: grid;
+  gap: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.tracking-result-head {
+  display: grid;
+  gap: 4px;
+}
+
+.tracking-code {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.tracking-current {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: var(--leading-tight);
+}
+
+.tracking-meta {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* Stepper: one dot per status, a hairline through the dot centres. */
+.tracking-steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tracking-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 18px;
+}
+
+.tracking-step:last-child {
+  padding-bottom: 0;
+}
+
+.tracking-step::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5.5px;
+  width: 1px;
+  background: var(--border);
+}
+
+.tracking-step:first-child::before {
+  top: 10px;
+}
+
+.tracking-step:last-child::before {
+  bottom: calc(100% - 10px);
+}
+
+.tracking-step:only-child::before {
+  display: none;
+}
+
+.tracking-step-dot {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.tracking-step-label {
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.tracking-step.is-done .tracking-step-dot {
+  border-color: var(--teal);
+  background: var(--teal);
+}
+
+.tracking-step.is-done .tracking-step-label {
+  color: var(--text-soft);
+}
+
+.tracking-step.is-current .tracking-step-dot {
+  border-color: var(--copper);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--copper) 16%, transparent);
+}
+
+.tracking-step.is-current .tracking-step-label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tracking-step.is-upcoming .tracking-step-dot {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.tracking-step.is-upcoming .tracking-step-label {
+  color: var(--text-faint);
+}
+
+/* History: smaller dots, one line per event. */
+.tracking-timeline-wrap h2 {
+  color: var(--text-faint);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.tracking-timeline {
+  display: grid;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tracking-event {
+  position: relative;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 14px;
+}
+
+.tracking-event:last-child {
+  padding-bottom: 0;
+}
+
+.tracking-event::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3.5px;
+  width: 1px;
+  background: var(--border);
+}
+
+.tracking-event:first-child::before {
+  top: 8px;
+}
+
+.tracking-event:last-child::before {
+  bottom: calc(100% - 8px);
+}
+
+.tracking-event:only-child::before {
+  display: none;
+}
+
+.tracking-event-dot {
+  position: relative;
+  z-index: 1;
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.tracking-event-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.tracking-event-status {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.tracking-event-time {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.tracking-event-note {
+  flex-basis: 100%;
+  color: var(--text-soft);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.tracking-estimate {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.tracking-estimate span:first-child {
+  color: var(--text-faint);
+}
+
+.tracking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tracking-cancelled {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+
+.tracking-cancelled h2 {
+  font-size: var(--text-md);
+  letter-spacing: -0.01em;
+  line-height: var(--leading-tight);
+}
+
+.tracking-cancelled p {
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tracking-chip {
+    transition: none;
   }
 }
 

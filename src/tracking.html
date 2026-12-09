@@ -1,0 +1,131 @@
+{{> site-head}}
+<body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
+{{> site-header}}
+
+  <main id="main">
+    <section class="page-hero tracking-hero wrap" aria-labelledby="page-title">
+      <h1 id="page-title" data-en="{{pages.tracking.heading.en}}" data-es="{{pages.tracking.heading.es}}">{{pages.tracking.heading.en}}</h1>
+      <p class="lede" data-en="{{pages.tracking.lede.en}}" data-es="{{pages.tracking.lede.es}}">{{pages.tracking.lede.en}}</p>
+    </section>
+
+    <section class="tracking-panel wrap" aria-labelledby="page-title">
+      <div class="tracking-card" data-reveal data-tracking
+        data-shop="{{shop.name}}"
+        data-phone="{{contact.phoneHref}}"
+        data-wa="{{contact.whatsappDigits}}"
+        data-prefix="{{tracking.prefix}}"
+        data-wa-en="{{pages.tracking.result.waMessage.en}}"
+        data-wa-es="{{pages.tracking.result.waMessage.es}}"
+        data-invalid-en="{{pages.tracking.form.invalid.en}}"
+        data-invalid-es="{{pages.tracking.form.invalid.es}}"
+        data-not-found-en="{{pages.tracking.form.notFound.en}}"
+        data-not-found-es="{{pages.tracking.form.notFound.es}}"
+        data-error-en="{{pages.tracking.form.error.en}}"
+        data-error-es="{{pages.tracking.form.error.es}}">
+
+        <div class="tracking-labels-data" hidden aria-hidden="true">
+          {{#each pages.tracking.statuses}}
+          <span data-status-id="{{id}}" data-label-en="{{label.en}}" data-label-es="{{label.es}}"></span>
+          {{/each}}
+          {{#each quote.vehicles}}
+          <span data-vehicle-id="{{id}}" data-name-en="{{name.en}}" data-name-es="{{name.es}}"></span>
+          {{/each}}
+          {{#each quote.services}}
+          <span data-service-id="{{id}}" data-name-en="{{name.en}}" data-name-es="{{name.es}}"></span>
+          {{/each}}
+          <span data-location-id="mobile" data-name-en="{{pages.booking.form.locationMobile.en}}" data-name-es="{{pages.booking.form.locationMobile.es}}"></span>
+          <span data-location-id="studio" data-name-en="{{pages.booking.form.locationStudio.en}}" data-name-es="{{pages.booking.form.locationStudio.es}}"></span>
+        </div>
+
+        <form class="tracking-form" @submit.prevent="trackingSubmit()" novalidate>
+          <div class="field">
+            <label for="tracking-code" data-en="{{pages.tracking.form.label.en}}" data-es="{{pages.tracking.form.label.es}}">{{pages.tracking.form.label.en}}</label>
+            <input id="tracking-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="{{pages.tracking.form.placeholder}}" x-model="tracking.code" @input="trackingFormat()" :aria-invalid="tracking.message ? 'true' : 'false'" aria-describedby="tracking-code-hint tracking-code-error">
+            <p class="field-hint" id="tracking-code-hint" data-en="{{pages.tracking.form.hint.en}}" data-es="{{pages.tracking.form.hint.es}}">{{pages.tracking.form.hint.en}}</p>
+            <p class="field-error" id="tracking-code-error" x-show="tracking.message" x-text="tracking.message" x-cloak></p>
+          </div>
+
+          <div class="form-actions tracking-submit-row">
+            <button class="btn btn-primary tracking-submit" type="submit" :disabled="tracking.busy">
+              <span class="booking-spinner" x-show="tracking.busy" x-cloak aria-hidden="true"></span>
+              <span x-show="!tracking.busy" data-en="{{pages.tracking.form.submit.en}}" data-es="{{pages.tracking.form.submit.es}}">{{pages.tracking.form.submit.en}}</span>
+              <span x-show="tracking.busy" x-cloak data-en="{{pages.tracking.form.loading.en}}" data-es="{{pages.tracking.form.loading.es}}">{{pages.tracking.form.loading.en}}</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="tracking-demo" x-show="tracking.demoCodes.length" x-cloak>
+          <p class="tracking-demo-label" data-en="{{pages.tracking.form.demoLabel.en}}" data-es="{{pages.tracking.form.demoLabel.es}}">{{pages.tracking.form.demoLabel.en}}</p>
+          <div class="tracking-chips">
+            <template x-for="c in tracking.demoCodes" :key="c">
+              <button type="button" class="tracking-chip" x-text="c" @click="trackingUseDemo(c)"></button>
+            </template>
+          </div>
+          <p class="tracking-demo-note" data-en="{{pages.tracking.form.demoNote.en}}" data-es="{{pages.tracking.form.demoNote.es}}">{{pages.tracking.form.demoNote.en}}</p>
+        </div>
+
+        <p class="sr-only" role="status" aria-live="polite" x-text="tracking.announce"></p>
+
+        <div class="tracking-result" x-show="tracking.result" x-cloak>
+          <header class="tracking-result-head">
+            <p class="tracking-code" x-text="tracking.result && tracking.result.tracking_code"></p>
+            <p class="tracking-current" x-text="trackingStatusLabel()"></p>
+            <p class="tracking-meta" x-text="trackingMeta()"></p>
+          </header>
+
+          <div class="tracking-cancelled" x-show="trackingIsCancelled()">
+            <h2 data-en="{{pages.tracking.result.cancelledTitle.en}}" data-es="{{pages.tracking.result.cancelledTitle.es}}">{{pages.tracking.result.cancelledTitle.en}}</h2>
+            <p data-en="{{pages.tracking.result.cancelledBody.en}}" data-es="{{pages.tracking.result.cancelledBody.es}}">{{pages.tracking.result.cancelledBody.en}}</p>
+          </div>
+
+          <ol class="tracking-steps" x-show="!trackingIsCancelled()">
+            <template x-for="step in trackingSteps()" :key="step.id">
+              <li class="tracking-step" :class="'is-' + step.state">
+                <span class="tracking-step-dot" aria-hidden="true"></span>
+                <span class="tracking-step-label" x-text="step.label"></span>
+              </li>
+            </template>
+          </ol>
+
+          <div class="tracking-timeline-wrap">
+            <h2 data-en="{{pages.tracking.result.timelineLabel.en}}" data-es="{{pages.tracking.result.timelineLabel.es}}">{{pages.tracking.result.timelineLabel.en}}</h2>
+            <ol class="tracking-timeline">
+              <template x-for="(ev, i) in (tracking.result ? tracking.result.timeline : [])" :key="i">
+                <li class="tracking-event">
+                  <span class="tracking-event-dot" aria-hidden="true"></span>
+                  <span class="tracking-event-body">
+                    <span class="tracking-event-status" x-text="trackingStatusById(ev.status)"></span>
+                    <span class="tracking-event-time" x-text="trackingFormatDate(ev.at)"></span>
+                    <span class="tracking-event-note" x-show="ev.note" x-text="ev.note"></span>
+                  </span>
+                </li>
+              </template>
+            </ol>
+          </div>
+
+          <p class="tracking-estimate" x-show="tracking.result && tracking.result.estimated_ready">
+            <span data-en="{{pages.tracking.result.estimatedLabel.en}}" data-es="{{pages.tracking.result.estimatedLabel.es}}">{{pages.tracking.result.estimatedLabel.en}}</span>
+            <span x-text="trackingFormatDay(tracking.result && tracking.result.estimated_ready)"></span>
+          </p>
+
+          <div class="tracking-actions">
+            <a class="btn btn-primary" href="tel:{{contact.phoneHref}}">
+              <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+              <span data-en="{{pages.tracking.result.call.en}}" data-es="{{pages.tracking.result.call.es}}">{{pages.tracking.result.call.en}}</span>
+            </a>
+            <a class="btn btn-outline" :href="trackingWhatsAppHref()" target="_blank" rel="noopener">
+              <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+              <span data-en="{{pages.tracking.result.whatsapp.en}}" data-es="{{pages.tracking.result.whatsapp.es}}">{{pages.tracking.result.whatsapp.en}}</span>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+{{> site-footer}}
+{{> mobile-bar}}
+{{> site-scripts}}
+</body>
+</html>

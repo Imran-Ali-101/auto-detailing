@@ -187,6 +187,18 @@
           <h2 class="booking-result-title" tabindex="-1" data-en="{{pages.booking.success.heading.en}}" data-es="{{pages.booking.success.heading.es}}">{{pages.booking.success.heading.en}}</h2>
           <p class="booking-result-body" data-en="{{pages.booking.success.body.en}}" data-es="{{pages.booking.success.body.es}}">{{pages.booking.success.body.en}}</p>
           <p class="booking-demo" x-show="booking.demo" data-en="{{pages.booking.success.demo.en}}" data-es="{{pages.booking.success.demo.es}}">{{pages.booking.success.demo.en}}</p>
+          <div class="booking-code-block" x-show="booking.trackingCode" x-cloak>
+            <p class="booking-code-label" data-en="{{pages.booking.success.codeLabel.en}}" data-es="{{pages.booking.success.codeLabel.es}}">{{pages.booking.success.codeLabel.en}}</p>
+            <p class="booking-code" x-text="booking.trackingCode"></p>
+            <div class="booking-code-actions">
+              <button type="button" class="btn btn-quiet booking-copy" @click="bookingCopyCode()">
+                <i data-lucide="copy" class="icon" aria-hidden="true"></i>
+                <span x-show="!booking.copied" data-en="{{pages.booking.success.copy.en}}" data-es="{{pages.booking.success.copy.es}}">{{pages.booking.success.copy.en}}</span>
+                <span x-show="booking.copied" x-cloak data-en="{{pages.booking.success.copied.en}}" data-es="{{pages.booking.success.copied.es}}">{{pages.booking.success.copied.en}}</span>
+              </button>
+              <a class="text-link" :href="'tracking.html?code=' + encodeURIComponent(booking.trackingCode)"><span data-en="{{pages.booking.success.track.en}}" data-es="{{pages.booking.success.track.es}}">{{pages.booking.success.track.en}}</span></a>
+            </div>
+          </div>
           <div class="booking-result-actions">
             <a class="btn btn-primary" :href="bookingWhatsAppHref()" target="_blank" rel="noopener">
               <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
