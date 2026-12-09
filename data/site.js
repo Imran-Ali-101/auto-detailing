@@ -1114,7 +1114,11 @@ const site = {
       "en": "Get a quote",
       "es": "Pide una cotización"
     },
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "admin": {
+      "en": "Admin",
+      "es": "Admin"
+    }
   },
   "faq": {
     "heading": {
