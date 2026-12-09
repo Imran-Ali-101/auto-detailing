@@ -11,7 +11,7 @@ tailwind.config = {
         ink: {
           DEFAULT: '#15211f',
           soft: '#4f5d59',
-          faint: '#79847f'
+          faint: '#5c6763'
         },
         teal: {
           DEFAULT: '#14575b',

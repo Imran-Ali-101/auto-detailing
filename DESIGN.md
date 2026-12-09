@@ -32,7 +32,7 @@ build.
 | `--paper` | `#FBFBF7` | Raised surfaces, mobile menu, sticky bar. |
 | `--ink` | `#15211F` | Headings and body text. Near-black with a green undertone. |
 | `--ink-soft` | `#4F5D59` | Secondary text. 6.3:1 on bone. |
-| `--ink-faint` | `#79847F` | Small non-essential text only. |
+| `--ink-faint` | `#5C6763` | Small secondary text that now meets AA. |
 | `--teal` | `#14575B` | Primary buttons, brand marks, links. 7.4:1 on bone. |
 | `--teal-deep` | `#0B3639` | Footer, button hover, strong bands. |
 | `--copper` | `#B4693F` | Small accents, focus rings, the sun. Never body text. |

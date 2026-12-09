@@ -503,7 +503,7 @@ const site = {
       "paper": "#fbfbf7",
       "ink": "#15211f",
       "inkSoft": "#4f5d59",
-      "inkFaint": "#79847f",
+      "inkFaint": "#5c6763",
       "teal": "#14575b",
       "tealDeep": "#0b3639",
       "copper": "#b4693f",
