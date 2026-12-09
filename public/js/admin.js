@@ -520,9 +520,33 @@
           });
         },
 
+        scrollActiveChip: function () {
+          var container = document.querySelector('.admin-chips');
+          if (!container) return;
+          var active = container.querySelector('.admin-chip.is-on');
+          if (!active) return;
+          var reduce = false;
+          try {
+            reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          } catch (e) {}
+          var left = active.offsetLeft - 16;
+          if (left < 0) left = 0;
+          try {
+            container.scrollTo({ left: left, behavior: reduce ? 'auto' : 'smooth' });
+          } catch (e) {
+            container.scrollLeft = left;
+          }
+        },
+
         setStatusFilter: function (status) {
+          var self = this;
           this.orders.filters.status = status || '';
           this.orders.filters.page = 1;
+          if (this.$nextTick) {
+            this.$nextTick(function () { self.scrollActiveChip(); });
+          } else {
+            this.scrollActiveChip();
+          }
           this.loadOrders();
         },
 
