@@ -69,11 +69,11 @@ The set is chosen for Gulf light and for the work itself, not for a particular c
 | Story sun | `story-sun.webp` | 1400 by 934 | An old parked car in warm golden-hour light. Warm copper tint. |
 | Story rain | `story-rain.webp` | 1400 by 883 | Rain on a car window. Cool deep-teal tint. |
 | Story salt | `story-salt.webp` | 1280 by 914 | A car on a winding coastal road. Sea-green teal tint. |
-| Service wash | `wash-service.webp` | 1400 by 1867, 3:4 | A hand washing a car with a soapy sponge. Warm light, no plate or badge. |
+| Service wash and interior | `interior-cleaning.webp` | 1400 by 788 | A hand vacuuming a tan leather interior, the interior half of the offer. Warm light, no plate, badge or face. |
 
-The services page uses `wash-service`, `polishing-panel`, `warm-rain-hood` and
-`interior-tan-leather`, one per service. The gallery reuses the whole set, so a replaced photo updates
-both pages and the credits stay in `CREDITS.md`.
+The services page uses `interior-cleaning`, `polishing-panel`, `warm-rain-hood` and
+`interior-tan-leather`, one per service. The gallery shows the rest of the set as nine sample
+photos. A replaced file updates every page that uses it, and the credits stay in `CREDITS.md`.
 
 Rules for every photo:
 
@@ -223,24 +223,56 @@ drift apart. Photo left, copy right on desktop; photo on top on a phone. The pag
 The before/after frame sits once at the top, then a masonry grid of the nine sample photos in 1, 2
 or 3 aligned columns. Each item opens in GLightbox 3.3.1: keyboard arrows, Escape, swipe on touch,
 captions in the current language and a 48px close control. Captions are bilingual and are rebuilt
-when the language changes. Every image and lightbox slide is lazy. A quiet note says real shop
-photos replace the samples.
+when the language changes. Every image and lightbox slide is lazy. The page carries one sample
+note: the quiet line under the before/after frame. The intro has none.
 
 ## Contact page
 
 Contact cards for address, hours, tap-to-call, WhatsApp and email, the service-area chips and the
 same lazy OpenStreetMap embed as the home page, with its single attribution and "Open in Google
-Maps" link. The message form has real labels, name and message validation, errors under the fields
-and an honest status line. It does not send anything: a valid submit opens WhatsApp with the
+Maps" link. Hours are a two-column grid: the day column keeps an 84px minimum with a 12px gap, so
+the times line up in EN and ES. The rule is more specific than `.contact-card p`, which otherwise
+breaks the rows apart.
+
+The message form has real labels, name and message validation, errors under the fields and an
+honest status line. It does not send anything: a valid submit opens WhatsApp with the
 message filled in, and a mailto link offers the same message by email. No success message is shown
 for a send that never happened. The form section carries enough bottom padding that the fixed
 mobile bar never sits on the submit button.
 
 ## Booking page
 
-A real page, not a 404: heading, plain note that booking is coming next, and actions for call,
-WhatsApp, contact details and the home quote. The nav marks it current. It is replaced when the
-booking backend lands.
+A real request form, not a placeholder. The nav marks it current.
+
+Service and vehicle selects, then two radio-card groups: mobile service or studio drop-off, and a
+time window (morning, midday, afternoon). A native date input offers the next 14 days, computed in
+`America/New_York`, and rejects days the studio is closed, read from `hours[]`. Name and phone are
+required; email and notes are optional. A hidden honeypot field catches bots. A package link or the
+quick quote fills `vehicle`, `service`, `package` and `coating=1` in the URL, prefills the form and
+shows the carried values as plain chips.
+
+Validation runs inline with EN and ES errors under each field. A successful submit swaps to a result
+panel: "Request received. We will confirm by call or text.", a prefilled Confirm on WhatsApp button,
+and a demo note when nothing was saved. A failed submit shows the error panel with Call and WhatsApp
+fallbacks. The submit button carries a loading state while the request is in flight. The fixed
+mobile bar never covers the submit.
+
+## Booking backend
+
+`api/book.js` is a Vercel Node function with no dependencies. `POST /api/book` accepts JSON only,
+validates every field server side (lengths, phone, email, allowed ids, and a date within the next
+14 days in `America/New_York`), answers the honeypot with a silent 200, and returns clean JSON with
+200, 400, 405, 413, 415, 429 or 500 and no internal details. A best-effort rate limit allows 5
+requests per 10 minutes per serverless instance; it is not shared between instances.
+
+With `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, the function writes the row to Supabase
+over REST with the service role key. `supabase/schema.sql` creates `public.bookings` with check
+constraints, RLS enabled and no public policies, so only the service role writes.
+`TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are optional and add a notification that can never fail a
+booking. Without the two Supabase variables the endpoint returns `{ ok: true, demo: true }` and never
+pretends to save.
+
+The site itself stays static. Only the function runs on a server, and no `vercel.json` is needed.
 
 ## Quick quote
 

@@ -1,3 +1,5 @@
+# Gulf Standard auto detailing template
+
 One-shop auto detailing template for Tampa. Static HTML/CSS/JS built from data/site.js, no runtime framework. Run `npm run build` (Node 18+), then serve the folder with any static server (e.g. `python3 -m http.server`). Generated files are committed.
 
 Booking backend:

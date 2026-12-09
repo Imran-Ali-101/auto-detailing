@@ -9,16 +9,16 @@ One file holds the shop facts. Edit it, run the build, replace the favicon and a
 | Shop | `shop.name`, `shop.tagline`, `shop.taglineEs`, `shop.description`, `shop.descriptionEs`, `shop.city`, `shop.studioLine`, `shop.studioLineEs`, `shop.headline`, `shop.kicker`, `shop.kickerEs` | Headline is an array, one line per entry. City is used in the hero caption. |
 | Note | `note.heading`, `note.body1`, `note.body2`, `note.link` | The short "How we work" block under the hero. Each key holds an `en` and an `es` string. |
 | Quick quote | `quote.*`, `quote.vehicles[]`, `quote.services[]` | Intro and step labels, vehicle names and notes, service names, includes copy, WhatsApp message and the note under the price. Prices live in `service.prices.sedan/suv/truck` as `min` and `max`. Keep those three vehicle ids and change only their labels; the template maps price columns by id. Replace every sample range. |
-| Photos | `photos.hero`, `photos.strip[]`, `photos.compare`, `story.scenes[].photo`, `quote.services[].photo` | Local file path, intrinsic width and height, `alt` and `altEs`, and the Unsplash credit. The compare captions, labels, sample note and gallery link are here too. See section 3. |
+| Photos | `photos.hero`, `photos.strip[]`, `photos.compare`, `story.scenes[].photo`, `quote.services[].photo` | Local file path, intrinsic width and height, `alt` and `altEs`, and the source credit (Unsplash or Wikimedia Commons). The compare captions, labels, sample note and gallery link are here too. See section 3. |
 | Story | `story.heading`, `story.lede`, `story.scenes[]`, `story.seePackages`, `story.book` | The Sun, Rain and Salt block after "How we work". Each scene carries a label, 3 to 5 word headline, one plain Tampa sentence, a "What helps" line and its photo, in EN and ES. Keep the three scene ids `sun`, `rain` and `salt`; the tint classes are keyed to them. |
 | SEO | `seo.title`, `seo.description`, `pages.<page>.seo` | The global pair covers the home page. Each inner page has its own title, description and Open Graph tags under `pages`. |
-| Pages | `pages.services`, `pages.gallery`, `pages.contact`, `pages.booking` | Headings, ledes, gallery note, form labels, validation and status text, per-page SEO. Every string carries `en` and `es`. `pages.index` only holds page flags (reviews, compare). |
+| Pages | `pages.services`, `pages.gallery`, `pages.contact`, `pages.booking` | Headings, ledes, form labels, validation and status text, per-page SEO. Every string carries `en` and `es`. `pages.index` only holds page flags (reviews, compare). |
 | Service page | `quote.services[].who`, `.pageIncludes[]`, `.photo` | One plain "who it is for" sentence, a short included list and one photo per service. Prices come from the same service's `prices.sedan.min`, so there is one price source. |
 | Phone | `contact.phoneDisplay`, `contact.phoneHref` | Display is what people read. Href is digits with country code, no spaces. |
 | WhatsApp | `contact.whatsappDigits` | Country code plus number, digits only. No plus sign. |
 | Email | `contact.email` | Use the shop's real address. |
 | Address | `address.line1`, `address.line2`, `address.note` | Set `note` to an empty string once the address is real. |
-| Hours | `hours[]` | Each row needs English and Spanish day and time strings. |
+| Hours | `hours[]` | Each row needs English and Spanish day and time strings, plus a `weekdays[]` array. `weekdays[]` and `closed: true` drive the booking date rules, so they must match the real schedule. |
 | Service area | `serviceAreas[]` | Used by the service-area section and mobile-service copy. |
 | Packages | `packages[]` | Name, price, note, summary and includes. Replace every sample price. |
 | Reviews | `reviews[]` | Replace the sample reviews with real ones, with permission. Remove the placeholder flag only then. |
@@ -61,9 +61,12 @@ generated files by hand; edit `src/index.html` or `data/site.js`, then rebuild.
 - `assets/favicon.svg`: the copper sun over a teal horizon. Replace it with the shop mark.
 - `src/partials/brand-mark.svg`: the header and footer mark.
 - `assets/images/`: ten local WebP photos used by the hero, the before/after frame, the photo
-  strip, the Sun, Rain and Salt story and the services page. Keep the file names or update
-  `photos`, `story.scenes[].photo` and `quote.services[].photo` in `data/site.js` at the same time.
-- `CREDITS.md`: photographer name and Unsplash link for every photo. Add a row when you add a file.
+  strip, the Sun, Rain and Salt story and the services page. `interior-cleaning.webp` is from
+  Wikimedia Commons under CC BY-SA 4.0, credit Juanacosta84; keep that attribution when rebranding.
+  The rest are Unsplash. Keep the file names or update `photos`, `story.scenes[].photo` and
+  `quote.services[].photo` in `data/site.js` at the same time.
+- `CREDITS.md`: photographer name and source link for every photo, Unsplash or Wikimedia Commons.
+  Add a row when you add a file.
 
 **Replace the before/after pair with the shop's real work.** The shipped pair is two different
 Unsplash cars and is labelled "Sample photos, not a customer's car." Once the shop has a real
@@ -114,7 +117,7 @@ own before/after work. Replace them with the shop's real detail photos when thos
 | Services (`services.html`) | The four `quote.services` entries: `name`, `who`, `pageIncludes`, `photo` and `prices`. Keep the ids `wash`, `polish`, `ceramic` and `interior`, or update every reference (quick quote, service links, `booking.html?service=`). |
 | Gallery (`gallery.html`) | The same `photos.*` files and captions as the home page. The grid and the GLightbox captions read from one entry, so swap the file and its `caption`/`alt` together. |
 | Contact (`contact.html`) | Address, hours, phone, WhatsApp, email, the map link and `pages.contact.form`. The form sends nothing by itself: it opens WhatsApp with the message, and offers mailto as the second option. |
-| Booking (`booking.html`) | Placeholder copy until the booking backend exists. It uses `pages.booking`. |
+| Booking (`booking.html`) | The request form and its copy: `pages.booking.form`, `times[]`, `errors`, `success` and `error`, plus the service, vehicle, location and time ids shared with `api/book.js`. |
 
 ## 4. Check before launch
 
@@ -140,8 +143,13 @@ own before/after work. Replace them with the shop's real detail photos when thos
 
 ## 5. Deploy
 
-Upload the repository root to Vercel, Netlify or any static host. There is no server build.
-The booking form will need the `/api` function and Supabase keys in a later phase.
+Upload the repository root to Vercel, or any static host for the pages alone. There is no server
+build. Booking runs on `api/book.js`, a Vercel Node function with no dependencies: run
+`supabase/schema.sql` in the Supabase SQL editor, then add `SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY` in the Vercel project settings. `TELEGRAM_BOT_TOKEN` and
+`TELEGRAM_CHAT_ID` are optional. Names only in docs; `.env` files are gitignored and `.env.example`
+holds the placeholders. Without the two Supabase variables the endpoint runs in demo mode and saves
+nothing.
 
 ## Adding a page
 

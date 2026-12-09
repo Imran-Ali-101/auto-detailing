@@ -10,7 +10,7 @@ All content is sample content. Phone numbers, addresses, hours, prices and revie
 1. `index.html` Home: short hero, three-step quick quote, the Tampa sun, rain and salt story, packages, reviews, service area, FAQ.
 2. `services.html` What the studio does, explained for people who are not car people.
 3. `gallery.html` Finished work and paint correction comparisons. Real photos added per shop.
-4. `booking.html` Short booking form, ready for a Vercel function and Supabase later.
+4. `booking.html` Request form: service, vehicle, mobile or studio, time window, a date in the next two weeks, name, phone, optional email and notes. Posts to `api/book.js`, which saves to Supabase.
 5. `contact.html` Address, hours, phone, WhatsApp, map.
 
 ## Files
@@ -26,6 +26,11 @@ All content is sample content. Phone numbers, addresses, hours, prices and revie
 │       └── brand-mark.svg
 ├── build.mjs               zero-dependency generator
 ├── package.json
+├── .env.example            placeholder env var names, no values
+├── api/
+│   └── book.js             Vercel function: validates and saves booking requests
+├── supabase/
+│   └── schema.sql          bookings table, check constraints, RLS, no public policies
 ├── css/
 │   ├── brand.css           generated from data/site.js
 │   ├── tokens.css          semantic names, type scale, space, motion
@@ -40,6 +45,7 @@ All content is sample content. Phone numbers, addresses, hours, prices and revie
 │   ├── favicon.svg
 │   └── images/             local WebP hero and detail photos
 ├── CREDITS.md
+├── README.md
 ├── REBRAND.md
 ├── PLAN.md
 └── DESIGN.md
@@ -101,9 +107,7 @@ sea green through palette tokens only.
 
 ## Not in this phase
 
-Dark theme, booking backend, analytics. The token layer keeps a slot for dark mode. The gallery,
-before/after slider, packages, reviews, service area and FAQ sections are still to come; their
-CDN libraries and animation hooks are loaded and ready.
+Dark theme and analytics. The token layer keeps a slot for dark mode.
 
 ## Progress
 
@@ -207,24 +211,42 @@ CDN libraries and animation hooks are loaded and ready.
   too, in a 2 by 2 grid on desktop.
 - `gallery.html`: before/after frame once at the top, then a 1/2/3-column masonry of the nine sample
   photos. GLightbox 3.3.1 (pinned CDN) provides keyboard arrows, Escape, touch swipe, bilingual
-  captions and a 48px close control. Everything is lazy, and a quiet note says real shop photos
-  replace the samples.
+  captions and a 48px close control. Everything is lazy.
 - `contact.html`: address, hours, tap-to-call, WhatsApp, email, the same lazy OpenStreetMap embed
   with one attribution and an Open in Google Maps link, and the service-area chips. The message
   form validates name and message with field-level errors, then opens a prefilled WhatsApp message;
   a mailto link is the second option. It never claims to have sent anything, and the mobile bar
   clears the submit.
-- `booking.html`: a real placeholder page ("Booking is coming next") with call, WhatsApp, contact
-  and quote links, so no nav or package link 404s.
+- `booking.html`: first shipped as a placeholder page ("Booking is coming next") with call,
+  WhatsApp, contact and quote links, so no nav or package link 404s. It is now the request form
+  described below.
 - Alt text is now bilingual too: every photo carries `alt` and `altEs`, the language toggle swaps
   the attribute, and the gallery lightbox description follows it.
 - Docs updated: DESIGN covers the inner pages, the gallery library and the story controls;
-  REBRAND lists what to replace per page; CREDITS includes the wash photo.
+  REBRAND lists what to replace per page; CREDITS includes the interior-cleaning photo.
+- Contact hours rows are an aligned two-column grid now: the day column keeps an 84px minimum with a
+  12px gap, and the rule is more specific than `.contact-card p`, so EN and ES times line up instead
+  of wrapping apart.
+- The wash and interior service photo is now `interior-cleaning.webp`, 1400 by 788: a hand vacuuming
+  a tan leather interior, from Wikimedia Commons under CC BY-SA 4.0, credit Juanacosta84.
+  `wash-service.webp` was deleted; the other service photos are unchanged.
+- Gallery page carries one sample note, the compare-slider line under the before/after frame. The
+  intro note and its `pages.gallery.note` key are gone.
+- `booking.html` is a real request form: service and vehicle selects, mobile or studio and
+  time-window radio cards, a native date input limited to the next 14 days in `America/New_York`
+  with closed days rejected, name, phone, optional email and notes, a hidden honeypot, inline EN and
+  ES errors, a success panel with a prefilled Confirm on WhatsApp button and a demo note when
+  nothing was saved, an error panel with Call and WhatsApp fallbacks, and a loading submit. The
+  fixed mobile bar never covers the submit. `api/book.js` backs it with no dependencies, JSON-only
+  requests, server-side validation, a silent 200 for the honeypot, 5 requests per 10 minutes per
+  instance, a Supabase REST insert with the service role key, an optional Telegram ping that can
+  never fail a booking, and `{ ok: true, demo: true }` when the Supabase vars are missing.
+  `supabase/schema.sql` creates `public.bookings` with check constraints, RLS and no public
+  policies.
 
 ### Next
 
 - Replace the sample phone, address, prices, reviews and photos before a real launch.
-- Build the booking backend (`/api` function plus Supabase) behind `booking.html`.
 - Have a native speaker review the Spanish copy once content is final. The lightbox chrome still
   uses GLightbox's built-in English labels (close, previous, next).
 
@@ -232,8 +254,12 @@ CDN libraries and animation hooks are loaded and ready.
 
 - Tailwind Play CDN prints its production warning. Expected for this static template; a compiled
   stylesheet removes it without markup changes.
-- `booking.html` is an honest placeholder: it says booking is coming next and points at call,
-  WhatsApp, contact and the home quote.
-- The hero, strip, story, service and before/after photos are licensed Unsplash samples, not
-  photos of this shop's work. The before/after pair is two different cars and is labelled as
-  sample photos.
+- The booking rate limit in `api/book.js` is per serverless instance only, so it is a speed bump,
+  not a shared quota.
+- The allowed vehicle, service, time-window and location ids are duplicated in `api/book.js` and
+  must stay in sync with `data/site.js`.
+- The success and error panels swap without a page reload, so the URL keeps any prefill params
+  after a request.
+- The `package` id is only validated as a short slug, not against a fixed list.
+- The hero, strip, story, service and before/after photos are sample photos, not photos of this
+  shop's work. The before/after pair is two different cars and is labelled as sample photos.
