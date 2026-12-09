@@ -117,6 +117,15 @@ create table if not exists public.rate_limits (
 comment on table public.rate_limits is 'Fixed-window abuse counters used by the API.';
 
 -- =========================================================================
+-- Admin & booking bookkeeping upgrades
+-- =========================================================================
+
+alter table public.bookings add column if not exists internal_notes text;
+alter table public.bookings add column if not exists updated_at timestamptz;
+
+alter table public.admins add column if not exists last_login_at timestamptz;
+
+-- =========================================================================
 -- Row Level Security
 -- =========================================================================
 

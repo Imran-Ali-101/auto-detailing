@@ -32,6 +32,9 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import httpx
+import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -215,10 +218,427 @@ if _SITE_ORIGIN:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[_SITE_ORIGIN],
-        allow_methods=["GET", "POST"],
-        allow_headers=["content-type"],
-        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_headers=["content-type", "x-admin-action"],
+        allow_credentials=True,
     )
+
+
+@app.middleware("http")
+async def admin_security_headers(request: Request, call_next: Any) -> JSONResponse:
+    """Apply no-store/noindex/deny framing to all admin API responses."""
+    response = await call_next(request)
+    if request.url.path.startswith("/api/admin"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Robots-Tag"] = "noindex"
+        response.headers["X-Frame-Options"] = "DENY"
+    return response
+
+# ---------------------------------------------------------------------------
+# Admin config / security
+# ---------------------------------------------------------------------------
+
+ADMIN_COOKIE = "gs_admin"
+ADMIN_JWT_TTL_SECONDS = 12 * 60 * 60
+ADMIN_LOGIN_RATE_LIMIT = 5
+ADMIN_LOGIN_WINDOW_SECONDS = 15 * 60
+ADMIN_PASSWORD_MIN = 10
+ADMIN_NOTES_MAX = 2000
+ADMIN_CUSTOMER_NOTE_MAX = 500
+ADMIN_STATUSES = (
+    "new",
+    "confirmed",
+    "checked_in",
+    "in_progress",
+    "quality_check",
+    "ready",
+    "completed",
+    "cancelled",
+)
+
+_JWT_SECRET: str | None = None
+_PASSWORD_HASHER = PasswordHasher()
+_DUMMY_PASSWORD_HASH: str | None = None
+
+
+def _jwt_secret() -> str | None:
+    """Return the JWT signing secret.
+
+    Live mode requires JWT_SECRET so tokens are verifiable across instances.
+    Demo mode falls back to a per-process random key: admin sessions are
+    ephemeral and demo-only (the secret is never logged or exposed).
+    """
+    global _JWT_SECRET
+    configured = os.environ.get("JWT_SECRET", "").strip()
+    if configured:
+        return configured
+    if is_demo():
+        if _JWT_SECRET is None:
+            _JWT_SECRET = secrets.token_hex(32)
+        return _JWT_SECRET
+    return None
+
+
+def _admin_not_configured() -> JSONResponse:
+    """Live-mode answer when admin backend is not configured."""
+    return json_response({"ok": False, "error": "admin_not_configured"}, 503)
+
+
+def _admin_db_configured() -> bool:
+    """True when Supabase settings exist for admin DB operations."""
+    url, key = _supabase_config()
+    return bool(url and key)
+
+
+def _admin_config_error() -> JSONResponse | None:
+    """Return a 503 response when admin auth cannot operate safely."""
+    if _jwt_secret() is None:
+        return _admin_not_configured()
+    if not _admin_db_configured():
+        # Admin accounts live in the database; without it there is no safe login.
+        return _admin_not_configured()
+    return None
+
+
+def hash_password(password: str) -> str:
+    """Hash a password with argon2id defaults."""
+    return _PASSWORD_HASHER.hash(password)
+
+
+def verify_password(password_hash: str, password: str) -> bool:
+    """Verify a password hash; any verification failure returns False."""
+    try:
+        return _PASSWORD_HASHER.verify(password_hash, password)
+    except (VerifyMismatchError, VerificationError, InvalidHashError):
+        return False
+    except Exception:
+        # Defensive: malformed hashes must not leak internals or crash the route.
+        return False
+
+
+def _dummy_password_hash() -> str:
+    """A lazily-built hash used to equalize timing for unknown emails."""
+    global _DUMMY_PASSWORD_HASH
+    if _DUMMY_PASSWORD_HASH is None:
+        _DUMMY_PASSWORD_HASH = hash_password("gulf-standard-dummy-password")
+    return _DUMMY_PASSWORD_HASH
+
+
+def _now_utc() -> datetime:
+    """Current UTC time as a timezone-aware datetime."""
+    return datetime.now(timezone.utc)
+
+
+def _request_is_local(request: Request) -> bool:
+    """True for localhost requests, where Secure cookies would be dropped."""
+    host = (request.url.hostname or "").lower()
+    return host in ("localhost", "127.0.0.1", "::1")
+
+
+def _admin_cookie_secure(request: Request) -> bool:
+    """Secure cookies everywhere except local development hosts."""
+    return not _request_is_local(request)
+
+
+def _issue_admin_token(admin: dict[str, Any]) -> str | None:
+    """Create a signed HS256 admin token, or None when not configured."""
+    secret = _jwt_secret()
+    if not secret:
+        return None
+    now = _now_utc()
+    payload = {
+        "sub": str(admin.get("id") or ""),
+        "tv": int(admin.get("token_version") or 0),
+        "role": "admin",
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(seconds=ADMIN_JWT_TTL_SECONDS)).timestamp()),
+    }
+    return jwt.encode(payload, secret, algorithm="HS256")
+
+
+def _decode_admin_token(token: str) -> dict[str, Any] | None:
+    """Decode an admin token; return None on any JWT error."""
+    secret = _jwt_secret()
+    if not secret or not token:
+        return None
+    try:
+        claims = jwt.decode(token, secret, algorithms=["HS256"])
+    except Exception:
+        # Any decode/expiry/signature error means "not authenticated".
+        return None
+    if not isinstance(claims, dict):
+        return None
+    if claims.get("role") != "admin":
+        return None
+    sub = claims.get("sub")
+    tv = claims.get("tv")
+    if not isinstance(sub, str) or not sub:
+        return None
+    if not isinstance(tv, int):
+        return None
+    return claims
+
+
+def _set_admin_cookie(response: JSONResponse, token: str, request: Request) -> None:
+    """Attach the admin session cookie."""
+    response.set_cookie(
+        key=ADMIN_COOKIE,
+        value=token,
+        max_age=ADMIN_JWT_TTL_SECONDS,
+        httponly=True,
+        samesite="strict",
+        secure=_admin_cookie_secure(request),
+        path="/",
+    )
+
+
+def _clear_admin_cookie(response: JSONResponse, request: Request) -> None:
+    """Expire the admin session cookie."""
+    response.delete_cookie(
+        key=ADMIN_COOKIE,
+        httponly=True,
+        samesite="strict",
+        secure=_admin_cookie_secure(request),
+        path="/",
+    )
+
+
+def _admin_unauthorized() -> JSONResponse:
+    return json_response({"ok": False, "error": "unauthorized"}, 401)
+
+
+def _admin_forbidden() -> JSONResponse:
+    return json_response({"ok": False, "error": "forbidden"}, 403)
+
+
+def _admin_password_change_required() -> JSONResponse:
+    return json_response({"ok": False, "error": "password_change_required"}, 403)
+
+
+def _admin_origin(request: Request) -> str:
+    """Expected Origin for CSRF checks (configured origin or request origin)."""
+    configured = os.environ.get("SITE_ORIGIN", "").strip()
+    if configured:
+        return configured.rstrip("/")
+    return f"{request.url.scheme}://{request.url.netloc}".rstrip("/")
+
+
+def _admin_csrf_ok(request: Request) -> bool:
+    """Strict Origin + custom header check for admin mutations."""
+    origin = (request.headers.get("origin") or "").strip().rstrip("/")
+    action = (request.headers.get("x-admin-action") or "").strip()
+    if action != "1":
+        return False
+    if not origin:
+        return False
+    return origin == _admin_origin(request)
+
+
+async def _read_json_body(request: Request) -> tuple[dict[str, Any] | None, JSONResponse | None]:
+    """Parse a JSON object body with the same size/shape guards as bookings."""
+    media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    if media_type != "application/json" and not media_type.endswith("+json"):
+        return None, json_response({"ok": False, "error": "content_type"}, 415)
+    declared = _content_length(request)
+    if declared is not None and declared > MAX_BODY_BYTES:
+        return None, json_response({"ok": False, "error": "too_large"}, 413)
+    try:
+        raw = await request.body()
+    except Exception:
+        return None, json_response({"ok": False, "error": "validation", "fields": {"body": "invalid"}}, 400)
+    if len(raw) > MAX_BODY_BYTES:
+        return None, json_response({"ok": False, "error": "too_large"}, 413)
+    try:
+        body = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return None, json_response({"ok": False, "error": "validation", "fields": {"body": "invalid"}}, 400)
+    if not isinstance(body, dict):
+        return None, json_response({"ok": False, "error": "validation", "fields": {"body": "invalid"}}, 400)
+    return body, None
+
+
+def _clean_email(raw: Any) -> str:
+    """Normalize an email for lookup without logging it."""
+    return _text(raw).lower()
+
+
+async def _load_admin_by_id(admin_id: str) -> dict[str, Any] | None:
+    """Load the minimal admin row needed for session validation."""
+    async with SupabaseClient.from_env() as db:
+        rows = await db.select(
+            "admins",
+            {
+                "select": "id,email,token_version,must_change_password",
+                "id": f"eq.{admin_id}",
+                "limit": "1",
+            },
+        )
+    return rows[0] if rows else None
+
+
+async def get_admin(request: Request) -> dict[str, Any] | JSONResponse:
+    """Resolve the current admin from the session cookie.
+
+    Returns the admin row dict on success, or a JSON error response.
+    """
+    config_error = _admin_config_error()
+    if config_error is not None:
+        return config_error
+    token = request.cookies.get(ADMIN_COOKIE, "")
+    claims = _decode_admin_token(token)
+    if not claims:
+        return _admin_unauthorized()
+    try:
+        admin = await _load_admin_by_id(str(claims["sub"]))
+    except Exception as exc:
+        logger.warning("admin session lookup failed (%s)", type(exc).__name__)
+        return _server_error()
+    if not admin:
+        return _admin_unauthorized()
+    # token_version mismatch invalidates existing sessions after password change.
+    if int(admin.get("token_version") or 0) != int(claims["tv"]):
+        return _admin_unauthorized()
+    return admin
+
+
+async def require_ready(request: Request) -> dict[str, Any] | JSONResponse:
+    """Require an authenticated admin who has completed password setup."""
+    admin = await get_admin(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    if bool(admin.get("must_change_password")):
+        return _admin_password_change_required()
+    return admin
+
+
+async def _admin_login_rate_limit(key: str) -> bool | None:
+    """Fail-closed login counter.
+
+    Returns True when allowed, False when rate-limited, None on counter error.
+    """
+    now = _now_utc()
+    window_start = _iso_timestamp(now)
+    stale_before = _iso_timestamp(now - timedelta(days=1))
+    try:
+        async with SupabaseClient.from_env() as db:
+            rows = await db.select(
+                "rate_limits",
+                {"select": "key,count,window_start", "key": f"eq.{key}", "limit": "1"},
+            )
+            if not rows:
+                try:
+                    await db.insert(
+                        "rate_limits",
+                        {"key": key, "count": 1, "window_start": window_start},
+                        returning=False,
+                    )
+                    allowed: bool | None = True
+                except SupabaseError:
+                    # Race on first insert: re-read and apply normal logic.
+                    rows = await db.select(
+                        "rate_limits",
+                        {"select": "key,count,window_start", "key": f"eq.{key}", "limit": "1"},
+                    )
+                    if not rows:
+                        return None
+                    row = rows[0]
+                    count = _int_or_zero(row.get("count"))
+                    started = _parse_timestamp(row.get("window_start"))
+                    if started is None or now - started >= timedelta(seconds=ADMIN_LOGIN_WINDOW_SECONDS):
+                        await db.update("rate_limits", {"key": f"eq.{key}"}, {"count": 1, "window_start": window_start})
+                        allowed = True
+                    elif count >= ADMIN_LOGIN_RATE_LIMIT:
+                        allowed = False
+                    else:
+                        await db.update("rate_limits", {"key": f"eq.{key}"}, {"count": count + 1})
+                        allowed = True
+            else:
+                row = rows[0]
+                count = _int_or_zero(row.get("count"))
+                started = _parse_timestamp(row.get("window_start"))
+                if started is None or now - started >= timedelta(seconds=ADMIN_LOGIN_WINDOW_SECONDS):
+                    await db.update("rate_limits", {"key": f"eq.{key}"}, {"count": 1, "window_start": window_start})
+                    allowed = True
+                elif count >= ADMIN_LOGIN_RATE_LIMIT:
+                    allowed = False
+                else:
+                    await db.update("rate_limits", {"key": f"eq.{key}"}, {"count": count + 1})
+                    allowed = True
+
+            if random.random() < 0.05:
+                try:
+                    await db.delete("rate_limits", {"window_start": f"lt.{stale_before}"})
+                except SupabaseError:
+                    pass
+            return allowed
+    except Exception as exc:
+        logger.warning("admin login rate limit unavailable (%s)", type(exc).__name__)
+        return None
+
+
+async def _admin_login_rate_limit_clear(key: str) -> None:
+    """Clear a login counter after a successful authentication."""
+    try:
+        async with SupabaseClient.from_env() as db:
+            await db.delete("rate_limits", {"key": f"eq.{key}"})
+    except Exception as exc:
+        # A stale counter is inconvenient but safe; never fail a good login.
+        logger.warning("admin login rate limit clear failed (%s)", type(exc).__name__)
+
+
+async def _admin_load_by_email(email: str) -> dict[str, Any] | None:
+    """Load an admin row by email for login."""
+    async with SupabaseClient.from_env() as db:
+        rows = await db.select(
+            "admins",
+            {
+                "select": "id,email,password_hash,token_version,must_change_password",
+                "email": f"eq.{email}",
+                "limit": "1",
+            },
+        )
+    return rows[0] if rows else None
+
+
+def _admin_login_payload(admin: dict[str, Any]) -> dict[str, Any]:
+    """Public login/me payload (no secrets)."""
+    return {
+        "ok": True,
+        "email": admin.get("email") or "",
+        "must_change_password": bool(admin.get("must_change_password")),
+    }
+
+
+def _booking_status(value: Any) -> str | None:
+    """Validate a booking status value."""
+    status = _text(value).lower()
+    if status not in ADMIN_STATUSES:
+        return None
+    return status
+
+
+def _parse_admin_date(value: Any) -> str | None:
+    """Validate an optional YYYY-MM-DD admin date filter/value."""
+    raw = _text(value)
+    if not raw:
+        return None
+    parsed = _parse_iso_date(raw)
+    if parsed is None:
+        return None
+    return parsed.isoformat()
+
+
+def _sanitize_customer_note(value: Any) -> tuple[str | None, bool]:
+    """Return (note, valid) for optional customer note."""
+    if value is None:
+        return None, True
+    if not isinstance(value, str):
+        return None, False
+    note = value.strip()
+    if len(note) > ADMIN_CUSTOMER_NOTE_MAX:
+        return None, False
+    return (note or None), True
+
 
 # ---------------------------------------------------------------------------
 # Config
@@ -1080,6 +1500,391 @@ async def health() -> JSONResponse:
         pass
 
     return json_response({"ok": True, "mode": "live", "tables": tables})
+
+
+# ---------------------------------------------------------------------------
+# Admin routes
+# ---------------------------------------------------------------------------
+
+
+def _require_admin_csrf(request: Request) -> JSONResponse | None:
+    """Return 403 when an admin mutation lacks CSRF proof."""
+    if not _admin_csrf_ok(request):
+        return _admin_forbidden()
+    return None
+
+
+@app.post("/api/admin/login")
+async def admin_login(request: Request) -> JSONResponse:
+    """Authenticate an admin and set the session cookie."""
+    csrf_error = _require_admin_csrf(request)
+    if csrf_error is not None:
+        return csrf_error
+    config_error = _admin_config_error()
+    if config_error is not None:
+        return config_error
+
+    body, body_error = await _read_json_body(request)
+    if body_error is not None:
+        return body_error
+    assert body is not None
+
+    email = _clean_email(body.get("email"))
+    password = body.get("password") if isinstance(body.get("password"), str) else ""
+    if not email or not password:
+        # Generic invalid-credentials shape is not required here, but keep it simple.
+        return json_response({"ok": False, "error": "invalid_credentials"}, 401)
+
+    # Rate limit per IP+email. FAIL CLOSED on counter errors.
+    limit_key = f"admin-login:{client_ip(request)}:{email}"
+    allowed = await _admin_login_rate_limit(limit_key)
+    if allowed is None:
+        logger.warning("admin login denied because rate limit state is unavailable")
+        return _rate_limited()
+    if not allowed:
+        return _rate_limited()
+
+    try:
+        admin = await _admin_load_by_email(email)
+    except Exception as exc:
+        logger.warning("admin login lookup failed (%s)", type(exc).__name__)
+        return _server_error()
+
+    # Always verify a hash to avoid timing differences between unknown/known emails.
+    password_hash = str((admin or {}).get("password_hash") or _dummy_password_hash())
+    valid = bool(admin) and verify_password(password_hash, password)
+    if not valid:
+        return json_response({"ok": False, "error": "invalid_credentials"}, 401)
+
+    assert admin is not None
+    try:
+        async with SupabaseClient.from_env() as db:
+            await db.update("admins", {"id": f"eq.{admin['id']}"}, {"last_login_at": _iso_timestamp(_now_utc())})
+    except Exception as exc:
+        # Login succeeded; do not block it on a non-critical timestamp write.
+        logger.warning("admin last_login_at update failed (%s)", type(exc).__name__)
+
+    await _admin_login_rate_limit_clear(limit_key)
+
+    token = _issue_admin_token(admin)
+    if not token:
+        return _admin_not_configured()
+    response = json_response(_admin_login_payload(admin))
+    _set_admin_cookie(response, token, request)
+    return response
+
+
+@app.post("/api/admin/logout")
+async def admin_logout(request: Request) -> JSONResponse:
+    """Clear the admin session cookie."""
+    csrf_error = _require_admin_csrf(request)
+    if csrf_error is not None:
+        return csrf_error
+    response = json_response({"ok": True})
+    _clear_admin_cookie(response, request)
+    return response
+
+
+@app.get("/api/admin/me")
+async def admin_me(request: Request) -> JSONResponse:
+    """Return the current admin session state."""
+    admin = await get_admin(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    return json_response(_admin_login_payload(admin))
+
+
+@app.post("/api/admin/password")
+async def admin_password(request: Request) -> JSONResponse:
+    """Change the current admin password and rotate the session."""
+    csrf_error = _require_admin_csrf(request)
+    if csrf_error is not None:
+        return csrf_error
+    admin = await get_admin(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+
+    body, body_error = await _read_json_body(request)
+    if body_error is not None:
+        return body_error
+    assert body is not None
+
+    current_password = body.get("currentPassword") if isinstance(body.get("currentPassword"), str) else ""
+    new_password = body.get("newPassword") if isinstance(body.get("newPassword"), str) else ""
+    fields: dict[str, str] = {}
+    if len(new_password) < ADMIN_PASSWORD_MIN:
+        fields["newPassword"] = "too_short"
+    if current_password and new_password and current_password == new_password:
+        fields["newPassword"] = "same_as_current"
+    if not current_password:
+        fields["currentPassword"] = "required"
+    if fields:
+        return json_response({"ok": False, "error": "validation", "fields": fields}, 400)
+
+    try:
+        async with SupabaseClient.from_env() as db:
+            rows = await db.select(
+                "admins",
+                {
+                    "select": "id,email,password_hash,token_version,must_change_password",
+                    "id": f"eq.{admin['id']}",
+                    "limit": "1",
+                },
+            )
+    except Exception as exc:
+        logger.warning("admin password lookup failed (%s)", type(exc).__name__)
+        return _server_error()
+    if not rows:
+        return _admin_unauthorized()
+    current = rows[0]
+    if not verify_password(str(current.get("password_hash") or ""), current_password):
+        return json_response({"ok": False, "error": "invalid_password"}, 401)
+
+    next_version = int(current.get("token_version") or 0) + 1
+    try:
+        async with SupabaseClient.from_env() as db:
+            await db.update(
+                "admins",
+                {"id": f"eq.{current['id']}"},
+                {
+                    "password_hash": hash_password(new_password),
+                    "token_version": next_version,
+                    "must_change_password": False,
+                },
+            )
+    except Exception as exc:
+        logger.warning("admin password update failed (%s)", type(exc).__name__)
+        return _server_error()
+
+    updated = {
+        "id": current.get("id"),
+        "email": current.get("email"),
+        "token_version": next_version,
+        "must_change_password": False,
+    }
+    token = _issue_admin_token(updated)
+    if not token:
+        return _admin_not_configured()
+    response = json_response({"ok": True})
+    _set_admin_cookie(response, token, request)
+    return response
+
+
+@app.get("/api/admin/bookings")
+async def admin_bookings(request: Request) -> JSONResponse:
+    """List bookings for the admin UI."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+
+    status = _text(request.query_params.get("status")).lower()
+    if status and status not in ADMIN_STATUSES:
+        return json_response({"ok": False, "error": "validation", "fields": {"status": "invalid"}}, 400)
+
+    date_filter = _text(request.query_params.get("date"))
+    if date_filter and _parse_iso_date(date_filter) is None:
+        return json_response({"ok": False, "error": "validation", "fields": {"date": "invalid"}}, 400)
+
+    q = _text(request.query_params.get("q"))
+    try:
+        page = int(request.query_params.get("page", "1"))
+    except ValueError:
+        page = 1
+    try:
+        per_page = int(request.query_params.get("perPage", "20"))
+    except ValueError:
+        per_page = 20
+    page = max(1, page)
+    per_page = min(50, max(1, per_page))
+    offset = (page - 1) * per_page
+
+    params: dict[str, str] = {
+        "select": "*",
+        "order": "created_at.desc",
+        "limit": str(per_page + 1),
+        "offset": str(offset),
+    }
+    if status:
+        params["status"] = f"eq.{status}"
+    if date_filter:
+        params["preferred_date"] = f"eq.{date_filter}"
+    if q:
+        # PostgREST OR filter; wildcard chars are minimal-risk here because this is
+        # an authenticated admin query and values are parameterized by query string.
+        safe_q = q.replace(",", " ").replace("(", " ").replace(")", " ").strip()
+        params["or"] = (
+            f"(tracking_code.ilike.*{safe_q}*,name.ilike.*{safe_q}*,phone.ilike.*{safe_q}*)"
+        )
+
+    try:
+        async with SupabaseClient.from_env() as db:
+            rows = await db.select("bookings", params)
+    except Exception as exc:
+        logger.warning("admin bookings list failed (%s)", type(exc).__name__)
+        return _server_error()
+
+    has_more = len(rows) > per_page
+    items = rows[:per_page]
+    return json_response({"ok": True, "items": items, "page": page, "perPage": per_page, "hasMore": has_more})
+
+
+@app.get("/api/admin/bookings/{booking_id}")
+async def admin_booking_detail(booking_id: str, request: Request) -> JSONResponse:
+    """Get one booking and its full event timeline."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    if not booking_id:
+        return _not_found()
+
+    try:
+        async with SupabaseClient.from_env() as db:
+            rows = await db.select("bookings", {"select": "*", "id": f"eq.{booking_id}", "limit": "1"})
+            if not rows:
+                return _not_found()
+            events = await db.select(
+                "booking_events",
+                {
+                    "select": "*",
+                    "booking_id": f"eq.{booking_id}",
+                    "order": "created_at.asc",
+                },
+            )
+    except Exception as exc:
+        logger.warning("admin booking detail failed (%s)", type(exc).__name__)
+        return _server_error()
+    return json_response({"ok": True, "booking": rows[0], "events": events})
+
+
+@app.patch("/api/admin/bookings/{booking_id}")
+async def admin_booking_update(booking_id: str, request: Request) -> JSONResponse:
+    """Update booking status/notes and record a status event when needed."""
+    csrf_error = _require_admin_csrf(request)
+    if csrf_error is not None:
+        return csrf_error
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+
+    body, body_error = await _read_json_body(request)
+    if body_error is not None:
+        return body_error
+    assert body is not None
+
+    fields: dict[str, str] = {}
+    updates: dict[str, Any] = {}
+
+    has_status = "status" in body
+    next_status = None
+    if has_status:
+        next_status = _booking_status(body.get("status"))
+        if next_status is None:
+            fields["status"] = "invalid"
+        else:
+            updates["status"] = next_status
+
+    if "estimatedReady" in body:
+        raw = body.get("estimatedReady")
+        if raw is None or (isinstance(raw, str) and not raw.strip()):
+            updates["estimated_ready"] = None
+        else:
+            parsed = _parse_admin_date(raw)
+            if parsed is None:
+                fields["estimatedReady"] = "invalid"
+            else:
+                updates["estimated_ready"] = parsed
+
+    if "internalNotes" in body:
+        notes = body.get("internalNotes")
+        if notes is None:
+            updates["internal_notes"] = None
+        elif not isinstance(notes, str):
+            fields["internalNotes"] = "invalid"
+        elif len(notes) > ADMIN_NOTES_MAX:
+            fields["internalNotes"] = "too_long"
+        else:
+            updates["internal_notes"] = notes
+
+    customer_note, customer_note_ok = _sanitize_customer_note(body.get("customerNote"))
+    if not customer_note_ok:
+        fields["customerNote"] = "invalid"
+    customer_visible = body.get("customerVisible")
+    if customer_visible is None:
+        customer_visible_bool = True
+    elif isinstance(customer_visible, bool):
+        customer_visible_bool = customer_visible
+    else:
+        fields["customerVisible"] = "invalid"
+        customer_visible_bool = True
+
+    if fields:
+        return json_response({"ok": False, "error": "validation", "fields": fields}, 400)
+    if not updates and not has_status:
+        # No-op updates are allowed only when there is nothing to change.
+        return json_response({"ok": False, "error": "validation", "fields": {"body": "empty"}}, 400)
+
+    try:
+        async with SupabaseClient.from_env() as db:
+            rows = await db.select("bookings", {"select": "*", "id": f"eq.{booking_id}", "limit": "1"})
+            if not rows:
+                return _not_found()
+            existing = rows[0]
+            previous_status = str(existing.get("status") or "")
+            status_changed = has_status and next_status is not None and next_status != previous_status
+
+            if updates:
+                updates["updated_at"] = _iso_timestamp(_now_utc())
+                await db.update("bookings", {"id": f"eq.{booking_id}"}, updates)
+
+            if status_changed:
+                await db.insert(
+                    "booking_events",
+                    {
+                        "booking_id": booking_id,
+                        "status": next_status,
+                        "note": customer_note,
+                        "customer_visible": customer_visible_bool,
+                        "changed_by": str(admin.get("email") or "admin"),
+                    },
+                    returning=False,
+                )
+
+            updated_rows = await db.select("bookings", {"select": "*", "id": f"eq.{booking_id}", "limit": "1"})
+    except Exception as exc:
+        logger.warning("admin booking update failed (%s)", type(exc).__name__)
+        return _server_error()
+
+    if not updated_rows:
+        return _not_found()
+    return json_response({"ok": True, "booking": updated_rows[0]})
+
+
+@app.get("/api/admin/summary")
+async def admin_summary(request: Request) -> JSONResponse:
+    """Return booking counts by status and today's new bookings."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+
+    counts = {status: 0 for status in ADMIN_STATUSES}
+    today = shop_today().isoformat()
+    today_new = 0
+    try:
+        async with SupabaseClient.from_env() as db:
+            rows = await db.select("bookings", {"select": "status,created_at"})
+    except Exception as exc:
+        logger.warning("admin summary failed (%s)", type(exc).__name__)
+        return _server_error()
+
+    for row in rows:
+        status = str(row.get("status") or "")
+        if status in counts:
+            counts[status] += 1
+        created = _parse_timestamp(row.get("created_at"))
+        if status == "new" and created is not None and created.astimezone(SHOP_TZ).date().isoformat() == today:
+            today_new += 1
+
+    return json_response({"ok": True, "counts": counts, "todayNew": today_new})
 
 
 # ---------------------------------------------------------------------------
