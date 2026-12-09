@@ -720,4 +720,13 @@ def test_demo_mode_admin_login_is_503_and_health_reports_demo(
     assert calls == []
 
     health = check(client.get("/api/health"), 200)
-    assert health.json() == {"ok": True, "mode": "demo", "tables": None}
+    body = health.json()
+    assert body["ok"] is True
+    assert body["mode"] == "demo"
+    assert body["tables"] is None
+    # VERCEL_ENV is unset in this test (local/unset case): diagnostics must be
+    # visible per the "show diagnostics when VERCEL_ENV is not 'production'" rule.
+    assert "diagnostics" in body
+    assert body["diagnostics"]["vercel_env"] == "unset"
+    assert body["diagnostics"]["reason"] == "demo_mode_flag"
+    assert body["diagnostics"]["env"]["DEMO_MODE"] == "true"

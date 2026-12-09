@@ -873,6 +873,9 @@ def test_health_in_demo_mode_reports_demo_and_no_tables(
 
     fake, calls = make_fake_db(select=explode, insert=explode)
     monkeypatch.setattr(index, "SupabaseClient", fake)
+    # Production hides diagnostics (tested separately); set it so this assertion
+    # covers the legacy payload shape exactly.
+    monkeypatch.setenv("VERCEL_ENV", "production")
 
     response = check(client.get("/api/health"), 200)
     assert response.json() == {"ok": True, "mode": "demo", "tables": None}
@@ -891,6 +894,7 @@ def test_health_live_probes_each_table_independently(
 
     fake, calls = make_fake_db(select=select)
     monkeypatch.setattr(index, "SupabaseClient", fake)
+    monkeypatch.setenv("VERCEL_ENV", "production")
 
     response = check(client.get("/api/health"), 200)
     assert response.json() == {
@@ -917,6 +921,7 @@ def test_health_live_returns_false_booleans_when_probes_raise(
 
     fake, _ = make_fake_db(select=select)
     monkeypatch.setattr(index, "SupabaseClient", fake)
+    monkeypatch.setenv("VERCEL_ENV", "production")
 
     response = check(client.get("/api/health"), 200)
     body = response.json()
@@ -932,6 +937,157 @@ def test_health_live_returns_false_booleans_when_probes_raise(
 
 
 # ---------------------------------------------------------------------------
+# 9b. Health diagnostics (safe, non-secret)
+# ---------------------------------------------------------------------------
+
+
+def test_clean_env_strips_quotes_and_newlines() -> None:
+    assert index._clean_env('" https://x.supabase.co "\n') == "https://x.supabase.co"
+    assert index._clean_env("'abc'") == "abc"
+    assert index._clean_env("  plain  ") == "plain"
+    assert index._clean_env(None) == ""
+    assert index._clean_env(123) == ""
+    assert index._clean_env('"\n') == '"\n'.strip()  # too short after strip to unquote oddly
+
+
+def test_health_preview_diagnostics_show_reason_live(
+    client: TestClient,
+    db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.delenv("DEMO_MODE", raising=False)
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_REF", "preview")
+
+    def select(table: str, params: Any) -> list[dict]:
+        return [{"ok": 1}]
+
+    fake, _ = make_fake_db(select=select)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    response = check(client.get("/api/health"), 200)
+    body = response.json()
+    assert body["ok"] is True
+    assert body["mode"] == "live"
+    assert isinstance(body["tables"], dict)
+    diag = body["diagnostics"]
+    assert diag["env"] == {
+        "SUPABASE_URL": True,
+        "SUPABASE_SERVICE_ROLE_KEY": True,
+        "JWT_SECRET": False,
+        "DEMO_MODE": "unset",
+    }
+    assert diag["vercel_env"] == "preview"
+    assert diag["branch"] == "preview"
+    assert diag["reason"] == "live"
+
+
+def test_health_bad_url_reason_and_never_leaks_url(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bad_url = "http://example.supabase.co"
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setenv("SUPABASE_URL", bad_url)
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key")
+    monkeypatch.delenv("DEMO_MODE", raising=False)
+
+    def explode(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("bad_url live probe should not be attempted in this test setup?")
+
+    # bad_url means config is present but URL scheme is wrong; is_demo() is false
+    # (url and key present, demo flag not set) so health will probe. We fake probes.
+    fake, _ = make_fake_db(select=lambda table, params: [{"ok": 1}])
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    response = check(client.get("/api/health"), 200)
+    body = response.json()
+    assert body["mode"] == "live"
+    assert body["diagnostics"]["reason"] == "bad_url"
+    assert bad_url not in response.text
+    assert "http://example.supabase.co" not in response.text
+
+
+def test_health_production_hides_diagnostics(
+    client: TestClient,
+    demo_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("VERCEL_ENV", "production")
+
+    response = check(client.get("/api/health"), 200)
+    body = response.json()
+    assert body["ok"] is True
+    assert body["mode"] == "demo"
+    assert body["tables"] is None
+    assert "diagnostics" not in body
+
+
+def test_health_never_leaks_secrets(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    secret_key = "super-secret-service-role-XYZ-987"
+    secret_jwt = "jwt-signing-secret-ABC-123"
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", secret_key)
+    monkeypatch.setenv("JWT_SECRET", secret_jwt)
+    monkeypatch.delenv("DEMO_MODE", raising=False)
+
+    fake, _ = make_fake_db(select=lambda table, params: [{"ok": 1}])
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    response = check(client.get("/api/health"), 200)
+    text = response.text
+    assert secret_key not in text
+    assert secret_jwt not in text
+    # also ensure no partials/prefixes
+    assert "super-secret-service-role" not in text
+    assert "jwt-signing-secret" not in text
+    body = response.json()
+    assert body["diagnostics"]["env"]["SUPABASE_SERVICE_ROLE_KEY"] is True
+    assert body["diagnostics"]["env"]["JWT_SECRET"] is True
+
+
+def test_health_demo_mode_flag_reason_and_state(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setenv("DEMO_MODE", "true")
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key")
+
+    response = check(client.get("/api/health"), 200)
+    body = response.json()
+    assert body["mode"] == "demo"
+    diag = body["diagnostics"]
+    assert diag["reason"] == "demo_mode_flag"
+    assert diag["env"]["DEMO_MODE"] == "true"
+    assert diag["env"]["SUPABASE_URL"] is True
+    assert diag["env"]["SUPABASE_SERVICE_ROLE_KEY"] is True
+
+
+def test_health_missing_key_reason(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+    monkeypatch.delenv("DEMO_MODE", raising=False)
+
+    response = check(client.get("/api/health"), 200)
+    body = response.json()
+    assert body["mode"] == "demo"
+    diag = body["diagnostics"]
+    assert diag["reason"] == "missing_supabase_key"
+    assert diag["env"]["SUPABASE_URL"] is True
+    assert diag["env"]["SUPABASE_SERVICE_ROLE_KEY"] is False
+
+
+# ---------------------------------------------------------------------------
 # 10. DEMO_MODE overrides configured Supabase settings
 # ---------------------------------------------------------------------------
 
@@ -943,6 +1099,7 @@ def test_demo_mode_flag_overrides_supabase_settings(
     monkeypatch.setenv("DEMO_MODE", "true")
     monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key")
+    monkeypatch.setenv("VERCEL_ENV", "production")
 
     def explode(*args: Any, **kwargs: Any) -> None:
         raise AssertionError("DEMO_MODE=true must not touch the database")

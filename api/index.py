@@ -269,7 +269,7 @@ def _jwt_secret() -> str | None:
     ephemeral and demo-only (the secret is never logged or exposed).
     """
     global _JWT_SECRET
-    configured = os.environ.get("JWT_SECRET", "").strip()
+    configured = _clean_env(os.environ.get("JWT_SECRET", ""))
     if configured:
         return configured
     if is_demo():
@@ -421,6 +421,69 @@ def _admin_origin(request: Request) -> str:
     if configured:
         return configured.rstrip("/")
     return f"{request.url.scheme}://{request.url.netloc}".rstrip("/")
+
+
+# ---------------------------------------------------------------------------
+# Health diagnostics (safe, non-secret)
+# ---------------------------------------------------------------------------
+
+
+def _vercel_env() -> str:
+    """Return the cleaned Vercel environment as a fixed word."""
+    raw = _clean_env(os.environ.get("VERCEL_ENV", "")).lower()
+    if raw in ("production", "preview", "development"):
+        return raw
+    return "unset"
+
+
+def _vercel_branch() -> str:
+    """Return a sanitized branch/ref name or 'unset'. Never echoes raw secrets."""
+    raw = _clean_env(os.environ.get("VERCEL_GIT_COMMIT_REF", ""))
+    if not raw:
+        return "unset"
+    sanitized = re.sub(r"[^A-Za-z0-9._/-]", "", raw)[:100]
+    return sanitized or "unset"
+
+
+def _health_diagnostics() -> dict[str, Any]:
+    """Build a non-secret diagnostics block explaining demo/live selection.
+
+    Contains booleans and fixed words only. NEVER includes values, lengths,
+    prefixes or any part of a secret.
+    """
+    url, key = _supabase_config()
+    demo_flag = _demo_mode_flag()
+    demo_raw = _clean_env(os.environ.get("DEMO_MODE", ""))
+
+    if not demo_raw:
+        demo_mode_state = "unset"
+    elif demo_flag:
+        demo_mode_state = "true"
+    else:
+        demo_mode_state = "false"
+
+    if demo_flag:
+        reason = "demo_mode_flag"
+    elif not url:
+        reason = "missing_supabase_url"
+    elif not key:
+        reason = "missing_supabase_key"
+    elif not url.startswith("https://"):
+        reason = "bad_url"
+    else:
+        reason = "live"
+
+    return {
+        "env": {
+            "SUPABASE_URL": bool(url),
+            "SUPABASE_SERVICE_ROLE_KEY": bool(key),
+            "JWT_SECRET": bool(_clean_env(os.environ.get("JWT_SECRET", ""))),
+            "DEMO_MODE": demo_mode_state,
+        },
+        "vercel_env": _vercel_env(),
+        "branch": _vercel_branch(),
+        "reason": reason,
+    }
 
 
 def _admin_csrf_ok(request: Request) -> bool:
@@ -645,11 +708,31 @@ def _sanitize_customer_note(value: Any) -> tuple[str | None, bool]:
 # ---------------------------------------------------------------------------
 
 
+def _clean_env(raw: Any) -> str:
+    """Normalize an environment value.
+
+    Returns '' for non-strings. Strips whitespace (including newlines). If the
+    result is at least 2 chars and starts and ends with the same quote character
+    (' or "), strips that pair and strips again.
+    """
+    if not isinstance(raw, str):
+        return ""
+    value = raw.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+        value = value[1:-1].strip()
+    return value
+
+
 def _supabase_config() -> tuple[str, str]:
-    """Return the current Supabase URL and service role key, or empty strings."""
-    url = os.environ.get("SUPABASE_URL", "").strip()
-    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
-    return url, key
+    """Return the cleaned Supabase URL and service role key, or empty strings."""
+    url = _clean_env(os.environ.get("SUPABASE_URL", ""))
+    key = _clean_env(os.environ.get("SUPABASE_SERVICE_ROLE_KEY", ""))
+    return url.rstrip("/"), key
+
+
+def _demo_mode_flag() -> bool:
+    """True when DEMO_MODE is explicitly set to a truthy token."""
+    return _clean_env(os.environ.get("DEMO_MODE", "")).lower() in ("1", "true", "yes", "on")
 
 
 def is_demo() -> bool:
@@ -658,9 +741,8 @@ def is_demo() -> bool:
     DEMO_MODE can force it for a demo deploy; missing Supabase settings put a
     fresh checkout in demo mode automatically so the form never breaks.
     """
-    flag = os.environ.get("DEMO_MODE", "").strip().lower() in ("1", "true", "yes", "on")
     url, key = _supabase_config()
-    return flag or not url or not key
+    return _demo_mode_flag() or not url or not key
 
 
 # ---------------------------------------------------------------------------
@@ -1505,12 +1587,24 @@ async def site_config() -> JSONResponse:
 async def health() -> JSONResponse:
     """Always 200: demo/live mode plus one boolean per expected table.
 
-    Only booleans leave the server. A probe failure (missing table, bad key,
-    network) is reported as false and never as an error message, URL or stack
-    trace, so the payload is safe to expose publicly.
+    Only booleans and fixed words leave the server. A probe failure (missing
+    table, bad key, network) is reported as false and never as an error message,
+    URL or stack trace, so the payload is safe to expose publicly.
+
+    Diagnostics (env presence booleans, fixed-word reason/env/branch) are included
+    only when the cleaned VERCEL_ENV is not 'production' (visible on preview,
+    development and local; hidden in production).
     """
-    if is_demo():
-        return json_response({"ok": True, "mode": "demo", "tables": None})
+    demo = is_demo()
+    diagnostics = _health_diagnostics()
+    # Visible on preview, development, and local/unset; hidden only in production.
+    include_diagnostics = _vercel_env() != "production"
+
+    if demo:
+        payload: dict[str, Any] = {"ok": True, "mode": "demo", "tables": None}
+        if include_diagnostics:
+            payload["diagnostics"] = diagnostics
+        return json_response(payload)
 
     tables = {name: False for name in HEALTH_TABLES}
     try:
@@ -1526,7 +1620,10 @@ async def health() -> JSONResponse:
         # Client construction itself can fail; every probe stays false.
         pass
 
-    return json_response({"ok": True, "mode": "live", "tables": tables})
+    payload = {"ok": True, "mode": "live", "tables": tables}
+    if include_diagnostics:
+        payload["diagnostics"] = diagnostics
+    return json_response(payload)
 
 
 # ---------------------------------------------------------------------------
