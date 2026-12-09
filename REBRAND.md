@@ -151,7 +151,15 @@ admin pages live at `public/admin/*.html`, so their URLs are `/admin/*.html`.
 Run `supabase/schema.sql` in the Supabase SQL editor first: it creates `bookings`, `booking_events`,
 `admins` and `rate_limits` with RLS enabled and no public policies.
 
-No Telegram variables. Without the Supabase pair the API runs in demo mode: `POST /api/bookings`
+Add these env var names in Vercel project settings (names only, never values):
+
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `JWT_SECRET` (required for admin login in live mode; any long random string)
+- `DEMO_MODE` (optional; demo is automatic when the Supabase pair is missing)
+- `SITE_ORIGIN` (optional; enables CORS when the site and API are on different hosts)
+
+Without the Supabase pair the API runs in demo mode: `POST /api/bookings`
 returns a sample tracking code with `demo: true`, nothing is written, and the tracking page offers
 sample codes as chips.
 
