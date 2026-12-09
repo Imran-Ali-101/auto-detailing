@@ -18,8 +18,54 @@
     });
   }
 
+  /* Booking dates follow the shop's calendar day in Tampa, the same clock
+     api/book.js validates against, so every visitor sees the exact 14-day
+     window the server accepts. */
+  var shopDate = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  });
+
+  function shopToday() {
+    var parts = shopDate.formatToParts(new Date());
+    var pick = function (type) {
+      var part = parts.find(function (item) {
+        return item.type === type;
+      });
+      return part ? part.value : '';
+    };
+    return pick('year') + '-' + pick('month') + '-' + pick('day');
+  }
+
+  function isoDateFromStamp(stamp) {
+    var date = new Date(stamp);
+    var month = date.getUTCMonth() + 1;
+    var day = date.getUTCDate();
+    return (
+      date.getUTCFullYear() +
+      '-' +
+      (month < 10 ? '0' + month : month) +
+      '-' +
+      (day < 10 ? '0' + day : day)
+    );
+  }
+
+  /* Add whole days to a YYYY-MM-DD string without leaving UTC. */
+  function addIsoDays(iso, days) {
+    var parts = iso.split('-');
+    return isoDateFromStamp(
+      Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]) + days)
+    );
+  }
+
   document.addEventListener('alpine:init', function () {
     Alpine.data('site', function () {
+      /* Booking DOM cache: the chips render inside x-for, so avoid a fresh
+         querySelector on every evaluation. Kept outside the reactive tree. */
+      var bookingRoot = null;
+
       return {
         lang: 'en',
         menuOpen: false,
@@ -86,6 +132,62 @@
           invalidEn: '',
           invalidEs: ''
         },
+        booking: {
+          service: '',
+          vehicle: '',
+          location: '',
+          date: '',
+          time: '',
+          name: '',
+          phone: '',
+          email: '',
+          notes: '',
+          website: '',
+          package: '',
+          coating: false,
+          busy: false,
+          demo: false,
+          state: 'form',
+          errors: {}
+        },
+        bookingCfg: {
+          shop: '',
+          phone: '',
+          wa: '',
+          waSuccessEn: '',
+          waSuccessEs: '',
+          errors: {
+            service: { en: '', es: '' },
+            vehicle: { en: '', es: '' },
+            location: { en: '', es: '' },
+            dateRequired: { en: '', es: '' },
+            dateRange: { en: '', es: '' },
+            dateClosed: { en: '', es: '' },
+            time: { en: '', es: '' },
+            name: { en: '', es: '' },
+            phone: { en: '', es: '' },
+            email: { en: '', es: '' },
+            summary: { en: '', es: '' }
+          },
+          prefill: {
+            vehicle: { en: '', es: '' },
+            service: { en: '', es: '' },
+            package: { en: '', es: '' },
+            coating: { en: '', es: '' }
+          }
+        },
+        /* Ids that arrived from a quote or package link. Chips only show
+           while the model still matches the id, so changing a select hides
+           the stale chip. */
+        bookingPicks: {
+          vehicle: '',
+          service: '',
+          package: '',
+          coating: false
+        },
+        bookingMin: '',
+        bookingMax: '',
+        bookingClosedDays: [],
 
         init: function () {
           var self = this;
@@ -145,6 +247,7 @@
           this.initReviewsSwiper();
           this.initFaq();
           this.initMapLang();
+          this.bookingInit();
         },
 
         toggleMenu: function () {
@@ -174,6 +277,14 @@
           this.lang = lang;
           document.documentElement.lang = lang;
           applyLanguage(lang);
+          document.querySelectorAll('.booking-form select option[data-name-en]').forEach(function (option) {
+            var label = lang === 'es' ? option.dataset.nameEs : option.dataset.nameEn;
+            if (label) option.textContent = label;
+          });
+          /* Errors are stored as keys, so the messages only need a re-render.
+             Validating again keeps the same keys and drops any field the
+             visitor has already corrected. */
+          if (Object.keys(this.booking.errors).length) this.bookingValidate();
           document.dispatchEvent(new CustomEvent('site:lang', { detail: lang }));
           if (this.contactForm.tried) this.contactValidate();
           this.contactForm.status = '';
@@ -658,6 +769,381 @@
             '&body=' +
             encodeURIComponent(body)
           );
+        },
+
+        /* ---------- Booking ----------
+         * The form posts to /api/book. Nothing is written from the browser
+         * until the endpoint answers { ok: true }; errors never echo the
+         * server response back to the visitor. */
+
+        bookingInit: function () {
+          var card = document.querySelector('[data-booking]');
+          if (!card) return;
+
+          bookingRoot = card;
+          var data = card.dataset;
+          var cfg = this.bookingCfg;
+          var self = this;
+
+          var pair = function (target, base) {
+            target.en = data[base + 'En'] || '';
+            target.es = data[base + 'Es'] || '';
+          };
+
+          cfg.shop = data.shop || '';
+          cfg.phone = data.phone || '';
+          cfg.wa = data.wa || '';
+          cfg.waSuccessEn = data.waSuccessEn || '';
+          cfg.waSuccessEs = data.waSuccessEs || '';
+
+          pair(cfg.errors.service, 'serviceError');
+          pair(cfg.errors.vehicle, 'vehicleError');
+          pair(cfg.errors.location, 'locationError');
+          pair(cfg.errors.dateRequired, 'dateRequired');
+          pair(cfg.errors.dateRange, 'dateRange');
+          pair(cfg.errors.dateClosed, 'dateClosed');
+          pair(cfg.errors.time, 'timeError');
+          pair(cfg.errors.name, 'nameError');
+          pair(cfg.errors.phone, 'phoneError');
+          pair(cfg.errors.email, 'emailError');
+          pair(cfg.errors.summary, 'summary');
+
+          pair(cfg.prefill.vehicle, 'prefillVehicle');
+          pair(cfg.prefill.service, 'prefillService');
+          pair(cfg.prefill.package, 'prefillPackage');
+          pair(cfg.prefill.coating, 'prefillCoating');
+
+          this.bookingClosedDays = [];
+          card.querySelectorAll('.booking-hours-data [data-weekdays]').forEach(function (span) {
+            if (span.dataset.closed !== 'true') return;
+            (span.dataset.weekdays || '').split(',').forEach(function (part) {
+              var weekday = parseInt(part, 10);
+              if (isNaN(weekday) || weekday < 0 || weekday > 6) return;
+              if (self.bookingClosedDays.indexOf(weekday) === -1) {
+                self.bookingClosedDays.push(weekday);
+              }
+            });
+          });
+
+          var today = shopToday();
+          this.bookingMin = today;
+          this.bookingMax = addIsoDays(today, 13);
+
+          var params = new URLSearchParams(window.location.search);
+          var service = params.get('service') || '';
+          var vehicle = params.get('vehicle') || '';
+          var packageId = params.get('package') || '';
+          var coating = params.get('coating') || '';
+
+          if (service && this.bookingOptionLabel('booking-service', service)) {
+            this.booking.service = service;
+            this.bookingPicks.service = service;
+          }
+          if (vehicle && this.bookingOptionLabel('booking-vehicle', vehicle)) {
+            this.booking.vehicle = vehicle;
+            this.bookingPicks.vehicle = vehicle;
+          }
+          if (packageId && this.bookingPackageLabel(packageId)) {
+            this.booking.package = packageId;
+            this.bookingPicks.package = packageId;
+          }
+          if (coating === '1' || coating === 'true') {
+            this.booking.coating = true;
+            this.bookingPicks.coating = true;
+          }
+
+          /* The selects always show one option, so the model has to agree
+             with what the visitor reads. No chip for these defaults. */
+          var serviceSelect = document.getElementById('booking-service');
+          if (!this.booking.service && serviceSelect && serviceSelect.options.length) {
+            this.booking.service = serviceSelect.options[0].value;
+          }
+
+          var vehicleSelect = document.getElementById('booking-vehicle');
+          if (!this.booking.vehicle && vehicleSelect && vehicleSelect.options.length) {
+            this.booking.vehicle = vehicleSelect.options[0].value;
+          }
+        },
+
+        /* Option label in the current language, looked up by value. */
+        bookingOptionLabel: function (selectId, value) {
+          var select = document.getElementById(selectId);
+          if (!select || !value) return '';
+
+          var option = null;
+          Array.prototype.forEach.call(select.options, function (item) {
+            if (item.value === value) option = item;
+          });
+          if (!option) return '';
+
+          var name = this.lang === 'es' ? option.dataset.nameEs : option.dataset.nameEn;
+          return name || option.textContent.trim();
+        },
+
+        bookingPackageLabel: function (id) {
+          if (!bookingRoot || !id) return '';
+
+          var label = '';
+          var spanish = this.lang === 'es';
+          bookingRoot.querySelectorAll('.booking-package-data [data-package-id]').forEach(function (span) {
+            if (span.getAttribute('data-package-id') !== id) return;
+            label = (spanish ? span.dataset.nameEs : span.dataset.nameEn) || '';
+          });
+          return label;
+        },
+
+        bookingTimeLabel: function (id) {
+          if (!id) return '';
+
+          var input = document.querySelector('input[name="booking-time"][value="' + id + '"]');
+          if (!input) return '';
+
+          var radio = input.closest('.booking-radio');
+          var title = radio ? radio.querySelector('.booking-radio-title') : null;
+          return title ? title.textContent.trim() : '';
+        },
+
+        bookingPrefill: function () {
+          var picks = this.bookingPicks;
+          var b = this.booking;
+          var cfg = this.bookingCfg;
+          var lang = this.lang;
+          var chips = [];
+
+          if (picks.vehicle && b.vehicle === picks.vehicle) {
+            var vehicleLabel = this.bookingOptionLabel('booking-vehicle', picks.vehicle);
+            if (vehicleLabel) chips.push(cfg.prefill.vehicle[lang] + ': ' + vehicleLabel);
+          }
+          if (picks.service && b.service === picks.service) {
+            var serviceLabel = this.bookingOptionLabel('booking-service', picks.service);
+            if (serviceLabel) chips.push(cfg.prefill.service[lang] + ': ' + serviceLabel);
+          }
+          if (picks.package && b.package === picks.package) {
+            var packageLabel = this.bookingPackageLabel(picks.package);
+            if (packageLabel) chips.push(cfg.prefill.package[lang] + ': ' + packageLabel);
+          }
+          if (picks.coating && b.coating) {
+            chips.push(cfg.prefill.coating[lang]);
+          }
+
+          return chips;
+        },
+
+        bookingError: function (field) {
+          var key = this.booking.errors[field];
+          if (!key) return '';
+
+          var messages = this.bookingCfg.errors[key];
+          if (!messages) return '';
+          return this.lang === 'es' ? messages.es : messages.en;
+        },
+
+        bookingInvalid: function (field) {
+          return this.booking.errors[field] ? 'true' : 'false';
+        },
+
+        bookingStatus: function () {
+          if (!Object.keys(this.booking.errors).length) return '';
+          var summary = this.bookingCfg.errors.summary;
+          return this.lang === 'es' ? summary.es : summary.en;
+        },
+
+        /* Errors are stored as config keys ('dateRange'), so switching the
+           language re-renders the right message without losing the state. */
+        bookingValidate: function () {
+          var b = this.booking;
+          var errors = {};
+          var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b.date);
+
+          if (!b.service) errors.service = 'service';
+          if (!b.vehicle) errors.vehicle = 'vehicle';
+          if (!b.location) errors.location = 'location';
+
+          if (!b.date) {
+            errors.date = 'dateRequired';
+          } else if (!match) {
+            errors.date = 'dateRange';
+          } else {
+            var year = Number(match[1]);
+            var month = Number(match[2]);
+            var day = Number(match[3]);
+            /* UTC midnight keeps the calendar weekday identical in every
+               visitor timezone and matches the server's date stamps. */
+            var parsed = new Date(Date.UTC(year, month - 1, day));
+            var real =
+              parsed.getUTCFullYear() === year &&
+              parsed.getUTCMonth() === month - 1 &&
+              parsed.getUTCDate() === day;
+
+            if (!real) {
+              errors.date = 'dateRange';
+            } else if (b.date < this.bookingMin || b.date > this.bookingMax) {
+              errors.date = 'dateRange';
+            } else if (this.bookingClosedDays.indexOf(parsed.getUTCDay()) !== -1) {
+              errors.date = 'dateClosed';
+            }
+          }
+
+          if (!b.time) errors.time = 'time';
+          if (!b.name.trim()) errors.name = 'name';
+
+          /* Same rule as api/book.js: length, allowed characters, 10 digits. */
+          var phone = b.phone.trim();
+          if (
+            phone.length < 7 ||
+            phone.length > 20 ||
+            !/^[0-9+\-(). ]+$/.test(phone) ||
+            phone.replace(/[^0-9]/g, '').length < 10
+          ) {
+            errors.phone = 'phone';
+          }
+
+          if (b.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim())) {
+            errors.email = 'email';
+          }
+
+          b.errors = errors;
+          return Object.keys(errors).length === 0;
+        },
+
+        bookingFocusFirst: function () {
+          var order = ['service', 'vehicle', 'location', 'date', 'time', 'name', 'phone', 'email'];
+
+          for (var i = 0; i < order.length; i++) {
+            var field = order[i];
+            if (!this.booking.errors[field]) continue;
+
+            var target = null;
+            if (field === 'location') {
+              target = document.querySelector('input[name="booking-location"]');
+            } else if (field === 'time') {
+              target = document.querySelector('input[name="booking-time"]');
+            } else {
+              target = document.getElementById('booking-' + field);
+            }
+
+            if (target) {
+              target.focus();
+              return;
+            }
+          }
+        },
+
+        bookingSubmit: function () {
+          var self = this;
+          var b = this.booking;
+          if (b.busy) return;
+
+          if (!this.bookingValidate()) {
+            this.bookingFocusFirst();
+            return;
+          }
+
+          b.busy = true;
+
+          var payload = {
+            name: b.name.trim(),
+            phone: b.phone.trim(),
+            email: b.email.trim(),
+            vehicle: b.vehicle,
+            service: b.service,
+            package: b.package,
+            coating: b.coating,
+            locationType: b.location,
+            preferredDate: b.date,
+            timeWindow: b.time,
+            notes: b.notes.trim(),
+            lang: this.lang,
+            website: b.website
+          };
+
+          fetch('/api/book', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          })
+            .then(function (response) {
+              /* Read the JSON even on a 400, but never trust the body. */
+              return response.json().then(
+                function (body) {
+                  return { ok: response.ok, data: body && typeof body === 'object' ? body : {} };
+                },
+                function () {
+                  return { ok: response.ok, data: {} };
+                }
+              );
+            })
+            .then(function (result) {
+              if (result.ok && result.data.ok) {
+                b.demo = !!result.data.demo;
+                b.state = 'done';
+                self.bookingAnnounceSuccess();
+              } else {
+                b.state = 'error';
+              }
+            })
+            .catch(function () {
+              b.state = 'error';
+            })
+            .then(function () {
+              b.busy = false;
+            });
+        },
+
+        /* The form is replaced by the success panel; move focus to its
+           heading so the swap is announced and the keyboard lands somewhere
+           sensible. tabindex="-1" on the heading makes it focusable, and the
+           retry covers x-show painting after the next frame. */
+        bookingAnnounceSuccess: function () {
+          var attempts = 0;
+
+          var focusHeading = function () {
+            var heading = document.querySelector('.booking-success .booking-result-title');
+            if (!heading) return;
+
+            heading.focus();
+            attempts += 1;
+            if (document.activeElement !== heading && attempts < 6) {
+              window.requestAnimationFrame(focusHeading);
+            }
+          };
+
+          this.$nextTick(function () {
+            window.requestAnimationFrame(focusHeading);
+          });
+        },
+
+        bookingWhatsAppHref: function () {
+          var cfg = this.bookingCfg;
+          var b = this.booking;
+          var fallback = 'https://wa.me/' + cfg.wa;
+          var template = this.lang === 'es' ? cfg.waSuccessEs : cfg.waSuccessEn;
+          if (!template) return fallback;
+
+          var date = '';
+          var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b.date);
+          if (match) {
+            date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+              .toLocaleDateString(this.lang === 'es' ? 'es-US' : 'en-US', {
+                month: 'short',
+                day: 'numeric'
+              });
+          }
+
+          var message = template
+            .replace(/\{shop\}/g, cfg.shop)
+            .replace(/\{service\}/g, this.bookingOptionLabel('booking-service', b.service))
+            .replace(/\{vehicle\}/g, this.bookingOptionLabel('booking-vehicle', b.vehicle))
+            .replace(/\{date\}/g, date)
+            .replace(/\{window\}/g, this.bookingTimeLabel(b.time));
+
+          return fallback + '?text=' + encodeURIComponent(message);
+        },
+
+        bookingReset: function () {
+          this.booking.state = 'form';
+          this.booking.demo = false;
+          this.booking.errors = {};
         }
       };
     });

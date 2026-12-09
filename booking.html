@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Booking | Gulf Standard auto detailing in Tampa</title>
-  <meta name="description" content="Booking for Gulf Standard is coming next. Call or send a WhatsApp message to find a time for your car.">
+  <meta name="description" content="Request a detailing appointment at Gulf Standard in Tampa. Tell us the car, the work and when you would like to come in. We confirm by call or text.">
   <meta property="og:title" content="Booking | Gulf Standard auto detailing in Tampa">
-  <meta property="og:description" content="Booking for Gulf Standard is coming next. Call or send a WhatsApp message to find a time for your car.">
+  <meta property="og:description" content="Request a detailing appointment at Gulf Standard in Tampa. Tell us the car, the work and when you would like to come in. We confirm by call or text.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Gulf Standard">
   <meta name="theme-color" content="#f1f2ec">
@@ -78,25 +78,250 @@
 
   <main id="main">
     <section class="page-hero wrap" aria-labelledby="page-title">
-      <h1 id="page-title" data-en="Booking is coming next" data-es="Las reservas vienen después">Booking is coming next</h1>
-      <p class="lede" data-en="The booking page is still being built. Call or send a WhatsApp message and we will find a time that works." data-es="La página de reservas todavía se está construyendo. Llama o manda un mensaje por WhatsApp y buscamos un horario que te sirva.">The booking page is still being built. Call or send a WhatsApp message and we will find a time that works.</p>
+      <h1 id="page-title" data-en="Request a time" data-es="Pide un horario">Request a time</h1>
+      <p class="lede" data-en="Tell us the car, the work and when you would like to come in. We confirm every request by call or text." data-es="Dinos el auto, el trabajo y cuándo te gustaría venir. Confirmamos cada solicitud por llamada o mensaje.">Tell us the car, the work and when you would like to come in. We confirm every request by call or text.</p>
+      <p class="booking-honest">
+        <span class="booking-honest-dot" aria-hidden="true"></span>
+        <span data-en="This is a request, not a confirmed appointment." data-es="Es una solicitud, no una cita confirmada.">This is a request, not a confirmed appointment.</span>
+      </p>
     </section>
 
-    <section class="booking-panel wrap">
-      <div class="booking-card" data-reveal>
-        <p data-en="The quick quote on the home page still works and gives you a range right away." data-es="La cotización rápida de la página de inicio sigue funcionando y te da un rango al momento.">The quick quote on the home page still works and gives you a range right away.</p>
-        <div class="booking-actions">
-          <a class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:+18135550147">
-            <i data-lucide="phone" class="icon" aria-hidden="true"></i>
-            <span data-en="Call" data-es="Llamar">Call</span>
-          </a>
-          <a class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" href="https://wa.me/18135550147" target="_blank" rel="noopener">
-            <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
-            <span>WhatsApp</span>
-          </a>
-          <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="contact.html"><span data-en="See contact details" data-es="Ver datos de contacto">See contact details</span></a>
-          <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="index.html#quick-quote"><span data-en="Get a quick quote" data-es="Pide una cotización rápida">Get a quick quote</span></a>
+    <section class="booking-panel wrap" aria-labelledby="page-title">
+      <div class="booking-card" data-reveal data-booking
+        data-shop="Gulf Standard"
+        data-phone="+18135550147"
+        data-wa="18135550147"
+        data-wa-success-en="Hi {shop}, I sent a booking request: {service} for my {vehicle}, {date}, {window}. Can you confirm?"
+        data-wa-success-es="Hola {shop}, envié una solicitud: {service} para mi {vehicle}, {date}, {window}. ¿Me confirman?"
+        data-service-error-en="Choose a service."
+        data-service-error-es="Elige un servicio."
+        data-vehicle-error-en="Choose a vehicle type."
+        data-vehicle-error-es="Elige el tipo de auto."
+        data-location-error-en="Choose mobile service or studio drop-off."
+        data-location-error-es="Elige servicio móvil o dejarlo en el estudio."
+        data-date-required-en="Pick a date."
+        data-date-required-es="Elige una fecha."
+        data-date-range-en="Pick a day in the next two weeks."
+        data-date-range-es="Elige un día en las próximas dos semanas."
+        data-date-closed-en="We are closed that day. Pick another date."
+        data-date-closed-es="Ese día estamos cerrados. Elige otra fecha."
+        data-time-error-en="Choose a time window."
+        data-time-error-es="Elige un horario."
+        data-name-error-en="Add your name."
+        data-name-error-es="Escribe tu nombre."
+        data-phone-error-en="Add a phone number we can reach you on."
+        data-phone-error-es="Escribe un teléfono al que podamos llamarte."
+        data-email-error-en="That email does not look right."
+        data-email-error-es="Ese correo no se ve bien."
+        data-summary-en="Check the highlighted fields."
+        data-summary-es="Revisa los campos marcados."
+        data-prefill-vehicle-en="Vehicle"
+        data-prefill-vehicle-es="Auto"
+        data-prefill-service-en="Service"
+        data-prefill-service-es="Servicio"
+        data-prefill-package-en="Package"
+        data-prefill-package-es="Paquete"
+        data-prefill-coating-en="Ceramic coating"
+        data-prefill-coating-es="Recubrimiento cerámico">
+
+        <div hidden aria-hidden="true" class="booking-hours-data">
+
+          <span data-weekdays="1,2,3,4,5" data-closed=""></span>
+
+          <span data-weekdays="6" data-closed=""></span>
+
+          <span data-weekdays="0" data-closed="true"></span>
+
         </div>
+
+        <div class="booking-prefill" x-show="booking.state === 'form' && bookingPrefill().length" x-cloak>
+          <p class="booking-prefill-label" data-en="From your quote" data-es="De tu cotización">From your quote</p>
+          <div class="booking-prefill-chips">
+            <template x-for="item in bookingPrefill()" :key="item">
+              <span class="booking-chip" x-text="item"></span>
+            </template>
+          </div>
+        </div>
+
+        <form class="booking-form" novalidate @submit.prevent="bookingSubmit()" x-ref="bookingForm" x-show="booking.state === 'form'">
+          <div class="field">
+            <label for="booking-service" data-en="Service" data-es="Servicio">Service</label>
+            <select id="booking-service" name="service" x-model="booking.service" :aria-invalid="bookingInvalid('service')" aria-describedby="booking-service-error">
+
+              <option value="wash" data-name-en="Wash and interior" data-name-es="Lavado e interior">Wash and interior</option>
+
+              <option value="polish" data-name-en="Paint polish" data-name-es="Pulido de pintura">Paint polish</option>
+
+              <option value="ceramic" data-name-en="Ceramic coating" data-name-es="Recubrimiento cerámico">Ceramic coating</option>
+
+              <option value="interior" data-name-en="Interior deep clean" data-name-es="Limpieza interior profunda">Interior deep clean</option>
+
+            </select>
+            <p class="field-error" id="booking-service-error" x-show="bookingError('service')" x-text="bookingError('service')" x-cloak></p>
+          </div>
+
+          <div class="field">
+            <label for="booking-vehicle" data-en="Vehicle" data-es="Auto">Vehicle</label>
+            <select id="booking-vehicle" name="vehicle" x-model="booking.vehicle" :aria-invalid="bookingInvalid('vehicle')" aria-describedby="booking-vehicle-error">
+
+              <option value="sedan" data-name-en="Sedan" data-name-es="Sedán">Sedan</option>
+
+              <option value="suv" data-name-en="SUV" data-name-es="SUV">SUV</option>
+
+              <option value="truck" data-name-en="Truck" data-name-es="Camioneta">Truck</option>
+
+            </select>
+            <p class="field-error" id="booking-vehicle-error" x-show="bookingError('vehicle')" x-text="bookingError('vehicle')" x-cloak></p>
+          </div>
+
+          <fieldset class="field booking-fieldset">
+            <legend data-en="Where" data-es="Dónde">Where</legend>
+            <p class="field-hint" id="booking-location-hint" data-en="Mobile service comes to you. Studio means drop-off at the shop." data-es="El servicio móvil va a donde estés. Estudio es dejarlo en el taller.">Mobile service comes to you. Studio means drop-off at the shop.</p>
+            <div class="booking-radio-group" aria-describedby="booking-location-hint booking-location-error">
+              <label class="booking-radio">
+                <input type="radio" name="booking-location" value="mobile" x-model="booking.location">
+                <span class="booking-radio-body">
+                  <span class="booking-radio-title" data-en="Mobile service" data-es="Servicio móvil">Mobile service</span>
+                  <span class="booking-radio-note" data-en="We come to you." data-es="Vamos a donde estés.">We come to you.</span>
+                </span>
+              </label>
+              <label class="booking-radio">
+                <input type="radio" name="booking-location" value="studio" x-model="booking.location">
+                <span class="booking-radio-body">
+                  <span class="booking-radio-title" data-en="Studio drop-off" data-es="Dejar en el estudio">Studio drop-off</span>
+                  <span class="booking-radio-note" data-en="Leave the car with us." data-es="Deja el auto con nosotros.">Leave the car with us.</span>
+                </span>
+              </label>
+            </div>
+            <p class="field-error" id="booking-location-error" x-show="bookingError('location')" x-text="bookingError('location')" x-cloak></p>
+          </fieldset>
+
+          <div class="field">
+            <label for="booking-date" data-en="Preferred date" data-es="Fecha que prefieres">Preferred date</label>
+            <input type="date" id="booking-date" name="date" x-model="booking.date" :min="bookingMin" :max="bookingMax" :aria-invalid="bookingInvalid('date')" aria-describedby="booking-date-hint booking-date-error">
+            <p class="field-hint" id="booking-date-hint" data-en="Pick a day in the next two weeks." data-es="Elige un día en las próximas dos semanas.">Pick a day in the next two weeks.</p>
+            <p class="field-error" id="booking-date-error" x-show="bookingError('date')" x-text="bookingError('date')" x-cloak></p>
+          </div>
+
+          <fieldset class="field booking-fieldset">
+            <legend data-en="Time window" data-es="Horario">Time window</legend>
+            <div class="booking-radio-group" aria-describedby="booking-time-error">
+
+              <label class="booking-radio">
+                <input type="radio" name="booking-time" value="morning" x-model="booking.time">
+                <span class="booking-radio-body">
+                  <span class="booking-radio-title" data-en="Morning" data-es="Mañana">Morning</span>
+                  <span class="booking-radio-note" data-en="8am to 11am" data-es="8am a 11am">8am to 11am</span>
+                </span>
+              </label>
+
+              <label class="booking-radio">
+                <input type="radio" name="booking-time" value="midday" x-model="booking.time">
+                <span class="booking-radio-body">
+                  <span class="booking-radio-title" data-en="Midday" data-es="Mediodía">Midday</span>
+                  <span class="booking-radio-note" data-en="11am to 2pm" data-es="11am a 2pm">11am to 2pm</span>
+                </span>
+              </label>
+
+              <label class="booking-radio">
+                <input type="radio" name="booking-time" value="afternoon" x-model="booking.time">
+                <span class="booking-radio-body">
+                  <span class="booking-radio-title" data-en="Afternoon" data-es="Tarde">Afternoon</span>
+                  <span class="booking-radio-note" data-en="2pm to 5pm" data-es="2pm a 5pm">2pm to 5pm</span>
+                </span>
+              </label>
+
+            </div>
+            <p class="field-error" id="booking-time-error" x-show="bookingError('time')" x-text="bookingError('time')" x-cloak></p>
+          </fieldset>
+
+          <div class="field">
+            <label for="booking-name" data-en="Your name" data-es="Tu nombre">Your name</label>
+            <input type="text" id="booking-name" name="name" autocomplete="name" x-model="booking.name" :aria-invalid="bookingInvalid('name')" aria-describedby="booking-name-hint booking-name-error">
+            <p class="field-hint" id="booking-name-hint" data-en="First name is fine." data-es="Con el nombre basta.">First name is fine.</p>
+            <p class="field-error" id="booking-name-error" x-show="bookingError('name')" x-text="bookingError('name')" x-cloak></p>
+          </div>
+
+          <div class="field">
+            <label for="booking-phone" data-en="Phone" data-es="Teléfono">Phone</label>
+            <input type="tel" id="booking-phone" name="phone" autocomplete="tel" x-model="booking.phone" :aria-invalid="bookingInvalid('phone')" aria-describedby="booking-phone-hint booking-phone-error">
+            <p class="field-hint" id="booking-phone-hint" data-en="We confirm by call or text." data-es="Confirmamos por llamada o mensaje.">We confirm by call or text.</p>
+            <p class="field-error" id="booking-phone-error" x-show="bookingError('phone')" x-text="bookingError('phone')" x-cloak></p>
+          </div>
+
+          <div class="field">
+            <label for="booking-email" data-en="Email (optional)" data-es="Correo (opcional)">Email (optional)</label>
+            <input type="email" id="booking-email" name="email" autocomplete="email" x-model="booking.email" :aria-invalid="bookingInvalid('email')" aria-describedby="booking-email-hint booking-email-error">
+            <p class="field-hint" id="booking-email-hint" data-en="Only if you prefer email." data-es="Solo si prefieres correo.">Only if you prefer email.</p>
+            <p class="field-error" id="booking-email-error" x-show="bookingError('email')" x-text="bookingError('email')" x-cloak></p>
+          </div>
+
+          <div class="field">
+            <label for="booking-notes" data-en="Notes (optional)" data-es="Notas (opcional)">Notes (optional)</label>
+            <textarea id="booking-notes" name="notes" rows="3" x-model="booking.notes" aria-describedby="booking-notes-hint"></textarea>
+            <p class="field-hint" id="booking-notes-hint" data-en="Anything about the car or the day." data-es="Algo sobre el auto o el día.">Anything about the car or the day.</p>
+          </div>
+
+          <div class="booking-hp" aria-hidden="true">
+            <label for="booking-website">Website</label>
+            <input id="booking-website" name="website" type="text" tabindex="-1" autocomplete="off" x-model="booking.website">
+          </div>
+
+          <div class="form-actions booking-submit-row">
+            <button type="submit" class="btn btn-primary booking-submit transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" :disabled="booking.busy">
+              <span class="booking-spinner" x-show="booking.busy" x-cloak aria-hidden="true"></span>
+              <span x-show="!booking.busy" data-en="Send request" data-es="Manda la solicitud">Send request</span>
+              <span x-show="booking.busy" x-cloak data-en="Sending..." data-es="Enviando...">Sending...</span>
+            </button>
+          </div>
+
+          <p class="form-status" role="status" aria-live="polite" x-text="bookingStatus()"></p>
+
+          <div hidden aria-hidden="true" class="booking-package-data">
+
+            <span data-package-id="essential" data-name-en="Essential" data-name-es="Esencial"></span>
+
+            <span data-package-id="signature" data-name-en="Signature" data-name-es="Signature"></span>
+
+            <span data-package-id="ultimate" data-name-en="Ultimate" data-name-es="Ultimate"></span>
+
+          </div>
+        </form>
+
+        <div class="booking-success" x-show="booking.state === 'done'" x-cloak role="status" aria-live="polite">
+          <div class="booking-result-icon" aria-hidden="true">
+            <i data-lucide="check-circle" class="icon"></i>
+          </div>
+          <h2 class="booking-result-title" tabindex="-1" data-en="Request received" data-es="Solicitud recibida">Request received</h2>
+          <p class="booking-result-body" data-en="We will confirm by call or text." data-es="Te confirmamos por llamada o mensaje.">We will confirm by call or text.</p>
+          <p class="booking-demo" x-show="booking.demo" data-en="Demo mode: nothing was saved." data-es="Modo demo: no se guardó nada.">Demo mode: nothing was saved.</p>
+          <div class="booking-result-actions">
+            <a class="btn btn-primary" :href="bookingWhatsAppHref()" target="_blank" rel="noopener">
+              <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+              <span data-en="Confirm on WhatsApp" data-es="Confirma por WhatsApp">Confirm on WhatsApp</span>
+            </a>
+            <button type="button" class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" @click="bookingReset()" data-en="Send another request" data-es="Manda otra solicitud">Send another request</button>
+          </div>
+        </div>
+
+        <div class="booking-error" x-show="booking.state === 'error'" x-cloak role="alert">
+          <div class="booking-result-icon" aria-hidden="true">
+            <i data-lucide="alert-circle" class="icon"></i>
+          </div>
+          <h2 class="booking-result-title" data-en="The request did not go through" data-es="La solicitud no pasó">The request did not go through</h2>
+          <p class="booking-result-body" data-en="Check your connection and try again, or reach us directly." data-es="Revisa tu conexión e inténtalo otra vez, o contáctanos directo.">Check your connection and try again, or reach us directly.</p>
+          <div class="booking-error-actions booking-result-actions">
+            <a class="btn btn-primary" href="tel:+18135550147">
+              <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+              <span data-en="Call the studio" data-es="Llama al estudio">Call the studio</span>
+            </a>
+            <a class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" href="https://wa.me/18135550147" target="_blank" rel="noopener">
+              <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+              <span data-en="Message on WhatsApp" data-es="Manda un WhatsApp">Message on WhatsApp</span>
+            </a>
+          </div>
+        </div>
+
       </div>
     </section>
   </main>

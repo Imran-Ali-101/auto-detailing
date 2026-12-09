@@ -163,27 +163,252 @@ const site = {
     "booking": {
       "seo": {
         "title": "Booking | Gulf Standard auto detailing in Tampa",
-        "description": "Booking for Gulf Standard is coming next. Call or send a WhatsApp message to find a time for your car."
+        "description": "Request a detailing appointment at Gulf Standard in Tampa. Tell us the car, the work and when you would like to come in. We confirm by call or text."
       },
       "heading": {
-        "en": "Booking is coming next",
-        "es": "Las reservas vienen después"
+        "en": "Request a time",
+        "es": "Pide un horario"
       },
-      "body": {
-        "en": "The booking page is still being built. Call or send a WhatsApp message and we will find a time that works.",
-        "es": "La página de reservas todavía se está construyendo. Llama o manda un mensaje por WhatsApp y buscamos un horario que te sirva."
+      "lede": {
+        "en": "Tell us the car, the work and when you would like to come in. We confirm every request by call or text.",
+        "es": "Dinos el auto, el trabajo y cuándo te gustaría venir. Confirmamos cada solicitud por llamada o mensaje."
       },
-      "contactLink": {
-        "en": "See contact details",
-        "es": "Ver datos de contacto"
+      "honest": {
+        "en": "This is a request, not a confirmed appointment.",
+        "es": "Es una solicitud, no una cita confirmada."
       },
-      "quoteNote": {
-        "en": "The quick quote on the home page still works and gives you a range right away.",
-        "es": "La cotización rápida de la página de inicio sigue funcionando y te da un rango al momento."
+      "prefill": {
+        "vehicle": {
+          "en": "Vehicle",
+          "es": "Auto"
+        },
+        "service": {
+          "en": "Service",
+          "es": "Servicio"
+        },
+        "package": {
+          "en": "Package",
+          "es": "Paquete"
+        },
+        "coating": {
+          "en": "Ceramic coating",
+          "es": "Recubrimiento cerámico"
+        }
       },
-      "quoteLink": {
-        "en": "Get a quick quote",
-        "es": "Pide una cotización rápida"
+      "form": {
+        "prefillLabel": {
+          "en": "From your quote",
+          "es": "De tu cotización"
+        },
+        "serviceLabel": {
+          "en": "Service",
+          "es": "Servicio"
+        },
+        "vehicleLabel": {
+          "en": "Vehicle",
+          "es": "Auto"
+        },
+        "locationLabel": {
+          "en": "Where",
+          "es": "Dónde"
+        },
+        "locationHint": {
+          "en": "Mobile service comes to you. Studio means drop-off at the shop.",
+          "es": "El servicio móvil va a donde estés. Estudio es dejarlo en el taller."
+        },
+        "locationMobile": {
+          "en": "Mobile service",
+          "es": "Servicio móvil"
+        },
+        "locationMobileNote": {
+          "en": "We come to you.",
+          "es": "Vamos a donde estés."
+        },
+        "locationStudio": {
+          "en": "Studio drop-off",
+          "es": "Dejar en el estudio"
+        },
+        "locationStudioNote": {
+          "en": "Leave the car with us.",
+          "es": "Deja el auto con nosotros."
+        },
+        "dateLabel": {
+          "en": "Preferred date",
+          "es": "Fecha que prefieres"
+        },
+        "dateHint": {
+          "en": "Pick a day in the next two weeks.",
+          "es": "Elige un día en las próximas dos semanas."
+        },
+        "timeLabel": {
+          "en": "Time window",
+          "es": "Horario"
+        },
+        "nameLabel": {
+          "en": "Your name",
+          "es": "Tu nombre"
+        },
+        "nameHint": {
+          "en": "First name is fine.",
+          "es": "Con el nombre basta."
+        },
+        "phoneLabel": {
+          "en": "Phone",
+          "es": "Teléfono"
+        },
+        "phoneHint": {
+          "en": "We confirm by call or text.",
+          "es": "Confirmamos por llamada o mensaje."
+        },
+        "emailLabel": {
+          "en": "Email (optional)",
+          "es": "Correo (opcional)"
+        },
+        "emailHint": {
+          "en": "Only if you prefer email.",
+          "es": "Solo si prefieres correo."
+        },
+        "notesLabel": {
+          "en": "Notes (optional)",
+          "es": "Notas (opcional)"
+        },
+        "notesHint": {
+          "en": "Anything about the car or the day.",
+          "es": "Algo sobre el auto o el día."
+        },
+        "submit": {
+          "en": "Send request",
+          "es": "Manda la solicitud"
+        },
+        "submitting": {
+          "en": "Sending...",
+          "es": "Enviando..."
+        }
+      },
+      "times": [
+        {
+          "id": "morning",
+          "label": {
+            "en": "Morning",
+            "es": "Mañana"
+          },
+          "note": {
+            "en": "8am to 11am",
+            "es": "8am a 11am"
+          }
+        },
+        {
+          "id": "midday",
+          "label": {
+            "en": "Midday",
+            "es": "Mediodía"
+          },
+          "note": {
+            "en": "11am to 2pm",
+            "es": "11am a 2pm"
+          }
+        },
+        {
+          "id": "afternoon",
+          "label": {
+            "en": "Afternoon",
+            "es": "Tarde"
+          },
+          "note": {
+            "en": "2pm to 5pm",
+            "es": "2pm a 5pm"
+          }
+        }
+      ],
+      "errors": {
+        "service": {
+          "en": "Choose a service.",
+          "es": "Elige un servicio."
+        },
+        "vehicle": {
+          "en": "Choose a vehicle type.",
+          "es": "Elige el tipo de auto."
+        },
+        "location": {
+          "en": "Choose mobile service or studio drop-off.",
+          "es": "Elige servicio móvil o dejarlo en el estudio."
+        },
+        "dateRequired": {
+          "en": "Pick a date.",
+          "es": "Elige una fecha."
+        },
+        "dateRange": {
+          "en": "Pick a day in the next two weeks.",
+          "es": "Elige un día en las próximas dos semanas."
+        },
+        "dateClosed": {
+          "en": "We are closed that day. Pick another date.",
+          "es": "Ese día estamos cerrados. Elige otra fecha."
+        },
+        "time": {
+          "en": "Choose a time window.",
+          "es": "Elige un horario."
+        },
+        "name": {
+          "en": "Add your name.",
+          "es": "Escribe tu nombre."
+        },
+        "phone": {
+          "en": "Add a phone number we can reach you on.",
+          "es": "Escribe un teléfono al que podamos llamarte."
+        },
+        "email": {
+          "en": "That email does not look right.",
+          "es": "Ese correo no se ve bien."
+        },
+        "summary": {
+          "en": "Check the highlighted fields.",
+          "es": "Revisa los campos marcados."
+        }
+      },
+      "success": {
+        "heading": {
+          "en": "Request received",
+          "es": "Solicitud recibida"
+        },
+        "body": {
+          "en": "We will confirm by call or text.",
+          "es": "Te confirmamos por llamada o mensaje."
+        },
+        "demo": {
+          "en": "Demo mode: nothing was saved.",
+          "es": "Modo demo: no se guardó nada."
+        },
+        "whatsapp": {
+          "en": "Confirm on WhatsApp",
+          "es": "Confirma por WhatsApp"
+        },
+        "again": {
+          "en": "Send another request",
+          "es": "Manda otra solicitud"
+        },
+        "waMessage": {
+          "en": "Hi {shop}, I sent a booking request: {service} for my {vehicle}, {date}, {window}. Can you confirm?",
+          "es": "Hola {shop}, envié una solicitud: {service} para mi {vehicle}, {date}, {window}. ¿Me confirman?"
+        }
+      },
+      "error": {
+        "heading": {
+          "en": "The request did not go through",
+          "es": "La solicitud no pasó"
+        },
+        "body": {
+          "en": "Check your connection and try again, or reach us directly.",
+          "es": "Revisa tu conexión e inténtalo otra vez, o contáctanos directo."
+        },
+        "call": {
+          "en": "Call the studio",
+          "es": "Llama al estudio"
+        },
+        "whatsapp": {
+          "en": "Message on WhatsApp",
+          "es": "Manda un WhatsApp"
+        }
       }
     }
   },
@@ -204,19 +429,23 @@ const site = {
       "days": "Mon to Fri",
       "time": "8am to 5pm",
       "daysEs": "Lun a Vie",
-      "timeEs": "8am a 5pm"
+      "timeEs": "8am a 5pm",
+      "weekdays": [1, 2, 3, 4, 5]
     },
     {
       "days": "Saturday",
       "time": "9am to 2pm",
       "daysEs": "Sábado",
-      "timeEs": "9am a 2pm"
+      "timeEs": "9am a 2pm",
+      "weekdays": [6]
     },
     {
       "days": "Sunday",
       "time": "closed",
       "daysEs": "Domingo",
-      "timeEs": "cerrado"
+      "timeEs": "cerrado",
+      "weekdays": [0],
+      "closed": true
     }
   ],
   "serviceArea": {

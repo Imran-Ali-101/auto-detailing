@@ -5,24 +5,215 @@
   <main id="main">
     <section class="page-hero wrap" aria-labelledby="page-title">
       <h1 id="page-title" data-en="{{pages.booking.heading.en}}" data-es="{{pages.booking.heading.es}}">{{pages.booking.heading.en}}</h1>
-      <p class="lede" data-en="{{pages.booking.body.en}}" data-es="{{pages.booking.body.es}}">{{pages.booking.body.en}}</p>
+      <p class="lede" data-en="{{pages.booking.lede.en}}" data-es="{{pages.booking.lede.es}}">{{pages.booking.lede.en}}</p>
+      <p class="booking-honest">
+        <span class="booking-honest-dot" aria-hidden="true"></span>
+        <span data-en="{{pages.booking.honest.en}}" data-es="{{pages.booking.honest.es}}">{{pages.booking.honest.en}}</span>
+      </p>
     </section>
 
-    <section class="booking-panel wrap">
-      <div class="booking-card" data-reveal>
-        <p data-en="{{pages.booking.quoteNote.en}}" data-es="{{pages.booking.quoteNote.es}}">{{pages.booking.quoteNote.en}}</p>
-        <div class="booking-actions">
-          <a class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:{{contact.phoneHref}}">
-            <i data-lucide="phone" class="icon" aria-hidden="true"></i>
-            <span data-en="{{ui.call.en}}" data-es="{{ui.call.es}}">{{ui.call.en}}</span>
-          </a>
-          <a class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" href="https://wa.me/{{contact.whatsappDigits}}" target="_blank" rel="noopener">
-            <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
-            <span>{{ui.whatsapp}}</span>
-          </a>
-          <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="contact.html"><span data-en="{{pages.booking.contactLink.en}}" data-es="{{pages.booking.contactLink.es}}">{{pages.booking.contactLink.en}}</span></a>
-          <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" href="index.html#quick-quote"><span data-en="{{pages.booking.quoteLink.en}}" data-es="{{pages.booking.quoteLink.es}}">{{pages.booking.quoteLink.en}}</span></a>
+    <section class="booking-panel wrap" aria-labelledby="page-title">
+      <div class="booking-card" data-reveal data-booking
+        data-shop="{{shop.name}}"
+        data-phone="{{contact.phoneHref}}"
+        data-wa="{{contact.whatsappDigits}}"
+        data-wa-success-en="{{pages.booking.success.waMessage.en}}"
+        data-wa-success-es="{{pages.booking.success.waMessage.es}}"
+        data-service-error-en="{{pages.booking.errors.service.en}}"
+        data-service-error-es="{{pages.booking.errors.service.es}}"
+        data-vehicle-error-en="{{pages.booking.errors.vehicle.en}}"
+        data-vehicle-error-es="{{pages.booking.errors.vehicle.es}}"
+        data-location-error-en="{{pages.booking.errors.location.en}}"
+        data-location-error-es="{{pages.booking.errors.location.es}}"
+        data-date-required-en="{{pages.booking.errors.dateRequired.en}}"
+        data-date-required-es="{{pages.booking.errors.dateRequired.es}}"
+        data-date-range-en="{{pages.booking.errors.dateRange.en}}"
+        data-date-range-es="{{pages.booking.errors.dateRange.es}}"
+        data-date-closed-en="{{pages.booking.errors.dateClosed.en}}"
+        data-date-closed-es="{{pages.booking.errors.dateClosed.es}}"
+        data-time-error-en="{{pages.booking.errors.time.en}}"
+        data-time-error-es="{{pages.booking.errors.time.es}}"
+        data-name-error-en="{{pages.booking.errors.name.en}}"
+        data-name-error-es="{{pages.booking.errors.name.es}}"
+        data-phone-error-en="{{pages.booking.errors.phone.en}}"
+        data-phone-error-es="{{pages.booking.errors.phone.es}}"
+        data-email-error-en="{{pages.booking.errors.email.en}}"
+        data-email-error-es="{{pages.booking.errors.email.es}}"
+        data-summary-en="{{pages.booking.errors.summary.en}}"
+        data-summary-es="{{pages.booking.errors.summary.es}}"
+        data-prefill-vehicle-en="{{pages.booking.prefill.vehicle.en}}"
+        data-prefill-vehicle-es="{{pages.booking.prefill.vehicle.es}}"
+        data-prefill-service-en="{{pages.booking.prefill.service.en}}"
+        data-prefill-service-es="{{pages.booking.prefill.service.es}}"
+        data-prefill-package-en="{{pages.booking.prefill.package.en}}"
+        data-prefill-package-es="{{pages.booking.prefill.package.es}}"
+        data-prefill-coating-en="{{pages.booking.prefill.coating.en}}"
+        data-prefill-coating-es="{{pages.booking.prefill.coating.es}}">
+
+        <div hidden aria-hidden="true" class="booking-hours-data">
+          {{#each hours}}
+          <span data-weekdays="{{weekdays}}" data-closed="{{closed}}"></span>
+          {{/each}}
         </div>
+
+        <div class="booking-prefill" x-show="booking.state === 'form' && bookingPrefill().length" x-cloak>
+          <p class="booking-prefill-label" data-en="{{pages.booking.form.prefillLabel.en}}" data-es="{{pages.booking.form.prefillLabel.es}}">{{pages.booking.form.prefillLabel.en}}</p>
+          <div class="booking-prefill-chips">
+            <template x-for="item in bookingPrefill()" :key="item">
+              <span class="booking-chip" x-text="item"></span>
+            </template>
+          </div>
+        </div>
+
+        <form class="booking-form" novalidate @submit.prevent="bookingSubmit()" x-ref="bookingForm" x-show="booking.state === 'form'">
+          <div class="field">
+            <label for="booking-service" data-en="{{pages.booking.form.serviceLabel.en}}" data-es="{{pages.booking.form.serviceLabel.es}}">{{pages.booking.form.serviceLabel.en}}</label>
+            <select id="booking-service" name="service" x-model="booking.service" :aria-invalid="bookingInvalid('service')" aria-describedby="booking-service-error">
+              {{#each quote.services}}
+              <option value="{{id}}" data-name-en="{{name.en}}" data-name-es="{{name.es}}">{{name.en}}</option>
+              {{/each}}
+            </select>
+            <p class="field-error" id="booking-service-error" x-show="bookingError('service')" x-text="bookingError('service')" x-cloak></p>
+          </div>
+
+          <div class="field">
+            <label for="booking-vehicle" data-en="{{pages.booking.form.vehicleLabel.en}}" data-es="{{pages.booking.form.vehicleLabel.es}}">{{pages.booking.form.vehicleLabel.en}}</label>
+            <select id="booking-vehicle" name="vehicle" x-model="booking.vehicle" :aria-invalid="bookingInvalid('vehicle')" aria-describedby="booking-vehicle-error">
+              {{#each quote.vehicles}}
+              <option value="{{id}}" data-name-en="{{name.en}}" data-name-es="{{name.es}}">{{name.en}}</option>
+              {{/each}}
+            </select>
+            <p class="field-error" id="booking-vehicle-error" x-show="bookingError('vehicle')" x-text="bookingError('vehicle')" x-cloak></p>
+          </div>
+
+          <fieldset class="field booking-fieldset">
+            <legend data-en="{{pages.booking.form.locationLabel.en}}" data-es="{{pages.booking.form.locationLabel.es}}">{{pages.booking.form.locationLabel.en}}</legend>
+            <p class="field-hint" id="booking-location-hint" data-en="{{pages.booking.form.locationHint.en}}" data-es="{{pages.booking.form.locationHint.es}}">{{pages.booking.form.locationHint.en}}</p>
+            <div class="booking-radio-group" aria-describedby="booking-location-hint booking-location-error">
+              <label class="booking-radio">
+                <input type="radio" name="booking-location" value="mobile" x-model="booking.location">
+                <span class="booking-radio-body">
+                  <span class="booking-radio-title" data-en="{{pages.booking.form.locationMobile.en}}" data-es="{{pages.booking.form.locationMobile.es}}">{{pages.booking.form.locationMobile.en}}</span>
+                  <span class="booking-radio-note" data-en="{{pages.booking.form.locationMobileNote.en}}" data-es="{{pages.booking.form.locationMobileNote.es}}">{{pages.booking.form.locationMobileNote.en}}</span>
+                </span>
+              </label>
+              <label class="booking-radio">
+                <input type="radio" name="booking-location" value="studio" x-model="booking.location">
+                <span class="booking-radio-body">
+                  <span class="booking-radio-title" data-en="{{pages.booking.form.locationStudio.en}}" data-es="{{pages.booking.form.locationStudio.es}}">{{pages.booking.form.locationStudio.en}}</span>
+                  <span class="booking-radio-note" data-en="{{pages.booking.form.locationStudioNote.en}}" data-es="{{pages.booking.form.locationStudioNote.es}}">{{pages.booking.form.locationStudioNote.en}}</span>
+                </span>
+              </label>
+            </div>
+            <p class="field-error" id="booking-location-error" x-show="bookingError('location')" x-text="bookingError('location')" x-cloak></p>
+          </fieldset>
+
+          <div class="field">
+            <label for="booking-date" data-en="{{pages.booking.form.dateLabel.en}}" data-es="{{pages.booking.form.dateLabel.es}}">{{pages.booking.form.dateLabel.en}}</label>
+            <input type="date" id="booking-date" name="date" x-model="booking.date" :min="bookingMin" :max="bookingMax" :aria-invalid="bookingInvalid('date')" aria-describedby="booking-date-hint booking-date-error">
+            <p class="field-hint" id="booking-date-hint" data-en="{{pages.booking.form.dateHint.en}}" data-es="{{pages.booking.form.dateHint.es}}">{{pages.booking.form.dateHint.en}}</p>
+            <p class="field-error" id="booking-date-error" x-show="bookingError('date')" x-text="bookingError('date')" x-cloak></p>
+          </div>
+
+          <fieldset class="field booking-fieldset">
+            <legend data-en="{{pages.booking.form.timeLabel.en}}" data-es="{{pages.booking.form.timeLabel.es}}">{{pages.booking.form.timeLabel.en}}</legend>
+            <div class="booking-radio-group" aria-describedby="booking-time-error">
+              {{#each pages.booking.times}}
+              <label class="booking-radio">
+                <input type="radio" name="booking-time" value="{{id}}" x-model="booking.time">
+                <span class="booking-radio-body">
+                  <span class="booking-radio-title" data-en="{{label.en}}" data-es="{{label.es}}">{{label.en}}</span>
+                  <span class="booking-radio-note" data-en="{{note.en}}" data-es="{{note.es}}">{{note.en}}</span>
+                </span>
+              </label>
+              {{/each}}
+            </div>
+            <p class="field-error" id="booking-time-error" x-show="bookingError('time')" x-text="bookingError('time')" x-cloak></p>
+          </fieldset>
+
+          <div class="field">
+            <label for="booking-name" data-en="{{pages.booking.form.nameLabel.en}}" data-es="{{pages.booking.form.nameLabel.es}}">{{pages.booking.form.nameLabel.en}}</label>
+            <input type="text" id="booking-name" name="name" autocomplete="name" x-model="booking.name" :aria-invalid="bookingInvalid('name')" aria-describedby="booking-name-hint booking-name-error">
+            <p class="field-hint" id="booking-name-hint" data-en="{{pages.booking.form.nameHint.en}}" data-es="{{pages.booking.form.nameHint.es}}">{{pages.booking.form.nameHint.en}}</p>
+            <p class="field-error" id="booking-name-error" x-show="bookingError('name')" x-text="bookingError('name')" x-cloak></p>
+          </div>
+
+          <div class="field">
+            <label for="booking-phone" data-en="{{pages.booking.form.phoneLabel.en}}" data-es="{{pages.booking.form.phoneLabel.es}}">{{pages.booking.form.phoneLabel.en}}</label>
+            <input type="tel" id="booking-phone" name="phone" autocomplete="tel" x-model="booking.phone" :aria-invalid="bookingInvalid('phone')" aria-describedby="booking-phone-hint booking-phone-error">
+            <p class="field-hint" id="booking-phone-hint" data-en="{{pages.booking.form.phoneHint.en}}" data-es="{{pages.booking.form.phoneHint.es}}">{{pages.booking.form.phoneHint.en}}</p>
+            <p class="field-error" id="booking-phone-error" x-show="bookingError('phone')" x-text="bookingError('phone')" x-cloak></p>
+          </div>
+
+          <div class="field">
+            <label for="booking-email" data-en="{{pages.booking.form.emailLabel.en}}" data-es="{{pages.booking.form.emailLabel.es}}">{{pages.booking.form.emailLabel.en}}</label>
+            <input type="email" id="booking-email" name="email" autocomplete="email" x-model="booking.email" :aria-invalid="bookingInvalid('email')" aria-describedby="booking-email-hint booking-email-error">
+            <p class="field-hint" id="booking-email-hint" data-en="{{pages.booking.form.emailHint.en}}" data-es="{{pages.booking.form.emailHint.es}}">{{pages.booking.form.emailHint.en}}</p>
+            <p class="field-error" id="booking-email-error" x-show="bookingError('email')" x-text="bookingError('email')" x-cloak></p>
+          </div>
+
+          <div class="field">
+            <label for="booking-notes" data-en="{{pages.booking.form.notesLabel.en}}" data-es="{{pages.booking.form.notesLabel.es}}">{{pages.booking.form.notesLabel.en}}</label>
+            <textarea id="booking-notes" name="notes" rows="3" x-model="booking.notes" aria-describedby="booking-notes-hint"></textarea>
+            <p class="field-hint" id="booking-notes-hint" data-en="{{pages.booking.form.notesHint.en}}" data-es="{{pages.booking.form.notesHint.es}}">{{pages.booking.form.notesHint.en}}</p>
+          </div>
+
+          <div class="booking-hp" aria-hidden="true">
+            <label for="booking-website">Website</label>
+            <input id="booking-website" name="website" type="text" tabindex="-1" autocomplete="off" x-model="booking.website">
+          </div>
+
+          <div class="form-actions booking-submit-row">
+            <button type="submit" class="btn btn-primary booking-submit transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" :disabled="booking.busy">
+              <span class="booking-spinner" x-show="booking.busy" x-cloak aria-hidden="true"></span>
+              <span x-show="!booking.busy" data-en="{{pages.booking.form.submit.en}}" data-es="{{pages.booking.form.submit.es}}">{{pages.booking.form.submit.en}}</span>
+              <span x-show="booking.busy" x-cloak data-en="{{pages.booking.form.submitting.en}}" data-es="{{pages.booking.form.submitting.es}}">{{pages.booking.form.submitting.en}}</span>
+            </button>
+          </div>
+
+          <p class="form-status" role="status" aria-live="polite" x-text="bookingStatus()"></p>
+
+          <div hidden aria-hidden="true" class="booking-package-data">
+            {{#each packages.items}}
+            <span data-package-id="{{id}}" data-name-en="{{name.en}}" data-name-es="{{name.es}}"></span>
+            {{/each}}
+          </div>
+        </form>
+
+        <div class="booking-success" x-show="booking.state === 'done'" x-cloak role="status" aria-live="polite">
+          <div class="booking-result-icon" aria-hidden="true">
+            <i data-lucide="check-circle" class="icon"></i>
+          </div>
+          <h2 class="booking-result-title" tabindex="-1" data-en="{{pages.booking.success.heading.en}}" data-es="{{pages.booking.success.heading.es}}">{{pages.booking.success.heading.en}}</h2>
+          <p class="booking-result-body" data-en="{{pages.booking.success.body.en}}" data-es="{{pages.booking.success.body.es}}">{{pages.booking.success.body.en}}</p>
+          <p class="booking-demo" x-show="booking.demo" data-en="{{pages.booking.success.demo.en}}" data-es="{{pages.booking.success.demo.es}}">{{pages.booking.success.demo.en}}</p>
+          <div class="booking-result-actions">
+            <a class="btn btn-primary" :href="bookingWhatsAppHref()" target="_blank" rel="noopener">
+              <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+              <span data-en="{{pages.booking.success.whatsapp.en}}" data-es="{{pages.booking.success.whatsapp.es}}">{{pages.booking.success.whatsapp.en}}</span>
+            </a>
+            <button type="button" class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" @click="bookingReset()" data-en="{{pages.booking.success.again.en}}" data-es="{{pages.booking.success.again.es}}">{{pages.booking.success.again.en}}</button>
+          </div>
+        </div>
+
+        <div class="booking-error" x-show="booking.state === 'error'" x-cloak role="alert">
+          <div class="booking-result-icon" aria-hidden="true">
+            <i data-lucide="alert-circle" class="icon"></i>
+          </div>
+          <h2 class="booking-result-title" data-en="{{pages.booking.error.heading.en}}" data-es="{{pages.booking.error.heading.es}}">{{pages.booking.error.heading.en}}</h2>
+          <p class="booking-result-body" data-en="{{pages.booking.error.body.en}}" data-es="{{pages.booking.error.body.es}}">{{pages.booking.error.body.en}}</p>
+          <div class="booking-error-actions booking-result-actions">
+            <a class="btn btn-primary" href="tel:{{contact.phoneHref}}">
+              <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+              <span data-en="{{pages.booking.error.call.en}}" data-es="{{pages.booking.error.call.es}}">{{pages.booking.error.call.en}}</span>
+            </a>
+            <a class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" href="https://wa.me/{{contact.whatsappDigits}}" target="_blank" rel="noopener">
+              <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+              <span data-en="{{pages.booking.error.whatsapp.en}}" data-es="{{pages.booking.error.whatsapp.es}}">{{pages.booking.error.whatsapp.en}}</span>
+            </a>
+          </div>
+        </div>
+
       </div>
     </section>
   </main>
