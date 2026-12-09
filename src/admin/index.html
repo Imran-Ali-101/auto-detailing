@@ -7,7 +7,7 @@
         {{> brand-mark}}
         <span class="admin-brand-name">{{shop.name}}</span>
       </a>
-      <button type="button" class="admin-side-close" @click="toggleNav()" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
+      <button type="button" class="admin-side-close" @click="toggleNav()" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
         <i data-lucide="x" class="icon" aria-hidden="true"></i>
         <span class="sr-only" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}">{{pages.admin.app.menu.en}}</span>
       </button>
@@ -196,7 +196,7 @@
           <span x-text="orders.selected && orders.selected.tracking_code ? orders.selected.tracking_code : '—'"></span>
         </h2>
       </div>
-      <button type="button" class="admin-dialog-close" @click="closeOrder()" data-en="{{pages.admin.app.detail.close.en}}" data-es="{{pages.admin.app.detail.close.es}}" :aria-label="lang === 'es' ? '{{pages.admin.app.detail.close.es}}' : '{{pages.admin.app.detail.close.en}}'">
+      <button type="button" class="admin-dialog-close" @click="closeOrder()" :aria-label="lang === 'es' ? '{{pages.admin.app.detail.close.es}}' : '{{pages.admin.app.detail.close.en}}'">
         <i data-lucide="x" class="icon" aria-hidden="true"></i>
         <span class="sr-only" data-en="{{pages.admin.app.detail.close.en}}" data-es="{{pages.admin.app.detail.close.es}}">{{pages.admin.app.detail.close.en}}</span>
       </button>

@@ -385,7 +385,7 @@
   left: 0;
   right: auto;
   bottom: 0;
-  z-index: 60;
+  z-index: 80;
   display: flex;
   flex-direction: column;
   width: 260px;
@@ -628,6 +628,9 @@
   letter-spacing: -0.02em;
   line-height: 1.1;
   color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .admin-today-wrap {
@@ -637,6 +640,7 @@
   margin-top: 2px;
   color: var(--text-soft);
   font-size: var(--text-sm);
+  white-space: nowrap;
 }
 
 .admin-today {
@@ -1667,6 +1671,28 @@
 
 /* Phones: the order detail dialog reads as a bottom sheet. */
 @media (max-width: 599px) {
+  .admin-top {
+    padding-block: var(--sp-2);
+    gap: var(--sp-2);
+  }
+
+  .admin-title {
+    font-size: var(--text-lg);
+  }
+
+  .admin-today {
+    font-size: var(--text-base);
+  }
+
+  .admin-today-wrap {
+    gap: 6px;
+    margin-top: 0;
+  }
+
+  .admin-top-actions {
+    gap: 6px;
+  }
+
   .admin-dialog {
     width: 100%;
     max-width: none;

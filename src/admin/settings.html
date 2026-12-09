@@ -7,7 +7,7 @@
         {{> brand-mark}}
         <span class="admin-brand-name">{{shop.name}}</span>
       </a>
-      <button type="button" class="admin-side-close" @click="toggleNav()" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}">
+      <button type="button" class="admin-side-close" @click="toggleNav()" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
         <i data-lucide="x" class="icon" aria-hidden="true"></i>
         <span class="sr-only" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}">{{pages.admin.app.menu.en}}</span>
       </button>

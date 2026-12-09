@@ -32,7 +32,7 @@
 
         <span class="admin-brand-name">Gulf Standard</span>
       </a>
-      <button type="button" class="admin-side-close" @click="toggleNav()" data-en="Menu" data-es="Menú" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
+      <button type="button" class="admin-side-close" @click="toggleNav()" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
         <i data-lucide="x" class="icon" aria-hidden="true"></i>
         <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
       </button>
@@ -424,7 +424,7 @@
           <span x-text="orders.selected && orders.selected.tracking_code ? orders.selected.tracking_code : '—'"></span>
         </h2>
       </div>
-      <button type="button" class="admin-dialog-close" @click="closeOrder()" data-en="Close" data-es="Cerrar" :aria-label="lang === 'es' ? 'Cerrar' : 'Close'">
+      <button type="button" class="admin-dialog-close" @click="closeOrder()" :aria-label="lang === 'es' ? 'Cerrar' : 'Close'">
         <i data-lucide="x" class="icon" aria-hidden="true"></i>
         <span class="sr-only" data-en="Close" data-es="Cerrar">Close</span>
       </button>
