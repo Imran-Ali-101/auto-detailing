@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Orders | Gulf Standard admin</title>
+  <meta name="description" content="Manage booking requests.">
+  <meta name="theme-color" content="#f1f2ec">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="/css/brand.css">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" :class="{ 'admin-locked': navOpen || dialogOpen }">
+(Absolute /css and /js paths because admin pages live in /admin/.)
+
+<div class="admin-shell" data-admin-page="orders">
+  <aside class="admin-side" id="admin-nav" :class="{ 'is-open': navOpen }">
+    <div class="admin-side-head">
+      <a class="admin-brand" href="/index.html" aria-label="Gulf Standard">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+        <span class="admin-brand-name">Gulf Standard</span>
+      </a>
+      <button type="button" class="admin-side-close" @click="toggleNav()" data-en="Menu" data-es="Menú" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
+        <i data-lucide="x" class="icon" aria-hidden="true"></i>
+        <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
+      </button>
+    </div>
+
+    <nav class="admin-nav" aria-label="Admin" :aria-label="lang === 'es' ? 'Administración' : 'Admin'">
+      <a href="/admin/index.html" class="admin-nav-link is-current" aria-current="page">
+        <i data-lucide="clipboard-list" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="Orders" data-es="Órdenes">Orders</span>
+        <span class="admin-nav-count" x-text="orders.summary.counts.new || 0"></span>
+      </a>
+
+      <span class="admin-nav-soon" aria-disabled="true">
+        <i data-lucide="chart-line" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="Analytics" data-es="Analítica">Analytics</span>
+        <span class="admin-nav-tag" data-en="Coming next" data-es="Próximamente">Coming next</span>
+      </span>
+
+      <span class="admin-nav-soon" aria-disabled="true">
+        <i data-lucide="share-2" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="Facebook" data-es="Facebook">Facebook</span>
+        <span class="admin-nav-tag" data-en="Coming next" data-es="Próximamente">Coming next</span>
+      </span>
+
+      <a href="/admin/settings.html" class="admin-nav-link">
+        <i data-lucide="settings" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="Settings" data-es="Ajustes">Settings</span>
+      </a>
+
+      <a href="/index.html" class="admin-nav-link admin-nav-site" target="_blank" rel="noopener">
+        <i data-lucide="external-link" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="View the site" data-es="Ver el sitio">View the site</span>
+      </a>
+    </nav>
+
+    <div class="admin-side-foot">
+      <div class="admin-lang" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+        <button class="admin-lang-btn" type="button" @click="setLang('en')" :class="lang === 'en' ? 'is-on' : ''" :aria-pressed="lang === 'en'" lang="en">EN</button>
+        <span class="admin-lang-sep" aria-hidden="true">/</span>
+        <button class="admin-lang-btn" type="button" @click="setLang('es')" :class="lang === 'es' ? 'is-on' : ''" :aria-pressed="lang === 'es'" lang="es">ES</button>
+      </div>
+      <p class="admin-session" x-text="session.email"></p>
+      <button type="button" class="admin-logout" @click="adminLogout()">
+        <i data-lucide="log-out" class="icon" aria-hidden="true"></i>
+        <span data-en="Sign out" data-es="Salir">Sign out</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <header class="admin-top">
+      <button class="admin-nav-toggle" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav">
+        <i data-lucide="menu" class="icon" aria-hidden="true"></i>
+        <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
+      </button>
+
+      <div class="admin-top-title">
+        <h1 class="admin-title" data-en="Orders" data-es="Órdenes">Orders</h1>
+        <p class="admin-today-wrap">
+          <span class="admin-today" x-text="orders.summary.todayNew"></span>
+          <span class="admin-today-label" data-en="New today" data-es="Nuevos hoy">New today</span>
+        </p>
+      </div>
+
+      <div class="admin-top-actions">
+        <button class="admin-refresh" type="button" @click="refreshOrders()" :disabled="orders.loading">
+          <i data-lucide="refresh-cw" class="icon" aria-hidden="true" :class="orders.loading ? 'is-spinning' : ''"></i>
+          <span class="sr-only" data-en="Refresh" data-es="Actualizar">Refresh</span>
+        </button>
+        <p class="admin-updated" x-show="orders.lastUpdated" x-cloak>
+          <span data-en="Updated" data-es="Actualizado">Updated</span>
+          <span class="admin-updated-time" x-text="orders.lastUpdated"></span>
+        </p>
+      </div>
+    </header>
+
+    <div class="admin-toolbar">
+      <div class="admin-search">
+        <label class="sr-only" for="admin-search" data-en="Search" data-es="Buscar">Search</label>
+        <div class="admin-search-wrap">
+          <i data-lucide="search" class="icon admin-search-icon" aria-hidden="true"></i>
+          <input id="admin-search" class="admin-search-input" type="search" autocomplete="off" spellcheck="false"
+            :placeholder="lang === 'es' ? 'Código, nombre o teléfono' : 'Code, name or phone'"
+            placeholder="Code, name or phone"
+            x-model="orders.filters.q" @input.debounce.350ms="loadOrders()">
+        </div>
+      </div>
+
+      <div class="admin-chips" role="group" :aria-label="lang === 'es' ? 'Filtrar por estado' : 'Filter by status'" aria-label="Filter by status">
+        <button type="button" class="admin-chip" :class="orders.filters.status === '' ? 'is-on' : ''" @click="setStatusFilter('')">
+          <span data-en="All" data-es="Todas">All</span>
+        </button>
+
+        <button type="button" class="admin-chip" :class="orders.filters.status === 'new' ? 'is-on' : ''" @click="setStatusFilter('new')" data-en="Request received" data-es="Solicitud recibida">Request received</button>
+
+        <button type="button" class="admin-chip" :class="orders.filters.status === 'confirmed' ? 'is-on' : ''" @click="setStatusFilter('confirmed')" data-en="Confirmed" data-es="Confirmada">Confirmed</button>
+
+        <button type="button" class="admin-chip" :class="orders.filters.status === 'checked_in' ? 'is-on' : ''" @click="setStatusFilter('checked_in')" data-en="Car arrived" data-es="Auto recibido">Car arrived</button>
+
+        <button type="button" class="admin-chip" :class="orders.filters.status === 'in_progress' ? 'is-on' : ''" @click="setStatusFilter('in_progress')" data-en="In progress" data-es="En proceso">In progress</button>
+
+        <button type="button" class="admin-chip" :class="orders.filters.status === 'quality_check' ? 'is-on' : ''" @click="setStatusFilter('quality_check')" data-en="Final check" data-es="Revisión final">Final check</button>
+
+        <button type="button" class="admin-chip" :class="orders.filters.status === 'ready' ? 'is-on' : ''" @click="setStatusFilter('ready')" data-en="Ready for pickup" data-es="Listo para recoger">Ready for pickup</button>
+
+        <button type="button" class="admin-chip" :class="orders.filters.status === 'completed' ? 'is-on' : ''" @click="setStatusFilter('completed')" data-en="Completed" data-es="Completado">Completed</button>
+
+        <button type="button" class="admin-chip" :class="orders.filters.status === 'cancelled' ? 'is-on' : ''" @click="setStatusFilter('cancelled')" data-en="Cancelled" data-es="Cancelado">Cancelled</button>
+
+      </div>
+    </div>
+
+    <div class="admin-error-wrap" x-show="orders.error" x-cloak>
+      <p class="admin-error" role="alert">
+        <i data-lucide="alert-circle" class="icon" aria-hidden="true"></i>
+        <span x-text="orders.error"></span>
+      </p>
+      <button type="button" class="text-link" @click="loadOrders()" data-en="Try again" data-es="Inténtalo otra vez">Try again</button>
+    </div>
+
+    <div class="admin-board" aria-label="Orders board">
+
+      <section class="admin-col" aria-labelledby="col-new">
+        <header class="admin-col-head">
+          <h2 class="admin-col-title" id="col-new" data-en="Request received" data-es="Solicitud recibida">Request received</h2>
+          <span class="admin-col-count" x-text="orders.summary.counts['new'] || 0"></span>
+        </header>
+        <div class="admin-col-body">
+          <template x-for="b in orders.items.filter(function (x) { return x.status === 'new'; })" :key="b.id">
+            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+              <span class="admin-order-top">
+                <span class="admin-order-code" x-text="b.tracking_code"></span>
+                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+              </span>
+              <span class="admin-order-name" x-text="b.name"></span>
+              <span class="admin-order-meta">
+                <span x-text="vehicleLabel(b.vehicle)"></span>
+                <span class="admin-order-dot" aria-hidden="true">·</span>
+                <span x-text="serviceLabel(b.service)"></span>
+              </span>
+              <span class="admin-order-foot">
+                <i data-lucide="calendar" class="icon" aria-hidden="true"></i>
+                <span class="admin-order-date" x-text="dateLabel(b.preferred_date)"></span>
+              </span>
+            </button>
+          </template>
+        </div>
+      </section>
+
+      <section class="admin-col" aria-labelledby="col-confirmed">
+        <header class="admin-col-head">
+          <h2 class="admin-col-title" id="col-confirmed" data-en="Confirmed" data-es="Confirmada">Confirmed</h2>
+          <span class="admin-col-count" x-text="orders.summary.counts['confirmed'] || 0"></span>
+        </header>
+        <div class="admin-col-body">
+          <template x-for="b in orders.items.filter(function (x) { return x.status === 'confirmed'; })" :key="b.id">
+            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+              <span class="admin-order-top">
+                <span class="admin-order-code" x-text="b.tracking_code"></span>
+                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+              </span>
+              <span class="admin-order-name" x-text="b.name"></span>
+              <span class="admin-order-meta">
+                <span x-text="vehicleLabel(b.vehicle)"></span>
+                <span class="admin-order-dot" aria-hidden="true">·</span>
+                <span x-text="serviceLabel(b.service)"></span>
+              </span>
+              <span class="admin-order-foot">
+                <i data-lucide="calendar" class="icon" aria-hidden="true"></i>
+                <span class="admin-order-date" x-text="dateLabel(b.preferred_date)"></span>
+              </span>
+            </button>
+          </template>
+        </div>
+      </section>
+
+      <section class="admin-col" aria-labelledby="col-checked_in">
+        <header class="admin-col-head">
+          <h2 class="admin-col-title" id="col-checked_in" data-en="Car arrived" data-es="Auto recibido">Car arrived</h2>
+          <span class="admin-col-count" x-text="orders.summary.counts['checked_in'] || 0"></span>
+        </header>
+        <div class="admin-col-body">
+          <template x-for="b in orders.items.filter(function (x) { return x.status === 'checked_in'; })" :key="b.id">
+            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+              <span class="admin-order-top">
+                <span class="admin-order-code" x-text="b.tracking_code"></span>
+                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+              </span>
+              <span class="admin-order-name" x-text="b.name"></span>
+              <span class="admin-order-meta">
+                <span x-text="vehicleLabel(b.vehicle)"></span>
+                <span class="admin-order-dot" aria-hidden="true">·</span>
+                <span x-text="serviceLabel(b.service)"></span>
+              </span>
+              <span class="admin-order-foot">
+                <i data-lucide="calendar" class="icon" aria-hidden="true"></i>
+                <span class="admin-order-date" x-text="dateLabel(b.preferred_date)"></span>
+              </span>
+            </button>
+          </template>
+        </div>
+      </section>
+
+      <section class="admin-col" aria-labelledby="col-in_progress">
+        <header class="admin-col-head">
+          <h2 class="admin-col-title" id="col-in_progress" data-en="In progress" data-es="En proceso">In progress</h2>
+          <span class="admin-col-count" x-text="orders.summary.counts['in_progress'] || 0"></span>
+        </header>
+        <div class="admin-col-body">
+          <template x-for="b in orders.items.filter(function (x) { return x.status === 'in_progress'; })" :key="b.id">
+            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+              <span class="admin-order-top">
+                <span class="admin-order-code" x-text="b.tracking_code"></span>
+                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+              </span>
+              <span class="admin-order-name" x-text="b.name"></span>
+              <span class="admin-order-meta">
+                <span x-text="vehicleLabel(b.vehicle)"></span>
+                <span class="admin-order-dot" aria-hidden="true">·</span>
+                <span x-text="serviceLabel(b.service)"></span>
+              </span>
+              <span class="admin-order-foot">
+                <i data-lucide="calendar" class="icon" aria-hidden="true"></i>
+                <span class="admin-order-date" x-text="dateLabel(b.preferred_date)"></span>
+              </span>
+            </button>
+          </template>
+        </div>
+      </section>
+
+      <section class="admin-col" aria-labelledby="col-quality_check">
+        <header class="admin-col-head">
+          <h2 class="admin-col-title" id="col-quality_check" data-en="Final check" data-es="Revisión final">Final check</h2>
+          <span class="admin-col-count" x-text="orders.summary.counts['quality_check'] || 0"></span>
+        </header>
+        <div class="admin-col-body">
+          <template x-for="b in orders.items.filter(function (x) { return x.status === 'quality_check'; })" :key="b.id">
+            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+              <span class="admin-order-top">
+                <span class="admin-order-code" x-text="b.tracking_code"></span>
+                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+              </span>
+              <span class="admin-order-name" x-text="b.name"></span>
+              <span class="admin-order-meta">
+                <span x-text="vehicleLabel(b.vehicle)"></span>
+                <span class="admin-order-dot" aria-hidden="true">·</span>
+                <span x-text="serviceLabel(b.service)"></span>
+              </span>
+              <span class="admin-order-foot">
+                <i data-lucide="calendar" class="icon" aria-hidden="true"></i>
+                <span class="admin-order-date" x-text="dateLabel(b.preferred_date)"></span>
+              </span>
+            </button>
+          </template>
+        </div>
+      </section>
+
+      <section class="admin-col" aria-labelledby="col-ready">
+        <header class="admin-col-head">
+          <h2 class="admin-col-title" id="col-ready" data-en="Ready for pickup" data-es="Listo para recoger">Ready for pickup</h2>
+          <span class="admin-col-count" x-text="orders.summary.counts['ready'] || 0"></span>
+        </header>
+        <div class="admin-col-body">
+          <template x-for="b in orders.items.filter(function (x) { return x.status === 'ready'; })" :key="b.id">
+            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+              <span class="admin-order-top">
+                <span class="admin-order-code" x-text="b.tracking_code"></span>
+                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+              </span>
+              <span class="admin-order-name" x-text="b.name"></span>
+              <span class="admin-order-meta">
+                <span x-text="vehicleLabel(b.vehicle)"></span>
+                <span class="admin-order-dot" aria-hidden="true">·</span>
+                <span x-text="serviceLabel(b.service)"></span>
+              </span>
+              <span class="admin-order-foot">
+                <i data-lucide="calendar" class="icon" aria-hidden="true"></i>
+                <span class="admin-order-date" x-text="dateLabel(b.preferred_date)"></span>
+              </span>
+            </button>
+          </template>
+        </div>
+      </section>
+
+      <section class="admin-col" aria-labelledby="col-completed">
+        <header class="admin-col-head">
+          <h2 class="admin-col-title" id="col-completed" data-en="Completed" data-es="Completado">Completed</h2>
+          <span class="admin-col-count" x-text="orders.summary.counts['completed'] || 0"></span>
+        </header>
+        <div class="admin-col-body">
+          <template x-for="b in orders.items.filter(function (x) { return x.status === 'completed'; })" :key="b.id">
+            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+              <span class="admin-order-top">
+                <span class="admin-order-code" x-text="b.tracking_code"></span>
+                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+              </span>
+              <span class="admin-order-name" x-text="b.name"></span>
+              <span class="admin-order-meta">
+                <span x-text="vehicleLabel(b.vehicle)"></span>
+                <span class="admin-order-dot" aria-hidden="true">·</span>
+                <span x-text="serviceLabel(b.service)"></span>
+              </span>
+              <span class="admin-order-foot">
+                <i data-lucide="calendar" class="icon" aria-hidden="true"></i>
+                <span class="admin-order-date" x-text="dateLabel(b.preferred_date)"></span>
+              </span>
+            </button>
+          </template>
+        </div>
+      </section>
+
+      <section class="admin-col" aria-labelledby="col-cancelled">
+        <header class="admin-col-head">
+          <h2 class="admin-col-title" id="col-cancelled" data-en="Cancelled" data-es="Cancelado">Cancelled</h2>
+          <span class="admin-col-count" x-text="orders.summary.counts['cancelled'] || 0"></span>
+        </header>
+        <div class="admin-col-body">
+          <template x-for="b in orders.items.filter(function (x) { return x.status === 'cancelled'; })" :key="b.id">
+            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+              <span class="admin-order-top">
+                <span class="admin-order-code" x-text="b.tracking_code"></span>
+                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+              </span>
+              <span class="admin-order-name" x-text="b.name"></span>
+              <span class="admin-order-meta">
+                <span x-text="vehicleLabel(b.vehicle)"></span>
+                <span class="admin-order-dot" aria-hidden="true">·</span>
+                <span x-text="serviceLabel(b.service)"></span>
+              </span>
+              <span class="admin-order-foot">
+                <i data-lucide="calendar" class="icon" aria-hidden="true"></i>
+                <span class="admin-order-date" x-text="dateLabel(b.preferred_date)"></span>
+              </span>
+            </button>
+          </template>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="admin-list" aria-label="Orders list">
+      <template x-for="b in orders.items" :key="b.id">
+        <button type="button" class="admin-order-card admin-order-card-list" @click="openOrder(b.id)">
+          <span class="admin-order-top">
+            <span class="admin-order-code" x-text="b.tracking_code"></span>
+            <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+          </span>
+          <span class="admin-order-name" x-text="b.name"></span>
+          <span class="admin-order-meta">
+            <span x-text="vehicleLabel(b.vehicle)"></span>
+            <span class="admin-order-dot" aria-hidden="true">·</span>
+            <span x-text="serviceLabel(b.service)"></span>
+          </span>
+          <span class="admin-order-foot">
+            <i data-lucide="calendar" class="icon" aria-hidden="true"></i>
+            <span class="admin-order-date" x-text="dateLabel(b.preferred_date)"></span>
+          </span>
+        </button>
+      </template>
+    </div>
+
+    <p class="admin-loading" x-show="orders.loading" x-cloak>
+      <span class="booking-spinner" aria-hidden="true"></span>
+      <span class="sr-only" data-en="Loading" data-es="Cargando">Loading</span>
+    </p>
+
+    <p class="admin-empty" x-show="!orders.loading && !orders.items.length" x-cloak>
+      <i data-lucide="inbox" class="icon" aria-hidden="true"></i>
+      <span data-en="No requests match." data-es="Ninguna solicitud coincide.">No requests match.</span>
+    </p>
+  </div>
+</div>
+
+<dialog id="admin-order-dialog" class="admin-dialog" x-ref="orderDialog" @close="closeOrder()" aria-labelledby="admin-order-title">
+  <div class="admin-dialog-inner">
+    <header class="admin-dialog-head">
+      <div class="admin-dialog-title-wrap">
+        <p class="admin-dialog-kicker" data-en="Request" data-es="Solicitud">Request</p>
+        <h2 class="admin-dialog-title" id="admin-order-title">
+          <span x-text="orders.selected && orders.selected.tracking_code ? orders.selected.tracking_code : '—'"></span>
+        </h2>
+      </div>
+      <button type="button" class="admin-dialog-close" @click="closeOrder()" data-en="Close" data-es="Cerrar" :aria-label="lang === 'es' ? 'Cerrar' : 'Close'">
+        <i data-lucide="x" class="icon" aria-hidden="true"></i>
+        <span class="sr-only" data-en="Close" data-es="Cerrar">Close</span>
+      </button>
+    </header>
+
+    <div class="admin-dialog-body">
+      <p class="admin-loading" x-show="orders.detailLoading" x-cloak>
+        <span class="booking-spinner" aria-hidden="true"></span>
+        <span data-en="Loading..." data-es="Cargando...">Loading...</span>
+      </p>
+
+      <p class="admin-error" role="alert" x-show="orders.detailError" x-cloak>
+        <i data-lucide="alert-circle" class="icon" aria-hidden="true"></i>
+        <span x-text="orders.detailError"></span>
+      </p>
+
+      <div class="admin-detail" x-show="orders.selected" x-cloak>
+        <section class="admin-detail-block admin-detail-customer">
+          <p class="admin-detail-label" data-en="Customer" data-es="Cliente">Customer</p>
+          <p class="admin-detail-name" x-text="orders.selected && orders.selected.name"></p>
+          <div class="admin-detail-contacts">
+            <a class="admin-contact-link" :href="'tel:' + ((orders.selected && orders.selected.phone) || '')">
+              <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+              <span x-text="orders.selected && orders.selected.phone"></span>
+            </a>
+            <a class="admin-contact-link" :href="whatsappHref()" target="_blank" rel="noopener">
+              <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+              <span>WhatsApp</span>
+            </a>
+            <a class="admin-contact-link" x-show="orders.selected && orders.selected.email" :href="'mailto:' + ((orders.selected && orders.selected.email) || '')">
+              <i data-lucide="mail" class="icon" aria-hidden="true"></i>
+              <span x-text="orders.selected && orders.selected.email"></span>
+            </a>
+          </div>
+        </section>
+
+        <section class="admin-detail-block">
+          <div class="admin-facts">
+            <div class="admin-fact">
+              <p class="admin-fact-label" data-en="Vehicle" data-es="Auto">Vehicle</p>
+              <p class="admin-fact-value" x-text="orders.selected ? vehicleLabel(orders.selected.vehicle) : ''"></p>
+            </div>
+            <div class="admin-fact">
+              <p class="admin-fact-label" data-en="Service" data-es="Servicio">Service</p>
+              <p class="admin-fact-value" x-text="orders.selected ? serviceLabel(orders.selected.service) : ''"></p>
+            </div>
+            <div class="admin-fact">
+              <p class="admin-fact-label" data-en="Preferred date" data-es="Fecha preferida">Preferred date</p>
+              <p class="admin-fact-value" x-text="orders.selected ? dateLabel(orders.selected.preferred_date) : ''"></p>
+            </div>
+            <div class="admin-fact">
+              <p class="admin-fact-label" data-en="Time window" data-es="Horario">Time window</p>
+              <p class="admin-fact-value" x-text="orders.selected ? timeLabel(orders.selected.time_window) : ''"></p>
+            </div>
+            <div class="admin-fact admin-fact-wide">
+              <p class="admin-fact-label" data-en="Where" data-es="Dónde">Where</p>
+              <p class="admin-fact-value" x-text="orders.selected ? locationLabel(orders.selected.location_type) : ''"></p>
+            </div>
+          </div>
+
+          <div class="admin-notes-block" x-show="orders.selected && orders.selected.notes">
+            <p class="admin-fact-label" data-en="Customer notes" data-es="Notas del cliente">Customer notes</p>
+            <p class="admin-notes-text" x-text="orders.selected && orders.selected.notes"></p>
+          </div>
+        </section>
+
+        <section class="admin-detail-block admin-detail-edit">
+          <div class="admin-field">
+            <label class="admin-field-label" for="admin-internal-notes" data-en="Internal notes" data-es="Notas internas">Internal notes</label>
+            <textarea id="admin-internal-notes" class="admin-textarea" rows="3" x-model="orders.dirty.internalNotes"></textarea>
+            <p class="admin-field-hint" data-en="Only staff can see these." data-es="Solo el personal las ve.">Only staff can see these.</p>
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-field-label" for="admin-estimated-ready" data-en="Estimated ready" data-es="Listo, estimado">Estimated ready</label>
+            <input id="admin-estimated-ready" class="admin-input" type="date" x-model="orders.dirty.estimatedReady">
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-field-label" for="admin-status-select" data-en="Status" data-es="Estado">Status</label>
+            <div class="admin-status-row">
+              <select id="admin-status-select" class="admin-select" x-model="orders.dirty.status">
+
+                <option value="new" data-en="Request received" data-es="Solicitud recibida">Request received</option>
+
+                <option value="confirmed" data-en="Confirmed" data-es="Confirmada">Confirmed</option>
+
+                <option value="checked_in" data-en="Car arrived" data-es="Auto recibido">Car arrived</option>
+
+                <option value="in_progress" data-en="In progress" data-es="En proceso">In progress</option>
+
+                <option value="quality_check" data-en="Final check" data-es="Revisión final">Final check</option>
+
+                <option value="ready" data-en="Ready for pickup" data-es="Listo para recoger">Ready for pickup</option>
+
+                <option value="completed" data-en="Completed" data-es="Completado">Completed</option>
+
+                <option value="cancelled" data-en="Cancelled" data-es="Cancelado">Cancelled</option>
+
+              </select>
+              <button type="button" class="admin-move-btn" @click="moveTo(nextStatus())" :disabled="orders.saving || !nextStatus()">
+                <span data-en="Move to" data-es="Mover a">Move to</span>
+                <span x-text="nextStatus() ? statusLabel(nextStatus()) : ''"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-field-label" for="admin-customer-note" data-en="Note for the customer" data-es="Nota para el cliente">Note for the customer</label>
+            <textarea id="admin-customer-note" class="admin-textarea" rows="2" x-model="orders.dirty.customerNote"></textarea>
+            <p class="admin-field-hint" data-en="Shown on their tracking page when you change the status." data-es="Se muestra en su página de seguimiento cuando cambias el estado.">Shown on their tracking page when you change the status.</p>
+            <label class="admin-check">
+              <input type="checkbox" x-model="orders.dirty.customerVisible">
+              <span data-en="Show this note to the customer" data-es="Mostrar esta nota al cliente">Show this note to the customer</span>
+            </label>
+          </div>
+
+          <p class="admin-save-error" role="alert" x-show="orders.saveError" x-cloak x-text="orders.saveError"></p>
+
+          <div class="admin-detail-actions">
+            <button type="button" class="btn btn-primary admin-save-btn" @click="saveOrder()" :disabled="orders.saving">
+              <span class="booking-spinner" x-show="orders.saving" x-cloak aria-hidden="true"></span>
+              <span x-show="!orders.saving" data-en="Save changes" data-es="Guardar cambios">Save changes</span>
+              <span x-show="orders.saving" x-cloak data-en="Saving..." data-es="Guardando...">Saving...</span>
+            </button>
+            <p class="admin-saved" x-show="orders.saved" x-cloak>
+              <i data-lucide="check" class="icon" aria-hidden="true"></i>
+              <span data-en="Saved." data-es="Guardado.">Saved.</span>
+            </p>
+          </div>
+        </section>
+
+        <section class="admin-detail-block admin-detail-danger">
+          <button type="button" class="admin-danger" @click="requestCancel()" x-show="!orders.cancelConfirm">
+            <i data-lucide="x-circle" class="icon" aria-hidden="true"></i>
+            <span data-en="Cancel request" data-es="Cancelar solicitud">Cancel request</span>
+          </button>
+          <div class="admin-cancel-confirm" x-show="orders.cancelConfirm" x-cloak>
+            <p class="admin-cancel-confirm-text" data-en="Cancel this request? The customer will see it as cancelled." data-es="¿Cancelar esta solicitud? El cliente la verá como cancelada.">Cancel this request? The customer will see it as cancelled.</p>
+            <div class="admin-cancel-confirm-actions">
+              <button type="button" class="admin-danger admin-danger-confirm" @click="confirmCancel()" data-en="Yes, cancel it" data-es="Sí, cancelar">Yes, cancel it</button>
+              <button type="button" class="admin-keep-btn" @click="dismissCancel()" data-en="Keep it" data-es="Dejarla">Keep it</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-detail-block admin-detail-timeline">
+          <h3 class="admin-detail-subhead" data-en="Timeline" data-es="Historial">Timeline</h3>
+          <ol class="admin-timeline">
+            <template x-for="ev in orders.events" :key="ev.id">
+              <li class="admin-event">
+                <span class="admin-event-dot" aria-hidden="true"></span>
+                <div class="admin-event-body">
+                  <div class="admin-event-top">
+                    <span class="admin-event-status" x-text="statusLabel(ev.status)"></span>
+                    <span class="admin-event-time" x-text="timeLabel(ev.created_at)"></span>
+                  </div>
+                  <p class="admin-event-note" x-show="ev.note" x-text="ev.note"></p>
+                  <p class="admin-event-hidden" x-show="ev.customer_visible === false">
+                    <i data-lucide="eye-off" class="icon" aria-hidden="true"></i>
+                    <span data-en="Hidden from the customer" data-es="Oculto para el cliente">Hidden from the customer</span>
+                  </p>
+                </div>
+              </li>
+            </template>
+          </ol>
+          <p class="admin-no-events" x-show="!orders.events || !orders.events.length" x-cloak data-en="No events yet." data-es="Todavía no hay eventos.">No events yet.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<div class="admin-labels-data" hidden aria-hidden="true">
+
+  <span data-status-id="new" data-label-en="Request received" data-label-es="Solicitud recibida"></span>
+
+  <span data-status-id="confirmed" data-label-en="Confirmed" data-label-es="Confirmada"></span>
+
+  <span data-status-id="checked_in" data-label-en="Car arrived" data-label-es="Auto recibido"></span>
+
+  <span data-status-id="in_progress" data-label-en="In progress" data-label-es="En proceso"></span>
+
+  <span data-status-id="quality_check" data-label-en="Final check" data-label-es="Revisión final"></span>
+
+  <span data-status-id="ready" data-label-en="Ready for pickup" data-label-es="Listo para recoger"></span>
+
+  <span data-status-id="completed" data-label-en="Completed" data-label-es="Completado"></span>
+
+  <span data-status-id="cancelled" data-label-en="Cancelled" data-label-es="Cancelado"></span>
+
+
+  <span data-vehicle-id="sedan" data-name-en="Sedan" data-name-es="Sedán"></span>
+
+  <span data-vehicle-id="suv" data-name-en="SUV" data-name-es="SUV"></span>
+
+  <span data-vehicle-id="truck" data-name-en="Truck" data-name-es="Camioneta"></span>
+
+
+  <span data-service-id="wash" data-name-en="Wash and interior" data-name-es="Lavado e interior"></span>
+
+  <span data-service-id="polish" data-name-en="Paint polish" data-name-es="Pulido de pintura"></span>
+
+  <span data-service-id="ceramic" data-name-en="Ceramic coating" data-name-es="Recubrimiento cerámico"></span>
+
+  <span data-service-id="interior" data-name-en="Interior deep clean" data-name-es="Limpieza interior profunda"></span>
+
+  <span data-location-id="mobile" data-name-en="Mobile service" data-name-es="Servicio móvil"></span>
+  <span data-location-id="studio" data-name-en="Studio drop-off" data-name-es="Dejar en el estudio"></span>
+
+  <span data-time-id="morning" data-label-en="Morning" data-label-es="Mañana" data-note-en="8am to 11am" data-note-es="8am a 11am"></span>
+
+  <span data-time-id="midday" data-label-en="Midday" data-label-es="Mediodía" data-note-en="11am to 2pm" data-note-es="11am a 2pm"></span>
+
+  <span data-time-id="afternoon" data-label-en="Afternoon" data-label-es="Tarde" data-note-en="2pm to 5pm" data-note-es="2pm a 5pm"></span>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+<script src="/js/admin.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
+(No GSAP, no Swiper, no main.js.)
+</body>
+</html>

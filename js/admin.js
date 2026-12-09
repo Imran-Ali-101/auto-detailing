@@ -1,0 +1,807 @@
+(function () {
+  'use strict';
+
+  function applyLanguage(lang) {
+    document.querySelectorAll('[data-en][data-es]').forEach(function (el) {
+      var value = lang === 'es' ? el.dataset.es : el.dataset.en;
+      if (value) el.textContent = value;
+    });
+
+    document.querySelectorAll('[data-aria-en][data-aria-es]').forEach(function (el) {
+      var label = lang === 'es' ? el.dataset.ariaEs : el.dataset.ariaEn;
+      if (label) el.setAttribute('aria-label', label);
+    });
+
+    document.querySelectorAll('[data-alt-en][data-alt-es]').forEach(function (el) {
+      var alt = lang === 'es' ? el.dataset.altEs : el.dataset.altEn;
+      if (alt) el.setAttribute('alt', alt);
+    });
+  }
+
+  function readLabelMap(selector, idAttr, enAttr, esAttr) {
+    var map = {};
+    document.querySelectorAll(selector).forEach(function (el) {
+      var id = el.getAttribute(idAttr) || '';
+      if (!id) return;
+      map[id] = {
+        en: el.getAttribute(enAttr) || id,
+        es: el.getAttribute(esAttr) || el.getAttribute(enAttr) || id
+      };
+    });
+    return map;
+  }
+
+  function readStatusList() {
+    var list = [];
+    document.querySelectorAll('.admin-labels-data [data-status-id]').forEach(function (el) {
+      var id = el.getAttribute('data-status-id') || '';
+      if (!id) return;
+      list.push({
+        id: id,
+        en: el.getAttribute('data-label-en') || id,
+        es: el.getAttribute('data-label-es') || el.getAttribute('data-label-en') || id
+      });
+    });
+    return list;
+  }
+
+  function pickLabel(entry, lang) {
+    if (!entry) return '';
+    return lang === 'es' ? (entry.es || entry.en || '') : (entry.en || entry.es || '');
+  }
+
+  function pageName() {
+    var path = (window.location.pathname || '').toLowerCase();
+    if (path.indexOf('/admin/login') !== -1) return 'login';
+    if (path.indexOf('/admin/settings') !== -1) return 'settings';
+    return 'orders';
+  }
+
+  function requestJson(url, options) {
+    var opts = options || {};
+    var headers = opts.headers || {};
+    if (opts.body && !headers['Content-Type']) {
+      headers['Content-Type'] = 'application/json';
+    }
+    return fetch(url, {
+      method: opts.method || 'GET',
+      headers: headers,
+      credentials: 'same-origin',
+      body: opts.body || undefined
+    }).then(function (res) {
+      var contentType = res.headers.get('content-type') || '';
+      var parse = contentType.indexOf('application/json') !== -1
+        ? res.json().catch(function () { return null; })
+        : Promise.resolve(null);
+      return parse.then(function (data) {
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    }).catch(function () {
+      return { ok: false, status: 0, data: null };
+    });
+  }
+
+  function toLocalTimeString(value, lang) {
+    if (!value) return '';
+    var date = new Date(value);
+    if (isNaN(date.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat(lang === 'es' ? 'es-US' : 'en-US', {
+        hour: 'numeric',
+        minute: '2-digit'
+      }).format(date);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function toLocalDateTimeString(value, lang) {
+    if (!value) return '';
+    var date = new Date(value);
+    if (isNaN(date.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat(lang === 'es' ? 'es-US' : 'en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      }).format(date);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function formatIsoDate(iso, lang) {
+    if (!iso || typeof iso !== 'string') return '';
+    var parts = iso.split('-');
+    if (parts.length !== 3) return iso;
+    var year = Number(parts[0]);
+    var month = Number(parts[1]);
+    var day = Number(parts[2]);
+    if (!year || !month || !day) return iso;
+    var date = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+    try {
+      return new Intl.DateTimeFormat(lang === 'es' ? 'es-US' : 'en-US', {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC'
+      }).format(date);
+    } catch (e) {
+      return iso;
+    }
+  }
+
+  function safeText(value) {
+    return typeof value === 'string' ? value : (value == null ? '' : String(value));
+  }
+
+  function normalizeCode(value) {
+    return safeText(value).trim().toUpperCase().replace(/\s+/g, '');
+  }
+
+  document.addEventListener('alpine:init', function () {
+    Alpine.data('adminApp', function () {
+      var refreshTimer = null;
+
+      return {
+        lang: 'en',
+        navOpen: false,
+        dialogOpen: false,
+        session: { email: '', mustChange: false, role: 'admin' },
+        login: { email: '', password: '', busy: false, error: '' },
+        orders: {
+          items: [],
+          summary: { counts: {}, todayNew: 0 },
+          loading: false,
+          error: '',
+          filters: { status: '', q: '', date: '', page: 1 },
+          hasMore: false,
+          lastUpdated: '',
+          selected: null,
+          events: [],
+          detailLoading: false,
+          detailError: '',
+          dirty: {
+            status: '',
+            customerNote: '',
+            customerVisible: true,
+            estimatedReady: '',
+            internalNotes: ''
+          },
+          saving: false,
+          saveError: '',
+          saved: false,
+          cancelConfirm: false
+        },
+        settings: { current: '', next: '', confirm: '', busy: false, error: '', success: '' },
+        _page: 'orders',
+        _wa: '',
+        _shop: '',
+        _statusList: [],
+        _statusMap: {},
+        _vehicleMap: {},
+        _serviceMap: {},
+        _locationMap: {},
+        _timeMap: {},
+        _loginMessages: {},
+
+        init: function () {
+          var self = this;
+          this._page = pageName();
+          this._shop = (document.body && document.body.dataset && document.body.dataset.shop) || '';
+          this._wa = ((document.body && document.body.dataset && document.body.dataset.wa) || '').replace(/\D/g, '');
+          this._statusList = readStatusList();
+          this._statusMap = {};
+          this._statusList.forEach(function (item) {
+            self._statusMap[item.id] = { en: item.en, es: item.es };
+          });
+          this._vehicleMap = readLabelMap('.admin-labels-data [data-vehicle-id]', 'data-vehicle-id', 'data-name-en', 'data-name-es');
+          this._serviceMap = readLabelMap('.admin-labels-data [data-service-id]', 'data-service-id', 'data-name-en', 'data-name-es');
+          this._locationMap = readLabelMap('.admin-labels-data [data-location-id]', 'data-location-id', 'data-name-en', 'data-name-es');
+          this._timeMap = readLabelMap('.admin-labels-data [data-time-id]', 'data-time-id', 'data-label-en', 'data-label-es');
+          this._loginMessages = this._readLoginMessages();
+
+          var savedLang = '';
+          try {
+            savedLang = window.localStorage.getItem('gs_lang') || '';
+          } catch (e) {
+            savedLang = '';
+          }
+          if (savedLang !== 'en' && savedLang !== 'es') {
+            savedLang = (document.documentElement.lang || 'en').toLowerCase() === 'es' ? 'es' : 'en';
+          }
+          this.lang = savedLang;
+          this.applyLang(this.lang);
+
+          if (this._page === 'login') {
+            this._initLogin();
+          } else {
+            this._initAdminPage();
+          }
+        },
+
+        _readLoginMessages: function () {
+          var messages = { error: {}, rateLimited: {}, unavailable: {} };
+          document.querySelectorAll('[data-login-message]').forEach(function (el) {
+            var key = el.getAttribute('data-login-message') || '';
+            if (!messages[key]) return;
+            messages[key].en = el.getAttribute('data-en') || '';
+            messages[key].es = el.getAttribute('data-es') || el.getAttribute('data-en') || '';
+          });
+          // Fallbacks for the current template which ships no hidden carriers.
+          if (!messages.error.en) {
+            messages.error = {
+              en: 'That email or password did not match.',
+              es: 'Ese correo o contraseña no coincide.'
+            };
+          }
+          if (!messages.rateLimited.en) {
+            messages.rateLimited = {
+              en: 'Too many attempts. Wait a bit and try again.',
+              es: 'Demasiados intentos. Espera un poco e inténtalo otra vez.'
+            };
+          }
+          if (!messages.unavailable.en) {
+            messages.unavailable = {
+              en: 'Sign-in is not available right now.',
+              es: 'El acceso no está disponible ahora mismo.'
+            };
+          }
+          return messages;
+        },
+
+        _loginMessage: function (key) {
+          var entry = this._loginMessages[key] || {};
+          return this.lang === 'es' ? (entry.es || entry.en || '') : (entry.en || entry.es || '');
+        },
+
+        _initLogin: function () {
+          var self = this;
+          requestJson('/api/admin/me', { method: 'GET' }).then(function (res) {
+            if (res.ok && res.data && res.data.ok) {
+              if (res.data.must_change_password) {
+                window.location.href = '/admin/settings.html?required=1';
+              } else {
+                window.location.href = '/admin/index.html';
+              }
+              return;
+            }
+            // 401 means stay on login; other errors stay quietly.
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+              window.lucide.createIcons();
+            }
+          });
+        },
+
+        _initAdminPage: function () {
+          var self = this;
+          this._loadSession().then(function (ok) {
+            if (!ok) return;
+            if (self.session.mustChange && self._page !== 'settings') {
+              window.location.href = '/admin/settings.html?required=1';
+              return;
+            }
+            if (self._page === 'orders') {
+              self.refreshOrders();
+              self.startAutoRefresh();
+            }
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+              window.lucide.createIcons();
+            }
+          });
+        },
+        applyLang: function (l) {
+          this.lang = l === 'es' ? 'es' : 'en';
+          applyLanguage(this.lang);
+          document.documentElement.lang = this.lang;
+          try {
+            window.localStorage.setItem('gs_lang', this.lang);
+          } catch (e) {
+            // ignore storage errors
+          }
+        },
+
+        setLang: function (l) {
+          this.applyLang(l);
+        },
+
+        toggleNav: function () {
+          this.navOpen = !this.navOpen;
+        },
+
+        _setSessionFromPayload: function (data) {
+          this.session.email = safeText(data && data.email);
+          this.session.mustChange = !!(data && data.must_change_password);
+          this.session.role = 'admin';
+        },
+
+        _handleAuthError: function (status) {
+          if (status === 401) {
+            window.location.href = '/admin/login.html';
+            return true;
+          }
+          if (status === 403) {
+            // 403 on admin API can mean password change required.
+            window.location.href = '/admin/settings.html?required=1';
+            return true;
+          }
+          return false;
+        },
+
+        _loadSession: function () {
+          var self = this;
+          return requestJson('/api/admin/me', { method: 'GET' }).then(function (res) {
+            if (res.ok && res.data && res.data.ok) {
+              self._setSessionFromPayload(res.data);
+              return true;
+            }
+            if (res.status === 401) {
+              window.location.href = '/admin/login.html';
+              return false;
+            }
+            if (res.status === 403) {
+              // password required or forbidden; send to settings/login appropriately
+              window.location.href = '/admin/settings.html?required=1';
+              return false;
+            }
+            self.orders.error = self._genericError();
+            return false;
+          });
+        },
+
+        _genericError: function () {
+          return this.lang === 'es'
+            ? 'No se pudo cargar. Inténtalo otra vez.'
+            : 'Could not load. Please try again.';
+        },
+
+        _genericSaveError: function () {
+          return this.lang === 'es'
+            ? 'No se pudo guardar. Inténtalo otra vez.'
+            : 'Could not save. Please try again.';
+        },
+
+        adminLogin: function () {
+          var self = this;
+          this.login.error = '';
+          var email = safeText(this.login.email).trim().toLowerCase();
+          var password = safeText(this.login.password);
+          if (!email || !password) {
+            this.login.error = this._loginMessage('error');
+            return;
+          }
+          this.login.busy = true;
+          requestJson('/api/admin/login', {
+            method: 'POST',
+            headers: { 'X-Admin-Action': '1' },
+            body: JSON.stringify({ email: email, password: password })
+          }).then(function (res) {
+            if (res.ok && res.data && res.data.ok) {
+              if (res.data.must_change_password) {
+                window.location.href = '/admin/settings.html?required=1';
+              } else {
+                window.location.href = '/admin/index.html';
+              }
+              return;
+            }
+            if (res.status === 401) {
+              self.login.error = self._loginMessage('error');
+            } else if (res.status === 429) {
+              self.login.error = self._loginMessage('rateLimited');
+            } else {
+              // 503, 0 (network), or other
+              self.login.error = self._loginMessage('unavailable');
+            }
+          }).finally(function () {
+            self.login.busy = false;
+          });
+        },
+
+        adminLogout: function () {
+          requestJson('/api/admin/logout', {
+            method: 'POST',
+            headers: { 'X-Admin-Action': '1' },
+            body: '{}'
+          }).then(function () {
+            window.location.href = '/admin/login.html';
+          }).catch(function () {
+            window.location.href = '/admin/login.html';
+          });
+        },
+
+        loadOrders: function () {
+          var self = this;
+          this.orders.loading = true;
+          this.orders.error = '';
+          var params = [];
+          var status = safeText(this.orders.filters.status).trim();
+          var q = safeText(this.orders.filters.q).trim();
+          var date = safeText(this.orders.filters.date).trim();
+          var page = this.orders.filters.page || 1;
+          if (status) params.push('status=' + encodeURIComponent(status));
+          if (q) params.push('q=' + encodeURIComponent(q));
+          if (date) params.push('date=' + encodeURIComponent(date));
+          if (page > 1) params.push('page=' + encodeURIComponent(String(page)));
+          var url = '/api/admin/bookings' + (params.length ? ('?' + params.join('&')) : '');
+
+          return requestJson(url, { method: 'GET' }).then(function (res) {
+            if (res.ok && res.data && res.data.ok) {
+              self.orders.items = Array.isArray(res.data.items) ? res.data.items : [];
+              self.orders.hasMore = !!res.data.hasMore;
+              self.orders.lastUpdated = toLocalTimeString(new Date().toISOString(), self.lang);
+              self.$nextTick(function () {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                  window.lucide.createIcons();
+                }
+              });
+              return;
+            }
+            if (self._handleAuthError(res.status)) return;
+            self.orders.error = self._genericError();
+          }).finally(function () {
+            self.orders.loading = false;
+          });
+        },
+
+        loadSummary: function () {
+          var self = this;
+          return requestJson('/api/admin/summary', { method: 'GET' }).then(function (res) {
+            if (res.ok && res.data && res.data.ok) {
+              self.orders.summary.counts = res.data.counts || {};
+              self.orders.summary.todayNew = Number(res.data.todayNew || 0);
+              return;
+            }
+            if (self._handleAuthError(res.status)) return;
+            // summary failure is non-fatal; keep board usable
+          });
+        },
+
+        refreshOrders: function () {
+          var self = this;
+          if (this.orders.loading) return Promise.resolve();
+          return Promise.all([this.loadOrders(), this.loadSummary()]).then(function () {
+            return undefined;
+          });
+        },
+
+        setStatusFilter: function (status) {
+          this.orders.filters.status = status || '';
+          this.orders.filters.page = 1;
+          this.loadOrders();
+        },
+
+        openOrder: function (id) {
+          var self = this;
+          this.orders.detailError = '';
+          this.orders.saveError = '';
+          this.orders.saved = false;
+          this.orders.cancelConfirm = false;
+          this.orders.selected = null;
+          this.orders.events = [];
+          this.orders.dirty = {
+            status: '',
+            customerNote: '',
+            customerVisible: true,
+            estimatedReady: '',
+            internalNotes: ''
+          };
+          this.orders.detailLoading = true;
+          this.dialogOpen = true;
+          this.$nextTick(function () {
+            var dialog = self.$refs.orderDialog;
+            if (dialog && typeof dialog.showModal === 'function') {
+              if (!dialog.open) {
+                try {
+                  dialog.showModal();
+                } catch (e) {
+                  // fallback: leave dialogOpen true; content still renders
+                }
+              }
+            }
+          });
+
+          requestJson('/api/admin/bookings/' + encodeURIComponent(String(id)), { method: 'GET' }).then(function (res) {
+            if (res.ok && res.data && res.data.ok && res.data.booking) {
+              self._applyBookingDetail(res.data.booking, res.data.events || []);
+              self.$nextTick(function () {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                  window.lucide.createIcons();
+                }
+              });
+              return;
+            }
+            if (self._handleAuthError(res.status)) return;
+            if (res.status === 404) {
+              self.orders.detailError = self._genericError();
+            } else {
+              self.orders.detailError = self._genericError();
+            }
+          }).finally(function () {
+            self.orders.detailLoading = false;
+          });
+        },
+
+        _applyBookingDetail: function (booking, events) {
+          this.orders.selected = booking;
+          this.orders.events = Array.isArray(events) ? events : [];
+          this.orders.dirty.status = safeText(booking.status);
+          this.orders.dirty.customerNote = '';
+          this.orders.dirty.customerVisible = true;
+          this.orders.dirty.estimatedReady = safeText(booking.estimated_ready);
+          this.orders.dirty.internalNotes = safeText(booking.internal_notes);
+        },
+
+        closeOrder: function () {
+          var dialog = this.$refs && this.$refs.orderDialog;
+          if (dialog && dialog.open && typeof dialog.close === 'function') {
+            try {
+              dialog.close();
+            } catch (e) {
+              // ignore
+            }
+          }
+          this.dialogOpen = false;
+          this.orders.selected = null;
+          this.orders.events = [];
+          this.orders.detailError = '';
+          this.orders.saveError = '';
+          this.orders.saved = false;
+          this.orders.cancelConfirm = false;
+        },
+        nextStatus: function () {
+          var current = this.orders.selected ? safeText(this.orders.selected.status) : '';
+          var order = ['new', 'confirmed', 'checked_in', 'in_progress', 'quality_check', 'ready', 'completed'];
+          var idx = order.indexOf(current);
+          if (idx === -1 || idx >= order.length - 1) return '';
+          return order[idx + 1];
+        },
+
+        moveTo: function (status) {
+          if (!status) return;
+          this.orders.dirty.status = status;
+          this.saveOrder();
+        },
+
+        saveOrder: function () {
+          var self = this;
+          if (!this.orders.selected || !this.orders.selected.id) return;
+          this.orders.saving = true;
+          this.orders.saveError = '';
+          this.orders.saved = false;
+
+          var payload = {
+            status: safeText(this.orders.dirty.status),
+            customerNote: safeText(this.orders.dirty.customerNote).trim() || null,
+            customerVisible: !!this.orders.dirty.customerVisible,
+            estimatedReady: safeText(this.orders.dirty.estimatedReady).trim() || null,
+            internalNotes: safeText(this.orders.dirty.internalNotes)
+          };
+
+          return requestJson('/api/admin/bookings/' + encodeURIComponent(String(this.orders.selected.id)), {
+            method: 'PATCH',
+            headers: { 'X-Admin-Action': '1' },
+            body: JSON.stringify(payload)
+          }).then(function (res) {
+            if (res.ok && res.data && res.data.ok && res.data.booking) {
+              self.orders.selected = res.data.booking;
+              self.orders.dirty.status = safeText(res.data.booking.status);
+              self.orders.dirty.estimatedReady = safeText(res.data.booking.estimated_ready);
+              self.orders.dirty.internalNotes = safeText(res.data.booking.internal_notes);
+              // keep note as typed? after save it was sent; clear it to avoid accidental resend confusion
+              self.orders.dirty.customerNote = '';
+              self.orders.dirty.customerVisible = true;
+              self.orders.saved = true;
+              self.orders.cancelConfirm = false;
+              setTimeout(function () {
+                self.orders.saved = false;
+              }, 2000);
+              // Reload events and board
+              self._reloadSelectedEvents(res.data.booking.id);
+              self.loadOrders();
+              self.loadSummary();
+              return;
+            }
+            if (self._handleAuthError(res.status)) return;
+            if (res.data && res.data.error === 'validation') {
+              self.orders.saveError = self._genericSaveError();
+            } else {
+              self.orders.saveError = self._genericSaveError();
+            }
+          }).catch(function () {
+            self.orders.saveError = self._genericSaveError();
+          }).finally(function () {
+            self.orders.saving = false;
+          });
+        },
+
+        _reloadSelectedEvents: function (id) {
+          var self = this;
+          return requestJson('/api/admin/bookings/' + encodeURIComponent(String(id)), { method: 'GET' }).then(function (res) {
+            if (res.ok && res.data && res.data.ok) {
+              if (res.data.booking) {
+                self.orders.selected = res.data.booking;
+              }
+              self.orders.events = Array.isArray(res.data.events) ? res.data.events : [];
+              self.$nextTick(function () {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                  window.lucide.createIcons();
+                }
+              });
+            }
+          });
+        },
+
+        requestCancel: function () {
+          this.orders.cancelConfirm = true;
+        },
+
+        dismissCancel: function () {
+          this.orders.cancelConfirm = false;
+        },
+
+        confirmCancel: function () {
+          this.orders.dirty.status = 'cancelled';
+          this.orders.cancelConfirm = false;
+          this.saveOrder();
+        },
+
+        statusLabel: function (id) {
+          var key = safeText(id);
+          var entry = this._statusMap[key];
+          if (entry) return pickLabel(entry, this.lang);
+          return key;
+        },
+
+        vehicleLabel: function (id) {
+          var key = safeText(id);
+          var entry = this._vehicleMap[key];
+          if (entry) return pickLabel(entry, this.lang);
+          return key;
+        },
+
+        serviceLabel: function (id) {
+          var key = safeText(id);
+          var entry = this._serviceMap[key];
+          if (entry) return pickLabel(entry, this.lang);
+          return key;
+        },
+
+        locationLabel: function (id) {
+          var key = safeText(id);
+          var entry = this._locationMap[key];
+          if (entry) return pickLabel(entry, this.lang);
+          return key;
+        },
+
+        dateLabel: function (iso) {
+          return formatIsoDate(safeText(iso), this.lang);
+        },
+
+        timeLabel: function (value) {
+          var raw = safeText(value);
+          if (!raw) return '';
+          // If it looks like an ISO timestamp, format as local date/time.
+          if (raw.indexOf('T') !== -1) {
+            return toLocalDateTimeString(raw, this.lang);
+          }
+          var entry = this._timeMap[raw];
+          if (entry) return pickLabel(entry, this.lang);
+          return raw;
+        },
+
+        whatsappHref: function () {
+          var code = this.orders.selected ? normalizeCode(this.orders.selected.tracking_code) : '';
+          var message;
+          if (this.lang === 'es') {
+            message = 'Hola, te escribo por la solicitud ' + (code || '') + '.';
+          } else {
+            message = 'Hi, I am reaching out about request ' + (code || '') + '.';
+          }
+          var wa = this._wa || '';
+          if (!wa) return 'https://wa.me/';
+          return 'https://wa.me/' + wa + '?text=' + encodeURIComponent(message);
+        },
+
+        startAutoRefresh: function () {
+          var self = this;
+          if (refreshTimer) {
+            clearInterval(refreshTimer);
+            refreshTimer = null;
+          }
+          if (this._page !== 'orders') return;
+          refreshTimer = setInterval(function () {
+            if (self._page !== 'orders') return;
+            if (document.visibilityState !== 'visible') return;
+            if (self.orders.loading) return;
+            if (self.dialogOpen) return; // avoid clobbering an open detail edit
+            self.refreshOrders();
+          }, 30000);
+        },
+
+        changePassword: function () {
+          var self = this;
+          this.settings.error = '';
+          this.settings.success = '';
+          var currentPassword = safeText(this.settings.current);
+          var newPassword = safeText(this.settings.next);
+          var confirmPassword = safeText(this.settings.confirm);
+
+          var mismatchMsg = this.lang === 'es'
+            ? 'Las contraseñas nuevas no coinciden.'
+            : 'The new passwords do not match.';
+          var shortMsg = this.lang === 'es'
+            ? 'La contraseña nueva debe tener al menos 10 caracteres.'
+            : 'The new password must be at least 10 characters.';
+          var requiredMsg = this.lang === 'es'
+            ? 'Completa todos los campos.'
+            : 'Please fill in all fields.';
+          var invalidMsg = this.lang === 'es'
+            ? 'La contraseña actual no es correcta.'
+            : 'The current password is not correct.';
+          var successMsg = this.lang === 'es'
+            ? 'Contraseña actualizada.'
+            : 'Password updated.';
+
+          if (!currentPassword || !newPassword || !confirmPassword) {
+            this.settings.error = requiredMsg;
+            return;
+          }
+          if (newPassword.length < 10) {
+            this.settings.error = shortMsg;
+            return;
+          }
+          if (newPassword !== confirmPassword) {
+            this.settings.error = mismatchMsg;
+            return;
+          }
+
+          this.settings.busy = true;
+          requestJson('/api/admin/password', {
+            method: 'POST',
+            headers: { 'X-Admin-Action': '1' },
+            body: JSON.stringify({
+              currentPassword: currentPassword,
+              newPassword: newPassword
+            })
+          }).then(function (res) {
+            if (res.ok && res.data && res.data.ok) {
+              self.settings.success = successMsg;
+              self.settings.current = '';
+              self.settings.next = '';
+              self.settings.confirm = '';
+              self.session.mustChange = false;
+              // If we came from required flow, move to orders after a brief moment.
+              var params = new URLSearchParams(window.location.search || '');
+              if (params.get('required') === '1') {
+                setTimeout(function () {
+                  window.location.href = '/admin/index.html';
+                }, 800);
+              }
+              return;
+            }
+            if (self._handleAuthError(res.status)) return;
+            if (res.status === 401) {
+              self.settings.error = invalidMsg;
+            } else if (res.data && res.data.error === 'validation' && res.data.fields) {
+              if (res.data.fields.newPassword === 'too_short') {
+                self.settings.error = shortMsg;
+              } else if (res.data.fields.newPassword === 'same_as_current') {
+                self.settings.error = self.lang === 'es'
+                  ? 'La contraseña nueva debe ser diferente.'
+                  : 'The new password must be different.';
+              } else {
+                self.settings.error = requiredMsg;
+              }
+            } else {
+              self.settings.error = self._genericSaveError();
+            }
+          }).catch(function () {
+            self.settings.error = self._genericSaveError();
+          }).finally(function () {
+            self.settings.busy = false;
+          });
+        }
+      };
+    });
+  });
+})();

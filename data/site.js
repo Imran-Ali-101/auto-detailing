@@ -591,6 +591,98 @@ const site = {
           "es": "Rastrear"
         }
       }
+    },
+    "admin": {
+      "login": {
+        "seo": { "title": "Studio login | Gulf Standard", "description": "Staff sign-in for the Gulf Standard admin." },
+        "heading": { "en": "Studio login", "es": "Acceso del taller" },
+        "lede": { "en": "Staff only. Sign in to manage booking requests.", "es": "Solo personal. Entra para gestionar las solicitudes." },
+        "emailLabel": { "en": "Email", "es": "Correo" },
+        "passwordLabel": { "en": "Password", "es": "Contraseña" },
+        "submit": { "en": "Sign in", "es": "Entrar" },
+        "submitting": { "en": "Signing in...", "es": "Entrando..." },
+        "error": { "en": "The email or password does not match.", "es": "El correo o la contraseña no coinciden." },
+        "rateLimited": { "en": "Too many tries. Wait a few minutes and try again.", "es": "Demasiados intentos. Espera unos minutos e inténtalo otra vez." },
+        "unavailable": { "en": "Sign-in is not available right now. Call the studio.", "es": "El acceso no está disponible ahora. Llama al taller." }
+      },
+      "app": {
+        "seo": { "title": "Orders | Gulf Standard admin", "description": "Manage booking requests." },
+        "nav": {
+          "orders": { "en": "Orders", "es": "Órdenes" },
+          "analytics": { "en": "Analytics", "es": "Analítica" },
+          "facebook": { "en": "Facebook", "es": "Facebook" },
+          "settings": { "en": "Settings", "es": "Ajustes" },
+          "viewSite": { "en": "View the site", "es": "Ver el sitio" }
+        },
+        "comingNext": { "en": "Coming next", "es": "Próximamente" },
+        "menu": { "en": "Menu", "es": "Menú" },
+        "searchLabel": { "en": "Search", "es": "Buscar" },
+        "searchPlaceholder": { "en": "Code, name or phone", "es": "Código, nombre o teléfono" },
+        "refresh": { "en": "Refresh", "es": "Actualizar" },
+        "updated": { "en": "Updated", "es": "Actualizado" },
+        "allStatuses": { "en": "All", "es": "Todas" },
+        "filterLabel": { "en": "Filter by status", "es": "Filtrar por estado" },
+        "empty": { "en": "No requests match.", "es": "Ninguna solicitud coincide." },
+        "loadError": { "en": "The list did not load.", "es": "La lista no cargó." },
+        "retry": { "en": "Try again", "es": "Inténtalo otra vez" },
+        "card": { "en": "Preferred", "es": "Preferido" },
+        "logout": { "en": "Sign out", "es": "Salir" },
+        "todayNew": { "en": "New today", "es": "Nuevos hoy" },
+        "detail": {
+          "heading": { "en": "Request", "es": "Solicitud" },
+          "customer": { "en": "Customer", "es": "Cliente" },
+          "vehicle": { "en": "Vehicle", "es": "Auto" },
+          "service": { "en": "Service", "es": "Servicio" },
+          "date": { "en": "Preferred date", "es": "Fecha preferida" },
+          "window": { "en": "Time window", "es": "Horario" },
+          "location": { "en": "Where", "es": "Dónde" },
+          "customerNotes": { "en": "Customer notes", "es": "Notas del cliente" },
+          "internalNotes": { "en": "Internal notes", "es": "Notas internas" },
+          "internalNotesHint": { "en": "Only staff can see these.", "es": "Solo el personal las ve." },
+          "customerNoteLabel": { "en": "Note for the customer", "es": "Nota para el cliente" },
+          "customerNoteHint": { "en": "Shown on their tracking page when you change the status.", "es": "Se muestra en su página de seguimiento cuando cambias el estado." },
+          "customerVisibleLabel": { "en": "Show this note to the customer", "es": "Mostrar esta nota al cliente" },
+          "estimatedReady": { "en": "Estimated ready", "es": "Listo, estimado" },
+          "moveTo": { "en": "Move to", "es": "Mover a" },
+          "statusSelect": { "en": "Any status", "es": "Cualquier estado" },
+          "save": { "en": "Save changes", "es": "Guardar cambios" },
+          "saving": { "en": "Saving...", "es": "Guardando..." },
+          "saved": { "en": "Saved.", "es": "Guardado." },
+          "cancel": { "en": "Cancel request", "es": "Cancelar solicitud" },
+          "cancelConfirm": { "en": "Cancel this request? The customer will see it as cancelled.", "es": "¿Cancelar esta solicitud? El cliente la verá como cancelada." },
+          "cancelYes": { "en": "Yes, cancel it", "es": "Sí, cancelar" },
+          "cancelNo": { "en": "Keep it", "es": "Dejarla" },
+          "timeline": { "en": "Timeline", "es": "Historial" },
+          "noEvents": { "en": "No events yet.", "es": "Todavía no hay eventos." },
+          "close": { "en": "Close", "es": "Cerrar" },
+          "loading": { "en": "Loading...", "es": "Cargando..." },
+          "error": { "en": "That did not work. Try again.", "es": "No funcionó. Inténtalo otra vez." },
+          "hidden": { "en": "Hidden from the customer", "es": "Oculto para el cliente" },
+          "statusLabel": { "en": "Status", "es": "Estado" }
+        }
+      },
+      "index": {
+        "seo": { "title": "Orders | Gulf Standard admin", "description": "Manage booking requests." }
+      },
+      "settings": {
+        "seo": { "title": "Settings | Gulf Standard admin", "description": "Admin password settings." },
+        "heading": { "en": "Settings", "es": "Ajustes" },
+        "passwordHeading": { "en": "Change password", "es": "Cambiar contraseña" },
+        "intro": { "en": "Ten characters minimum. Other sessions will be signed out.", "es": "Mínimo diez caracteres. Las demás sesiones se cerrarán." },
+        "currentLabel": { "en": "Current password", "es": "Contraseña actual" },
+        "newLabel": { "en": "New password", "es": "Contraseña nueva" },
+        "confirmLabel": { "en": "Repeat the new password", "es": "Repite la contraseña nueva" },
+        "submit": { "en": "Change password", "es": "Cambiar contraseña" },
+        "submitting": { "en": "Changing...", "es": "Cambiando..." },
+        "success": { "en": "Password changed. Other sessions were signed out.", "es": "Contraseña cambiada. Las demás sesiones se cerraron." },
+        "currentError": { "en": "The current password is not right.", "es": "La contraseña actual no es correcta." },
+        "shortError": { "en": "Use at least ten characters.", "es": "Usa al menos diez caracteres." },
+        "sameError": { "en": "Pick a different password.", "es": "Elige una contraseña diferente." },
+        "mismatchError": { "en": "The two new passwords do not match.", "es": "Las dos contraseñas nuevas no coinciden." },
+        "error": { "en": "The password did not change. Try again.", "es": "La contraseña no cambió. Inténtalo otra vez." },
+        "requiredHeading": { "en": "Change your password", "es": "Cambia tu contraseña" },
+        "requiredBody": { "en": "This account still uses the first password. Pick a new one to continue.", "es": "Esta cuenta todavía usa la primera contraseña. Elige una nueva para continuar." }
+      }
     }
   },
   "tracking": {

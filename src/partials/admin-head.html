@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{page.seo.title}}</title>
+  <meta name="description" content="{{page.seo.description}}">
+  <meta name="theme-color" content="{{brand.themeColor}}">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="{{brand.fontsHref}}" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="/css/brand.css">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body x-data="adminApp" data-shop="{{shop.name}}" data-wa="{{contact.whatsappDigits}}" :class="{ 'admin-locked': navOpen || dialogOpen }">
+(Absolute /css and /js paths because admin pages live in /admin/.)

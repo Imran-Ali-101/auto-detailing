@@ -373,6 +373,44 @@ for (const file of files) {
   console.log(`built ${file}`);
 }
 
+const adminDir = join(srcDir, 'admin');
+let adminFiles = [];
+
+try {
+  adminFiles = (await readdir(adminDir)).filter((file) => file.endsWith('.html'));
+} catch {
+  /* src/admin does not exist yet - skip silently */
+}
+
+for (const file of adminFiles) {
+  const template = await readFile(join(adminDir, file), 'utf8');
+  const name = file.replace(/\.html$/, '');
+  const pageId = `admin-${name}`;
+  const pageData = data.pages?.admin?.[name] || {};
+  const scope = {
+    ...context,
+    page: {
+      ...pageData,
+      id: pageId,
+      seo: pageData.seo || data.seo
+    },
+    ui: {
+      ...data.ui,
+      nav: data.ui.nav.map((item) => ({ ...item, current: item.href === file }))
+    }
+  };
+  const html = (await render(template, scope)).replace(/[ \t]+$/gm, '');
+
+  if (/\{\{[^}]+\}\}/.test(html)) {
+    const leftover = html.match(/\{\{[^}]+\}\}/)[0];
+    throw new Error(`admin/${file}: unresolved token ${leftover}`);
+  }
+
+  await mkdir(join(root, 'admin'), { recursive: true });
+  await writeFile(join(root, 'admin', file), html, 'utf8');
+  console.log(`built admin/${file}`);
+}
+
 await writeFile(join(root, 'css', 'brand.css'), brandCss(), 'utf8');
 console.log('built css/brand.css');
 

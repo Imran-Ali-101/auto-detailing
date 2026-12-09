@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Settings | Gulf Standard admin</title>
+  <meta name="description" content="Admin password settings.">
+  <meta name="theme-color" content="#f1f2ec">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="/css/brand.css">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" :class="{ 'admin-locked': navOpen || dialogOpen }">
+(Absolute /css and /js paths because admin pages live in /admin/.)
+
+<div class="admin-shell" data-admin-page="settings">
+  <aside class="admin-side" id="admin-nav" :class="{ 'is-open': navOpen }">
+    <div class="admin-side-head">
+      <a class="admin-brand" href="/index.html" aria-label="Gulf Standard">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+        <span class="admin-brand-name">Gulf Standard</span>
+      </a>
+      <button type="button" class="admin-side-close" @click="toggleNav()" data-en="Menu" data-es="Menú" :aria-label="lang === 'es' ? 'Menú' : 'Menu">
+        <i data-lucide="x" class="icon" aria-hidden="true"></i>
+        <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
+      </button>
+    </div>
+
+    <nav class="admin-nav" aria-label="Admin" :aria-label="lang === 'es' ? 'Administración' : 'Admin'">
+      <a href="/admin/index.html" class="admin-nav-link">
+        <i data-lucide="clipboard-list" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="Orders" data-es="Órdenes">Orders</span>
+      </a>
+
+      <span class="admin-nav-soon" aria-disabled="true">
+        <i data-lucide="chart-line" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="Analytics" data-es="Analítica">Analytics</span>
+        <span class="admin-nav-tag" data-en="Coming next" data-es="Próximamente">Coming next</span>
+      </span>
+
+      <span class="admin-nav-soon" aria-disabled="true">
+        <i data-lucide="share-2" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="Facebook" data-es="Facebook">Facebook</span>
+        <span class="admin-nav-tag" data-en="Coming next" data-es="Próximamente">Coming next</span>
+      </span>
+
+      <a href="/admin/settings.html" class="admin-nav-link is-current" aria-current="page">
+        <i data-lucide="settings" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="Settings" data-es="Ajustes">Settings</span>
+      </a>
+
+      <a href="/index.html" class="admin-nav-link admin-nav-site" target="_blank" rel="noopener">
+        <i data-lucide="external-link" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="View the site" data-es="Ver el sitio">View the site</span>
+      </a>
+    </nav>
+
+    <div class="admin-side-foot">
+      <div class="admin-lang" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+        <button class="admin-lang-btn" type="button" @click="setLang('en')" :class="lang === 'en' ? 'is-on' : ''" :aria-pressed="lang === 'en'" lang="en">EN</button>
+        <span class="admin-lang-sep" aria-hidden="true">/</span>
+        <button class="admin-lang-btn" type="button" @click="setLang('es')" :class="lang === 'es' ? 'is-on' : ''" :aria-pressed="lang === 'es'" lang="es">ES</button>
+      </div>
+      <p class="admin-session" x-text="session.email"></p>
+      <button type="button" class="admin-logout" @click="adminLogout()">
+        <i data-lucide="log-out" class="icon" aria-hidden="true"></i>
+        <span data-en="Sign out" data-es="Salir">Sign out</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <header class="admin-top">
+      <button class="admin-nav-toggle" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav">
+        <i data-lucide="menu" class="icon" aria-hidden="true"></i>
+        <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
+      </button>
+
+      <h1 class="admin-title" data-en="Settings" data-es="Ajustes">Settings</h1>
+    </header>
+
+    <section class="admin-settings-card" aria-labelledby="password-title">
+      <h2 id="password-title" data-en="Change password" data-es="Cambiar contraseña">Change password</h2>
+      <p class="admin-settings-intro" data-en="Ten characters minimum. Other sessions will be signed out." data-es="Mínimo diez caracteres. Las demás sesiones se cerrarán.">Ten characters minimum. Other sessions will be signed out.</p>
+
+      <div class="admin-required" x-show="session.mustChange" x-cloak>
+        <h3 data-en="Change your password" data-es="Cambia tu contraseña">Change your password</h3>
+        <p data-en="This account still uses the first password. Pick a new one to continue." data-es="Esta cuenta todavía usa la primera contraseña. Elige una nueva para continuar.">This account still uses the first password. Pick a new one to continue.</p>
+      </div>
+
+      <form class="admin-form" @submit.prevent="changePassword()" novalidate>
+        <div class="field">
+          <label for="settings-current" data-en="Current password" data-es="Contraseña actual">Current password</label>
+          <input type="password" id="settings-current" name="currentPassword" autocomplete="current-password" x-model="settings.current" aria-describedby="settings-current-error">
+          <p class="field-error" id="settings-current-error" x-show="settings.error" x-text="settings.error" x-cloak></p>
+        </div>
+
+        <div class="field">
+          <label for="settings-new" data-en="New password" data-es="Contraseña nueva">New password</label>
+          <input type="password" id="settings-new" name="newPassword" autocomplete="new-password" x-model="settings.next" aria-describedby="settings-new-error">
+          <p class="field-error" id="settings-new-error" x-show="settings.error" x-text="settings.error" x-cloak></p>
+        </div>
+
+        <div class="field">
+          <label for="settings-confirm" data-en="Repeat the new password" data-es="Repite la contraseña nueva">Repeat the new password</label>
+          <input type="password" id="settings-confirm" name="confirmPassword" autocomplete="new-password" x-model="settings.confirm" aria-describedby="settings-confirm-error">
+          <p class="field-error" id="settings-confirm-error" x-show="settings.error" x-text="settings.error" x-cloak></p>
+        </div>
+
+        <p class="admin-success" x-show="settings.success" x-text="settings.success" x-cloak></p>
+
+        <button class="btn btn-primary admin-submit" type="submit" :disabled="settings.busy">
+          <span class="booking-spinner" x-show="settings.busy" x-cloak aria-hidden="true"></span>
+          <span x-show="!settings.busy" data-en="Change password" data-es="Cambiar contraseña">Change password</span>
+          <span x-show="settings.busy" x-cloak data-en="Changing..." data-es="Cambiando...">Changing...</span>
+        </button>
+      </form>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+<script src="/js/admin.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
+(No GSAP, no Swiper, no main.js.)
+</body>
+</html>

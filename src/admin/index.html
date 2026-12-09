@@ -1,0 +1,369 @@
+{{> admin-head}}
+
+<div class="admin-shell" data-admin-page="orders">
+  <aside class="admin-side" id="admin-nav" :class="{ 'is-open': navOpen }">
+    <div class="admin-side-head">
+      <a class="admin-brand" href="/index.html" aria-label="{{shop.name}}">
+        {{> brand-mark}}
+        <span class="admin-brand-name">{{shop.name}}</span>
+      </a>
+      <button type="button" class="admin-side-close" @click="toggleNav()" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
+        <i data-lucide="x" class="icon" aria-hidden="true"></i>
+        <span class="sr-only" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}">{{pages.admin.app.menu.en}}</span>
+      </button>
+    </div>
+
+    <nav class="admin-nav" aria-label="Admin" :aria-label="lang === 'es' ? 'Administración' : 'Admin'">
+      <a href="/admin/index.html" class="admin-nav-link is-current" aria-current="page">
+        <i data-lucide="clipboard-list" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</span>
+        <span class="admin-nav-count" x-text="orders.summary.counts.new || 0"></span>
+      </a>
+
+      <span class="admin-nav-soon" aria-disabled="true">
+        <i data-lucide="chart-line" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="{{pages.admin.app.nav.analytics.en}}" data-es="{{pages.admin.app.nav.analytics.es}}">{{pages.admin.app.nav.analytics.en}}</span>
+        <span class="admin-nav-tag" data-en="{{pages.admin.app.comingNext.en}}" data-es="{{pages.admin.app.comingNext.es}}">{{pages.admin.app.comingNext.en}}</span>
+      </span>
+
+      <span class="admin-nav-soon" aria-disabled="true">
+        <i data-lucide="share-2" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="{{pages.admin.app.nav.facebook.en}}" data-es="{{pages.admin.app.nav.facebook.es}}">{{pages.admin.app.nav.facebook.en}}</span>
+        <span class="admin-nav-tag" data-en="{{pages.admin.app.comingNext.en}}" data-es="{{pages.admin.app.comingNext.es}}">{{pages.admin.app.comingNext.en}}</span>
+      </span>
+
+      <a href="/admin/settings.html" class="admin-nav-link">
+        <i data-lucide="settings" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="{{pages.admin.app.nav.settings.en}}" data-es="{{pages.admin.app.nav.settings.es}}">{{pages.admin.app.nav.settings.en}}</span>
+      </a>
+
+      <a href="/index.html" class="admin-nav-link admin-nav-site" target="_blank" rel="noopener">
+        <i data-lucide="external-link" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="{{pages.admin.app.nav.viewSite.en}}" data-es="{{pages.admin.app.nav.viewSite.es}}">{{pages.admin.app.nav.viewSite.en}}</span>
+      </a>
+    </nav>
+
+    <div class="admin-side-foot">
+      <div class="admin-lang" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+        <button class="admin-lang-btn" type="button" @click="setLang('en')" :class="lang === 'en' ? 'is-on' : ''" :aria-pressed="lang === 'en'" lang="en">EN</button>
+        <span class="admin-lang-sep" aria-hidden="true">/</span>
+        <button class="admin-lang-btn" type="button" @click="setLang('es')" :class="lang === 'es' ? 'is-on' : ''" :aria-pressed="lang === 'es'" lang="es">ES</button>
+      </div>
+      <p class="admin-session" x-text="session.email"></p>
+      <button type="button" class="admin-logout" @click="adminLogout()">
+        <i data-lucide="log-out" class="icon" aria-hidden="true"></i>
+        <span data-en="{{pages.admin.app.logout.en}}" data-es="{{pages.admin.app.logout.es}}">{{pages.admin.app.logout.en}}</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <header class="admin-top">
+      <button class="admin-nav-toggle" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav">
+        <i data-lucide="menu" class="icon" aria-hidden="true"></i>
+        <span class="sr-only" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}">{{pages.admin.app.menu.en}}</span>
+      </button>
+
+      <div class="admin-top-title">
+        <h1 class="admin-title" data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</h1>
+        <p class="admin-today-wrap">
+          <span class="admin-today" x-text="orders.summary.todayNew"></span>
+          <span class="admin-today-label" data-en="{{pages.admin.app.todayNew.en}}" data-es="{{pages.admin.app.todayNew.es}}">{{pages.admin.app.todayNew.en}}</span>
+        </p>
+      </div>
+
+      <div class="admin-top-actions">
+        <button class="admin-refresh" type="button" @click="refreshOrders()" :disabled="orders.loading">
+          <i data-lucide="refresh-cw" class="icon" aria-hidden="true" :class="orders.loading ? 'is-spinning' : ''"></i>
+          <span class="sr-only" data-en="{{pages.admin.app.refresh.en}}" data-es="{{pages.admin.app.refresh.es}}">{{pages.admin.app.refresh.en}}</span>
+        </button>
+        <p class="admin-updated" x-show="orders.lastUpdated" x-cloak>
+          <span data-en="{{pages.admin.app.updated.en}}" data-es="{{pages.admin.app.updated.es}}">{{pages.admin.app.updated.en}}</span>
+          <span class="admin-updated-time" x-text="orders.lastUpdated"></span>
+        </p>
+      </div>
+    </header>
+
+    <div class="admin-toolbar">
+      <div class="admin-search">
+        <label class="sr-only" for="admin-search" data-en="{{pages.admin.app.searchLabel.en}}" data-es="{{pages.admin.app.searchLabel.es}}">{{pages.admin.app.searchLabel.en}}</label>
+        <div class="admin-search-wrap">
+          <i data-lucide="search" class="icon admin-search-icon" aria-hidden="true"></i>
+          <input id="admin-search" class="admin-search-input" type="search" autocomplete="off" spellcheck="false"
+            :placeholder="lang === 'es' ? '{{pages.admin.app.searchPlaceholder.es}}' : '{{pages.admin.app.searchPlaceholder.en}}'"
+            placeholder="{{pages.admin.app.searchPlaceholder.en}}"
+            x-model="orders.filters.q" @input.debounce.350ms="loadOrders()">
+        </div>
+      </div>
+
+      <div class="admin-chips" role="group" :aria-label="lang === 'es' ? '{{pages.admin.app.filterLabel.es}}' : '{{pages.admin.app.filterLabel.en}}'" aria-label="{{pages.admin.app.filterLabel.en}}">
+        <button type="button" class="admin-chip" :class="orders.filters.status === '' ? 'is-on' : ''" @click="setStatusFilter('')">
+          <span data-en="{{pages.admin.app.allStatuses.en}}" data-es="{{pages.admin.app.allStatuses.es}}">{{pages.admin.app.allStatuses.en}}</span>
+        </button>
+        {{#each pages.tracking.statuses}}
+        <button type="button" class="admin-chip" :class="orders.filters.status === '{{id}}' ? 'is-on' : ''" @click="setStatusFilter('{{id}}')" data-en="{{label.en}}" data-es="{{label.es}}">{{label.en}}</button>
+        {{/each}}
+      </div>
+    </div>
+
+    <div class="admin-error-wrap" x-show="orders.error" x-cloak>
+      <p class="admin-error" role="alert">
+        <i data-lucide="alert-circle" class="icon" aria-hidden="true"></i>
+        <span x-text="orders.error"></span>
+      </p>
+      <button type="button" class="text-link" @click="loadOrders()" data-en="{{pages.admin.app.retry.en}}" data-es="{{pages.admin.app.retry.es}}">{{pages.admin.app.retry.en}}</button>
+    </div>
+
+    <div class="admin-board" aria-label="Orders board">
+      {{#each pages.tracking.statuses}}
+      <section class="admin-col" aria-labelledby="col-{{id}}">
+        <header class="admin-col-head">
+          <h2 class="admin-col-title" id="col-{{id}}" data-en="{{label.en}}" data-es="{{label.es}}">{{label.en}}</h2>
+          <span class="admin-col-count" x-text="orders.summary.counts['{{id}}'] || 0"></span>
+        </header>
+        <div class="admin-col-body">
+          <template x-for="b in orders.items.filter(function (x) { return x.status === '{{id}}'; })" :key="b.id">
+            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+              <span class="admin-order-top">
+                <span class="admin-order-code" x-text="b.tracking_code"></span>
+                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+              </span>
+              <span class="admin-order-name" x-text="b.name"></span>
+              <span class="admin-order-meta">
+                <span x-text="vehicleLabel(b.vehicle)"></span>
+                <span class="admin-order-dot" aria-hidden="true">·</span>
+                <span x-text="serviceLabel(b.service)"></span>
+              </span>
+              <span class="admin-order-foot">
+                <i data-lucide="calendar" class="icon" aria-hidden="true"></i>
+                <span class="admin-order-date" x-text="dateLabel(b.preferred_date)"></span>
+              </span>
+            </button>
+          </template>
+        </div>
+      </section>
+      {{/each}}
+    </div>
+
+    <div class="admin-list" aria-label="Orders list">
+      <template x-for="b in orders.items" :key="b.id">
+        <button type="button" class="admin-order-card admin-order-card-list" @click="openOrder(b.id)">
+          <span class="admin-order-top">
+            <span class="admin-order-code" x-text="b.tracking_code"></span>
+            <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+          </span>
+          <span class="admin-order-name" x-text="b.name"></span>
+          <span class="admin-order-meta">
+            <span x-text="vehicleLabel(b.vehicle)"></span>
+            <span class="admin-order-dot" aria-hidden="true">·</span>
+            <span x-text="serviceLabel(b.service)"></span>
+          </span>
+          <span class="admin-order-foot">
+            <i data-lucide="calendar" class="icon" aria-hidden="true"></i>
+            <span class="admin-order-date" x-text="dateLabel(b.preferred_date)"></span>
+          </span>
+        </button>
+      </template>
+    </div>
+
+    <p class="admin-loading" x-show="orders.loading" x-cloak>
+      <span class="booking-spinner" aria-hidden="true"></span>
+      <span class="sr-only" data-en="Loading" data-es="Cargando">Loading</span>
+    </p>
+
+    <p class="admin-empty" x-show="!orders.loading && !orders.items.length" x-cloak>
+      <i data-lucide="inbox" class="icon" aria-hidden="true"></i>
+      <span data-en="{{pages.admin.app.empty.en}}" data-es="{{pages.admin.app.empty.es}}">{{pages.admin.app.empty.en}}</span>
+    </p>
+  </div>
+</div>
+
+<dialog id="admin-order-dialog" class="admin-dialog" x-ref="orderDialog" @close="closeOrder()" aria-labelledby="admin-order-title">
+  <div class="admin-dialog-inner">
+    <header class="admin-dialog-head">
+      <div class="admin-dialog-title-wrap">
+        <p class="admin-dialog-kicker" data-en="{{pages.admin.app.detail.heading.en}}" data-es="{{pages.admin.app.detail.heading.es}}">{{pages.admin.app.detail.heading.en}}</p>
+        <h2 class="admin-dialog-title" id="admin-order-title">
+          <span x-text="orders.selected && orders.selected.tracking_code ? orders.selected.tracking_code : '—'"></span>
+        </h2>
+      </div>
+      <button type="button" class="admin-dialog-close" @click="closeOrder()" data-en="{{pages.admin.app.detail.close.en}}" data-es="{{pages.admin.app.detail.close.es}}" :aria-label="lang === 'es' ? '{{pages.admin.app.detail.close.es}}' : '{{pages.admin.app.detail.close.en}}'">
+        <i data-lucide="x" class="icon" aria-hidden="true"></i>
+        <span class="sr-only" data-en="{{pages.admin.app.detail.close.en}}" data-es="{{pages.admin.app.detail.close.es}}">{{pages.admin.app.detail.close.en}}</span>
+      </button>
+    </header>
+
+    <div class="admin-dialog-body">
+      <p class="admin-loading" x-show="orders.detailLoading" x-cloak>
+        <span class="booking-spinner" aria-hidden="true"></span>
+        <span data-en="{{pages.admin.app.detail.loading.en}}" data-es="{{pages.admin.app.detail.loading.es}}">{{pages.admin.app.detail.loading.en}}</span>
+      </p>
+
+      <p class="admin-error" role="alert" x-show="orders.detailError" x-cloak>
+        <i data-lucide="alert-circle" class="icon" aria-hidden="true"></i>
+        <span x-text="orders.detailError"></span>
+      </p>
+
+      <div class="admin-detail" x-show="orders.selected" x-cloak>
+        <section class="admin-detail-block admin-detail-customer">
+          <p class="admin-detail-label" data-en="{{pages.admin.app.detail.customer.en}}" data-es="{{pages.admin.app.detail.customer.es}}">{{pages.admin.app.detail.customer.en}}</p>
+          <p class="admin-detail-name" x-text="orders.selected && orders.selected.name"></p>
+          <div class="admin-detail-contacts">
+            <a class="admin-contact-link" :href="'tel:' + ((orders.selected && orders.selected.phone) || '')">
+              <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+              <span x-text="orders.selected && orders.selected.phone"></span>
+            </a>
+            <a class="admin-contact-link" :href="whatsappHref()" target="_blank" rel="noopener">
+              <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+              <span>WhatsApp</span>
+            </a>
+            <a class="admin-contact-link" x-show="orders.selected && orders.selected.email" :href="'mailto:' + ((orders.selected && orders.selected.email) || '')">
+              <i data-lucide="mail" class="icon" aria-hidden="true"></i>
+              <span x-text="orders.selected && orders.selected.email"></span>
+            </a>
+          </div>
+        </section>
+
+        <section class="admin-detail-block">
+          <div class="admin-facts">
+            <div class="admin-fact">
+              <p class="admin-fact-label" data-en="{{pages.admin.app.detail.vehicle.en}}" data-es="{{pages.admin.app.detail.vehicle.es}}">{{pages.admin.app.detail.vehicle.en}}</p>
+              <p class="admin-fact-value" x-text="orders.selected ? vehicleLabel(orders.selected.vehicle) : ''"></p>
+            </div>
+            <div class="admin-fact">
+              <p class="admin-fact-label" data-en="{{pages.admin.app.detail.service.en}}" data-es="{{pages.admin.app.detail.service.es}}">{{pages.admin.app.detail.service.en}}</p>
+              <p class="admin-fact-value" x-text="orders.selected ? serviceLabel(orders.selected.service) : ''"></p>
+            </div>
+            <div class="admin-fact">
+              <p class="admin-fact-label" data-en="{{pages.admin.app.detail.date.en}}" data-es="{{pages.admin.app.detail.date.es}}">{{pages.admin.app.detail.date.en}}</p>
+              <p class="admin-fact-value" x-text="orders.selected ? dateLabel(orders.selected.preferred_date) : ''"></p>
+            </div>
+            <div class="admin-fact">
+              <p class="admin-fact-label" data-en="{{pages.admin.app.detail.window.en}}" data-es="{{pages.admin.app.detail.window.es}}">{{pages.admin.app.detail.window.en}}</p>
+              <p class="admin-fact-value" x-text="orders.selected ? timeLabel(orders.selected.time_window) : ''"></p>
+            </div>
+            <div class="admin-fact admin-fact-wide">
+              <p class="admin-fact-label" data-en="{{pages.admin.app.detail.location.en}}" data-es="{{pages.admin.app.detail.location.es}}">{{pages.admin.app.detail.location.en}}</p>
+              <p class="admin-fact-value" x-text="orders.selected ? locationLabel(orders.selected.location_type) : ''"></p>
+            </div>
+          </div>
+
+          <div class="admin-notes-block" x-show="orders.selected && orders.selected.notes">
+            <p class="admin-fact-label" data-en="{{pages.admin.app.detail.customerNotes.en}}" data-es="{{pages.admin.app.detail.customerNotes.es}}">{{pages.admin.app.detail.customerNotes.en}}</p>
+            <p class="admin-notes-text" x-text="orders.selected && orders.selected.notes"></p>
+          </div>
+        </section>
+
+        <section class="admin-detail-block admin-detail-edit">
+          <div class="admin-field">
+            <label class="admin-field-label" for="admin-internal-notes" data-en="{{pages.admin.app.detail.internalNotes.en}}" data-es="{{pages.admin.app.detail.internalNotes.es}}">{{pages.admin.app.detail.internalNotes.en}}</label>
+            <textarea id="admin-internal-notes" class="admin-textarea" rows="3" x-model="orders.dirty.internalNotes"></textarea>
+            <p class="admin-field-hint" data-en="{{pages.admin.app.detail.internalNotesHint.en}}" data-es="{{pages.admin.app.detail.internalNotesHint.es}}">{{pages.admin.app.detail.internalNotesHint.en}}</p>
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-field-label" for="admin-estimated-ready" data-en="{{pages.admin.app.detail.estimatedReady.en}}" data-es="{{pages.admin.app.detail.estimatedReady.es}}">{{pages.admin.app.detail.estimatedReady.en}}</label>
+            <input id="admin-estimated-ready" class="admin-input" type="date" x-model="orders.dirty.estimatedReady">
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-field-label" for="admin-status-select" data-en="{{pages.admin.app.detail.statusLabel.en}}" data-es="{{pages.admin.app.detail.statusLabel.es}}">{{pages.admin.app.detail.statusLabel.en}}</label>
+            <div class="admin-status-row">
+              <select id="admin-status-select" class="admin-select" x-model="orders.dirty.status">
+                {{#each pages.tracking.statuses}}
+                <option value="{{id}}" data-en="{{label.en}}" data-es="{{label.es}}">{{label.en}}</option>
+                {{/each}}
+              </select>
+              <button type="button" class="admin-move-btn" @click="moveTo(nextStatus())" :disabled="orders.saving || !nextStatus()">
+                <span data-en="{{pages.admin.app.detail.moveTo.en}}" data-es="{{pages.admin.app.detail.moveTo.es}}">{{pages.admin.app.detail.moveTo.en}}</span>
+                <span x-text="nextStatus() ? statusLabel(nextStatus()) : ''"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-field-label" for="admin-customer-note" data-en="{{pages.admin.app.detail.customerNoteLabel.en}}" data-es="{{pages.admin.app.detail.customerNoteLabel.es}}">{{pages.admin.app.detail.customerNoteLabel.en}}</label>
+            <textarea id="admin-customer-note" class="admin-textarea" rows="2" x-model="orders.dirty.customerNote"></textarea>
+            <p class="admin-field-hint" data-en="{{pages.admin.app.detail.customerNoteHint.en}}" data-es="{{pages.admin.app.detail.customerNoteHint.es}}">{{pages.admin.app.detail.customerNoteHint.en}}</p>
+            <label class="admin-check">
+              <input type="checkbox" x-model="orders.dirty.customerVisible">
+              <span data-en="{{pages.admin.app.detail.customerVisibleLabel.en}}" data-es="{{pages.admin.app.detail.customerVisibleLabel.es}}">{{pages.admin.app.detail.customerVisibleLabel.en}}</span>
+            </label>
+          </div>
+
+          <p class="admin-save-error" role="alert" x-show="orders.saveError" x-cloak x-text="orders.saveError"></p>
+
+          <div class="admin-detail-actions">
+            <button type="button" class="btn btn-primary admin-save-btn" @click="saveOrder()" :disabled="orders.saving">
+              <span class="booking-spinner" x-show="orders.saving" x-cloak aria-hidden="true"></span>
+              <span x-show="!orders.saving" data-en="{{pages.admin.app.detail.save.en}}" data-es="{{pages.admin.app.detail.save.es}}">{{pages.admin.app.detail.save.en}}</span>
+              <span x-show="orders.saving" x-cloak data-en="{{pages.admin.app.detail.saving.en}}" data-es="{{pages.admin.app.detail.saving.es}}">{{pages.admin.app.detail.saving.en}}</span>
+            </button>
+            <p class="admin-saved" x-show="orders.saved" x-cloak>
+              <i data-lucide="check" class="icon" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.detail.saved.en}}" data-es="{{pages.admin.app.detail.saved.es}}">{{pages.admin.app.detail.saved.en}}</span>
+            </p>
+          </div>
+        </section>
+
+        <section class="admin-detail-block admin-detail-danger">
+          <button type="button" class="admin-danger" @click="requestCancel()" x-show="!orders.cancelConfirm">
+            <i data-lucide="x-circle" class="icon" aria-hidden="true"></i>
+            <span data-en="{{pages.admin.app.detail.cancel.en}}" data-es="{{pages.admin.app.detail.cancel.es}}">{{pages.admin.app.detail.cancel.en}}</span>
+          </button>
+          <div class="admin-cancel-confirm" x-show="orders.cancelConfirm" x-cloak>
+            <p class="admin-cancel-confirm-text" data-en="{{pages.admin.app.detail.cancelConfirm.en}}" data-es="{{pages.admin.app.detail.cancelConfirm.es}}">{{pages.admin.app.detail.cancelConfirm.en}}</p>
+            <div class="admin-cancel-confirm-actions">
+              <button type="button" class="admin-danger admin-danger-confirm" @click="confirmCancel()" data-en="{{pages.admin.app.detail.cancelYes.en}}" data-es="{{pages.admin.app.detail.cancelYes.es}}">{{pages.admin.app.detail.cancelYes.en}}</button>
+              <button type="button" class="admin-keep-btn" @click="dismissCancel()" data-en="{{pages.admin.app.detail.cancelNo.en}}" data-es="{{pages.admin.app.detail.cancelNo.es}}">{{pages.admin.app.detail.cancelNo.en}}</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-detail-block admin-detail-timeline">
+          <h3 class="admin-detail-subhead" data-en="{{pages.admin.app.detail.timeline.en}}" data-es="{{pages.admin.app.detail.timeline.es}}">{{pages.admin.app.detail.timeline.en}}</h3>
+          <ol class="admin-timeline">
+            <template x-for="ev in orders.events" :key="ev.id">
+              <li class="admin-event">
+                <span class="admin-event-dot" aria-hidden="true"></span>
+                <div class="admin-event-body">
+                  <div class="admin-event-top">
+                    <span class="admin-event-status" x-text="statusLabel(ev.status)"></span>
+                    <span class="admin-event-time" x-text="timeLabel(ev.created_at)"></span>
+                  </div>
+                  <p class="admin-event-note" x-show="ev.note" x-text="ev.note"></p>
+                  <p class="admin-event-hidden" x-show="ev.customer_visible === false">
+                    <i data-lucide="eye-off" class="icon" aria-hidden="true"></i>
+                    <span data-en="{{pages.admin.app.detail.hidden.en}}" data-es="{{pages.admin.app.detail.hidden.es}}">{{pages.admin.app.detail.hidden.en}}</span>
+                  </p>
+                </div>
+              </li>
+            </template>
+          </ol>
+          <p class="admin-no-events" x-show="!orders.events || !orders.events.length" x-cloak data-en="{{pages.admin.app.detail.noEvents.en}}" data-es="{{pages.admin.app.detail.noEvents.es}}">{{pages.admin.app.detail.noEvents.en}}</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<div class="admin-labels-data" hidden aria-hidden="true">
+  {{#each pages.tracking.statuses}}
+  <span data-status-id="{{id}}" data-label-en="{{label.en}}" data-label-es="{{label.es}}"></span>
+  {{/each}}
+  {{#each quote.vehicles}}
+  <span data-vehicle-id="{{id}}" data-name-en="{{name.en}}" data-name-es="{{name.es}}"></span>
+  {{/each}}
+  {{#each quote.services}}
+  <span data-service-id="{{id}}" data-name-en="{{name.en}}" data-name-es="{{name.es}}"></span>
+  {{/each}}
+  <span data-location-id="mobile" data-name-en="{{pages.booking.form.locationMobile.en}}" data-name-es="{{pages.booking.form.locationMobile.es}}"></span>
+  <span data-location-id="studio" data-name-en="{{pages.booking.form.locationStudio.en}}" data-name-es="{{pages.booking.form.locationStudio.es}}"></span>
+  {{#each pages.booking.times}}
+  <span data-time-id="{{id}}" data-label-en="{{label.en}}" data-label-es="{{label.es}}" data-note-en="{{note.en}}" data-note-es="{{note.es}}"></span>
+  {{/each}}
+</div>
+
+{{> admin-scripts}}
+</body>
+</html>

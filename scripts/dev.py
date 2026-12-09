@@ -19,7 +19,7 @@ if importlib.util.find_spec("uvicorn") is None:
     raise SystemExit(1)
 
 from fastapi import HTTPException  # noqa: E402
-from fastapi.responses import FileResponse  # noqa: E402
+from fastapi.responses import FileResponse, RedirectResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 import uvicorn  # noqa: E402
 
@@ -70,6 +70,20 @@ async def serve_page(page: str):
         raise HTTPException(status_code=404, detail='Not Found')
     path = (ROOT / f'{page}.html').resolve()
     if not path.is_relative_to(ROOT) or not path.is_file():
+        raise HTTPException(status_code=404, detail='Not Found')
+    return FileResponse(path)
+
+@app.get('/admin')
+async def serve_admin_redirect():
+    return RedirectResponse(url='/admin/index.html', status_code=307)
+
+@app.get('/admin/{page}.html')
+async def serve_admin_page(page: str):
+    if '/' in page or '\\' in page or '..' in page:
+        raise HTTPException(status_code=404, detail='Not Found')
+    admin_dir = (ROOT / 'admin').resolve()
+    path = (admin_dir / f'{page}.html').resolve()
+    if not path.is_relative_to(admin_dir) or not path.is_file():
         raise HTTPException(status_code=404, detail='Not Found')
     return FileResponse(path)
 

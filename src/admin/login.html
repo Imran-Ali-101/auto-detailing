@@ -1,0 +1,38 @@
+{{> admin-head}}
+<main class="admin-login" aria-labelledby="admin-login-title">
+  <div class="admin-login-card">
+    <div class="admin-login-top">
+      <a class="admin-brand" href="/index.html">{{> brand-mark}}<span>{{shop.name}}</span></a>
+      <div class="admin-lang" role="group" aria-label="Language">
+        <button type="button" class="admin-lang-btn" @click="setLang('en')" :class="lang === 'en' ? 'is-on' : ''" :aria-pressed="lang === 'en'" lang="en">EN</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" class="admin-lang-btn" @click="setLang('es')" :class="lang === 'es' ? 'is-on' : ''" :aria-pressed="lang === 'es'" lang="es">ES</button>
+      </div>
+    </div>
+    <h1 id="admin-login-title" data-en="{{pages.admin.login.heading.en}}" data-es="{{pages.admin.login.heading.es}}">{{pages.admin.login.heading.en}}</h1>
+    <p class="admin-login-lede" data-en="{{pages.admin.login.lede.en}}" data-es="{{pages.admin.login.lede.es}}">{{pages.admin.login.lede.en}}</p>
+    <form class="admin-form" @submit.prevent="adminLogin()" novalidate>
+      <div class="field">
+        <label for="admin-email" data-en="{{pages.admin.login.emailLabel.en}}" data-es="{{pages.admin.login.emailLabel.es}}">{{pages.admin.login.emailLabel.en}}</label>
+        <input id="admin-email" name="email" type="email" autocomplete="username" required x-model="login.email" :aria-invalid="login.error ? 'true' : 'false'" aria-describedby="admin-login-error">
+      </div>
+      <div class="field">
+        <label for="admin-password" data-en="{{pages.admin.login.passwordLabel.en}}" data-es="{{pages.admin.login.passwordLabel.es}}">{{pages.admin.login.passwordLabel.en}}</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" required x-model="login.password" :aria-invalid="login.error ? 'true' : 'false'" aria-describedby="admin-login-error">
+      </div>
+      <p class="field-error" id="admin-login-error" x-show="login.error" x-text="login.error" x-cloak></p>
+      <button class="btn btn-primary admin-submit" type="submit" :disabled="login.busy">
+        <span class="booking-spinner" x-show="login.busy" x-cloak aria-hidden="true"></span>
+        <span x-show="!login.busy" data-en="{{pages.admin.login.submit.en}}" data-es="{{pages.admin.login.submit.es}}">{{pages.admin.login.submit.en}}</span>
+        <span x-show="login.busy" x-cloak data-en="{{pages.admin.login.submitting.en}}" data-es="{{pages.admin.login.submitting.es}}">{{pages.admin.login.submitting.en}}</span>
+      </button>
+    </form>
+    <span hidden data-login-message="error" data-en="{{pages.admin.login.error.en}}" data-es="{{pages.admin.login.error.es}}"></span>
+    <span hidden data-login-message="rateLimited" data-en="{{pages.admin.login.rateLimited.en}}" data-es="{{pages.admin.login.rateLimited.es}}"></span>
+    <span hidden data-login-message="unavailable" data-en="{{pages.admin.login.unavailable.en}}" data-es="{{pages.admin.login.unavailable.es}}"></span>
+    <a class="admin-back" href="/index.html" data-en="{{pages.admin.app.nav.viewSite.en}}" data-es="{{pages.admin.app.nav.viewSite.es}}">{{pages.admin.app.nav.viewSite.en}}</a>
+  </div>
+</main>
+{{> admin-scripts}}
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Studio login | Gulf Standard</title>
+  <meta name="description" content="Staff sign-in for the Gulf Standard admin.">
+  <meta name="theme-color" content="#f1f2ec">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="/css/brand.css">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" :class="{ 'admin-locked': navOpen || dialogOpen }">
+(Absolute /css and /js paths because admin pages live in /admin/.)
+<main class="admin-login" aria-labelledby="admin-login-title">
+  <div class="admin-login-card">
+    <div class="admin-login-top">
+      <a class="admin-brand" href="/index.html"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+<span>Gulf Standard</span></a>
+      <div class="admin-lang" role="group" aria-label="Language">
+        <button type="button" class="admin-lang-btn" @click="setLang('en')" :class="lang === 'en' ? 'is-on' : ''" :aria-pressed="lang === 'en'" lang="en">EN</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" class="admin-lang-btn" @click="setLang('es')" :class="lang === 'es' ? 'is-on' : ''" :aria-pressed="lang === 'es'" lang="es">ES</button>
+      </div>
+    </div>
+    <h1 id="admin-login-title" data-en="Studio login" data-es="Acceso del taller">Studio login</h1>
+    <p class="admin-login-lede" data-en="Staff only. Sign in to manage booking requests." data-es="Solo personal. Entra para gestionar las solicitudes.">Staff only. Sign in to manage booking requests.</p>
+    <form class="admin-form" @submit.prevent="adminLogin()" novalidate>
+      <div class="field">
+        <label for="admin-email" data-en="Email" data-es="Correo">Email</label>
+        <input id="admin-email" name="email" type="email" autocomplete="username" required x-model="login.email" :aria-invalid="login.error ? 'true' : 'false'" aria-describedby="admin-login-error">
+      </div>
+      <div class="field">
+        <label for="admin-password" data-en="Password" data-es="Contraseña">Password</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" required x-model="login.password" :aria-invalid="login.error ? 'true' : 'false'" aria-describedby="admin-login-error">
+      </div>
+      <p class="field-error" id="admin-login-error" x-show="login.error" x-text="login.error" x-cloak></p>
+      <button class="btn btn-primary admin-submit" type="submit" :disabled="login.busy">
+        <span class="booking-spinner" x-show="login.busy" x-cloak aria-hidden="true"></span>
+        <span x-show="!login.busy" data-en="Sign in" data-es="Entrar">Sign in</span>
+        <span x-show="login.busy" x-cloak data-en="Signing in..." data-es="Entrando...">Signing in...</span>
+      </button>
+    </form>
+    <span hidden data-login-message="error" data-en="The email or password does not match." data-es="El correo o la contraseña no coinciden."></span>
+    <span hidden data-login-message="rateLimited" data-en="Too many tries. Wait a few minutes and try again." data-es="Demasiados intentos. Espera unos minutos e inténtalo otra vez."></span>
+    <span hidden data-login-message="unavailable" data-en="Sign-in is not available right now. Call the studio." data-es="El acceso no está disponible ahora. Llama al taller."></span>
+    <a class="admin-back" href="/index.html" data-en="View the site" data-es="Ver el sitio">View the site</a>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+<script src="/js/admin.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
+(No GSAP, no Swiper, no main.js.)
+</body>
+</html>

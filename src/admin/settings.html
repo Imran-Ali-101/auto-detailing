@@ -1,0 +1,111 @@
+{{> admin-head}}
+
+<div class="admin-shell" data-admin-page="settings">
+  <aside class="admin-side" id="admin-nav" :class="{ 'is-open': navOpen }">
+    <div class="admin-side-head">
+      <a class="admin-brand" href="/index.html" aria-label="{{shop.name}}">
+        {{> brand-mark}}
+        <span class="admin-brand-name">{{shop.name}}</span>
+      </a>
+      <button type="button" class="admin-side-close" @click="toggleNav()" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}">
+        <i data-lucide="x" class="icon" aria-hidden="true"></i>
+        <span class="sr-only" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}">{{pages.admin.app.menu.en}}</span>
+      </button>
+    </div>
+
+    <nav class="admin-nav" aria-label="Admin" :aria-label="lang === 'es' ? 'Administración' : 'Admin'">
+      <a href="/admin/index.html" class="admin-nav-link">
+        <i data-lucide="clipboard-list" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</span>
+      </a>
+
+      <span class="admin-nav-soon" aria-disabled="true">
+        <i data-lucide="chart-line" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="{{pages.admin.app.nav.analytics.en}}" data-es="{{pages.admin.app.nav.analytics.es}}">{{pages.admin.app.nav.analytics.en}}</span>
+        <span class="admin-nav-tag" data-en="{{pages.admin.app.comingNext.en}}" data-es="{{pages.admin.app.comingNext.es}}">{{pages.admin.app.comingNext.en}}</span>
+      </span>
+
+      <span class="admin-nav-soon" aria-disabled="true">
+        <i data-lucide="share-2" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="{{pages.admin.app.nav.facebook.en}}" data-es="{{pages.admin.app.nav.facebook.es}}">{{pages.admin.app.nav.facebook.en}}</span>
+        <span class="admin-nav-tag" data-en="{{pages.admin.app.comingNext.en}}" data-es="{{pages.admin.app.comingNext.es}}">{{pages.admin.app.comingNext.en}}</span>
+      </span>
+
+      <a href="/admin/settings.html" class="admin-nav-link is-current" aria-current="page">
+        <i data-lucide="settings" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="{{pages.admin.app.nav.settings.en}}" data-es="{{pages.admin.app.nav.settings.es}}">{{pages.admin.app.nav.settings.en}}</span>
+      </a>
+
+      <a href="/index.html" class="admin-nav-link admin-nav-site" target="_blank" rel="noopener">
+        <i data-lucide="external-link" class="icon" aria-hidden="true"></i>
+        <span class="admin-nav-label" data-en="{{pages.admin.app.nav.viewSite.en}}" data-es="{{pages.admin.app.nav.viewSite.es}}">{{pages.admin.app.nav.viewSite.en}}</span>
+      </a>
+    </nav>
+
+    <div class="admin-side-foot">
+      <div class="admin-lang" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+        <button class="admin-lang-btn" type="button" @click="setLang('en')" :class="lang === 'en' ? 'is-on' : ''" :aria-pressed="lang === 'en'" lang="en">EN</button>
+        <span class="admin-lang-sep" aria-hidden="true">/</span>
+        <button class="admin-lang-btn" type="button" @click="setLang('es')" :class="lang === 'es' ? 'is-on' : ''" :aria-pressed="lang === 'es'" lang="es">ES</button>
+      </div>
+      <p class="admin-session" x-text="session.email"></p>
+      <button type="button" class="admin-logout" @click="adminLogout()">
+        <i data-lucide="log-out" class="icon" aria-hidden="true"></i>
+        <span data-en="{{pages.admin.app.logout.en}}" data-es="{{pages.admin.app.logout.es}}">{{pages.admin.app.logout.en}}</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <header class="admin-top">
+      <button class="admin-nav-toggle" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav">
+        <i data-lucide="menu" class="icon" aria-hidden="true"></i>
+        <span class="sr-only" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}">{{pages.admin.app.menu.en}}</span>
+      </button>
+
+      <h1 class="admin-title" data-en="{{pages.admin.settings.heading.en}}" data-es="{{pages.admin.settings.heading.es}}">{{pages.admin.settings.heading.en}}</h1>
+    </header>
+
+    <section class="admin-settings-card" aria-labelledby="password-title">
+      <h2 id="password-title" data-en="{{pages.admin.settings.passwordHeading.en}}" data-es="{{pages.admin.settings.passwordHeading.es}}">{{pages.admin.settings.passwordHeading.en}}</h2>
+      <p class="admin-settings-intro" data-en="{{pages.admin.settings.intro.en}}" data-es="{{pages.admin.settings.intro.es}}">{{pages.admin.settings.intro.en}}</p>
+
+      <div class="admin-required" x-show="session.mustChange" x-cloak>
+        <h3 data-en="{{pages.admin.settings.requiredHeading.en}}" data-es="{{pages.admin.settings.requiredHeading.es}}">{{pages.admin.settings.requiredHeading.en}}</h3>
+        <p data-en="{{pages.admin.settings.requiredBody.en}}" data-es="{{pages.admin.settings.requiredBody.es}}">{{pages.admin.settings.requiredBody.en}}</p>
+      </div>
+
+      <form class="admin-form" @submit.prevent="changePassword()" novalidate>
+        <div class="field">
+          <label for="settings-current" data-en="{{pages.admin.settings.currentLabel.en}}" data-es="{{pages.admin.settings.currentLabel.es}}">{{pages.admin.settings.currentLabel.en}}</label>
+          <input type="password" id="settings-current" name="currentPassword" autocomplete="current-password" x-model="settings.current" aria-describedby="settings-current-error">
+          <p class="field-error" id="settings-current-error" x-show="settings.error" x-text="settings.error" x-cloak></p>
+        </div>
+
+        <div class="field">
+          <label for="settings-new" data-en="{{pages.admin.settings.newLabel.en}}" data-es="{{pages.admin.settings.newLabel.es}}">{{pages.admin.settings.newLabel.en}}</label>
+          <input type="password" id="settings-new" name="newPassword" autocomplete="new-password" x-model="settings.next" aria-describedby="settings-new-error">
+          <p class="field-error" id="settings-new-error" x-show="settings.error" x-text="settings.error" x-cloak></p>
+        </div>
+
+        <div class="field">
+          <label for="settings-confirm" data-en="{{pages.admin.settings.confirmLabel.en}}" data-es="{{pages.admin.settings.confirmLabel.es}}">{{pages.admin.settings.confirmLabel.en}}</label>
+          <input type="password" id="settings-confirm" name="confirmPassword" autocomplete="new-password" x-model="settings.confirm" aria-describedby="settings-confirm-error">
+          <p class="field-error" id="settings-confirm-error" x-show="settings.error" x-text="settings.error" x-cloak></p>
+        </div>
+
+        <p class="admin-success" x-show="settings.success" x-text="settings.success" x-cloak></p>
+
+        <button class="btn btn-primary admin-submit" type="submit" :disabled="settings.busy">
+          <span class="booking-spinner" x-show="settings.busy" x-cloak aria-hidden="true"></span>
+          <span x-show="!settings.busy" data-en="{{pages.admin.settings.submit.en}}" data-es="{{pages.admin.settings.submit.es}}">{{pages.admin.settings.submit.en}}</span>
+          <span x-show="settings.busy" x-cloak data-en="{{pages.admin.settings.submitting.en}}" data-es="{{pages.admin.settings.submitting.es}}">{{pages.admin.settings.submitting.en}}</span>
+        </button>
+      </form>
+    </section>
+  </div>
+</div>
+
+{{> admin-scripts}}
+</body>
+</html>
