@@ -128,6 +128,10 @@
       </div>
 
       <div class="admin-top-actions">
+        <span class="admin-mode-badge" x-show="health.loaded" x-cloak :class="health.mode === 'demo' ? 'is-demo' : 'is-live'" :aria-label="health.mode === 'demo' ? (lang === 'es' ? 'Datos de demostración' : 'Demo data') : (lang === 'es' ? 'Datos en vivo' : 'Live data')">
+          <span class="admin-mode-dot" aria-hidden="true"></span>
+          <span x-text="health.mode === 'demo' ? 'DEMO' : 'LIVE'">LIVE</span>
+        </span>
         <button class="admin-refresh" type="button" @click="refreshOrders()" :disabled="orders.loading" :aria-label="lang === 'es' ? 'Actualizar' : 'Refresh'">
           <i data-lucide="refresh-cw" class="icon" aria-hidden="true" :class="orders.loading ? 'is-spinning' : ''"></i>
           <span class="sr-only" data-en="Refresh" data-es="Actualizar">Refresh</span>
@@ -192,10 +196,13 @@
         </header>
         <div class="admin-col-body">
           <template x-for="b in orders.items.filter(function (x) { return x.status === 'new'; })" :key="b.id">
-            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+            <button type="button" class="admin-order-card" :class="{ 'is-new': orderIsNew(b.id) }" @click="openOrder(b.id)">
               <span class="admin-order-top">
                 <span class="admin-order-code" x-text="b.tracking_code"></span>
-                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                <span class="admin-order-tags">
+                  <span class="admin-order-new" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
+                  <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                </span>
               </span>
               <span class="admin-order-name" x-text="b.name"></span>
               <span class="admin-order-meta">
@@ -219,10 +226,13 @@
         </header>
         <div class="admin-col-body">
           <template x-for="b in orders.items.filter(function (x) { return x.status === 'confirmed'; })" :key="b.id">
-            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+            <button type="button" class="admin-order-card" :class="{ 'is-new': orderIsNew(b.id) }" @click="openOrder(b.id)">
               <span class="admin-order-top">
                 <span class="admin-order-code" x-text="b.tracking_code"></span>
-                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                <span class="admin-order-tags">
+                  <span class="admin-order-new" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
+                  <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                </span>
               </span>
               <span class="admin-order-name" x-text="b.name"></span>
               <span class="admin-order-meta">
@@ -246,10 +256,13 @@
         </header>
         <div class="admin-col-body">
           <template x-for="b in orders.items.filter(function (x) { return x.status === 'checked_in'; })" :key="b.id">
-            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+            <button type="button" class="admin-order-card" :class="{ 'is-new': orderIsNew(b.id) }" @click="openOrder(b.id)">
               <span class="admin-order-top">
                 <span class="admin-order-code" x-text="b.tracking_code"></span>
-                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                <span class="admin-order-tags">
+                  <span class="admin-order-new" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
+                  <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                </span>
               </span>
               <span class="admin-order-name" x-text="b.name"></span>
               <span class="admin-order-meta">
@@ -273,10 +286,13 @@
         </header>
         <div class="admin-col-body">
           <template x-for="b in orders.items.filter(function (x) { return x.status === 'in_progress'; })" :key="b.id">
-            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+            <button type="button" class="admin-order-card" :class="{ 'is-new': orderIsNew(b.id) }" @click="openOrder(b.id)">
               <span class="admin-order-top">
                 <span class="admin-order-code" x-text="b.tracking_code"></span>
-                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                <span class="admin-order-tags">
+                  <span class="admin-order-new" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
+                  <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                </span>
               </span>
               <span class="admin-order-name" x-text="b.name"></span>
               <span class="admin-order-meta">
@@ -300,10 +316,13 @@
         </header>
         <div class="admin-col-body">
           <template x-for="b in orders.items.filter(function (x) { return x.status === 'quality_check'; })" :key="b.id">
-            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+            <button type="button" class="admin-order-card" :class="{ 'is-new': orderIsNew(b.id) }" @click="openOrder(b.id)">
               <span class="admin-order-top">
                 <span class="admin-order-code" x-text="b.tracking_code"></span>
-                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                <span class="admin-order-tags">
+                  <span class="admin-order-new" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
+                  <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                </span>
               </span>
               <span class="admin-order-name" x-text="b.name"></span>
               <span class="admin-order-meta">
@@ -327,10 +346,13 @@
         </header>
         <div class="admin-col-body">
           <template x-for="b in orders.items.filter(function (x) { return x.status === 'ready'; })" :key="b.id">
-            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+            <button type="button" class="admin-order-card" :class="{ 'is-new': orderIsNew(b.id) }" @click="openOrder(b.id)">
               <span class="admin-order-top">
                 <span class="admin-order-code" x-text="b.tracking_code"></span>
-                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                <span class="admin-order-tags">
+                  <span class="admin-order-new" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
+                  <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                </span>
               </span>
               <span class="admin-order-name" x-text="b.name"></span>
               <span class="admin-order-meta">
@@ -354,10 +376,13 @@
         </header>
         <div class="admin-col-body">
           <template x-for="b in orders.items.filter(function (x) { return x.status === 'completed'; })" :key="b.id">
-            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+            <button type="button" class="admin-order-card" :class="{ 'is-new': orderIsNew(b.id) }" @click="openOrder(b.id)">
               <span class="admin-order-top">
                 <span class="admin-order-code" x-text="b.tracking_code"></span>
-                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                <span class="admin-order-tags">
+                  <span class="admin-order-new" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
+                  <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                </span>
               </span>
               <span class="admin-order-name" x-text="b.name"></span>
               <span class="admin-order-meta">
@@ -381,10 +406,13 @@
         </header>
         <div class="admin-col-body">
           <template x-for="b in orders.items.filter(function (x) { return x.status === 'cancelled'; })" :key="b.id">
-            <button type="button" class="admin-order-card" @click="openOrder(b.id)">
+            <button type="button" class="admin-order-card" :class="{ 'is-new': orderIsNew(b.id) }" @click="openOrder(b.id)">
               <span class="admin-order-top">
                 <span class="admin-order-code" x-text="b.tracking_code"></span>
-                <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                <span class="admin-order-tags">
+                  <span class="admin-order-new" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
+                  <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+                </span>
               </span>
               <span class="admin-order-name" x-text="b.name"></span>
               <span class="admin-order-meta">
@@ -405,10 +433,13 @@
 
     <div class="admin-list" aria-label="Orders list">
       <template x-for="b in orders.items" :key="b.id">
-        <button type="button" class="admin-order-card admin-order-card-list" @click="openOrder(b.id)">
+        <button type="button" class="admin-order-card admin-order-card-list" :class="{ 'is-new': orderIsNew(b.id) }" @click="openOrder(b.id)">
           <span class="admin-order-top">
             <span class="admin-order-code" x-text="b.tracking_code"></span>
-            <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+            <span class="admin-order-tags">
+              <span class="admin-order-new" x-show="orderIsNew(b.id)" x-cloak data-en="New" data-es="Nuevo">New</span>
+              <span class="admin-status-chip" :class="'admin-status-' + b.status" x-text="statusLabel(b.status)"></span>
+            </span>
           </span>
           <span class="admin-order-name" x-text="b.name"></span>
           <span class="admin-order-meta">
