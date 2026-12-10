@@ -3,6 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      try {
+        var query = new URLSearchParams(window.location.search).get('lang');
+        var saved = null;
+        try { saved = window.localStorage.getItem('lang'); } catch (e) {}
+        var lang = query === 'es' || query === 'en'
+          ? query
+          : saved === 'es' || saved === 'en'
+            ? saved
+            : 'en';
+        root.lang = lang;
+        root.setAttribute('data-lang', lang);
+        if (lang !== 'en') {
+          root.classList.add('lang-pending');
+          window.setTimeout(function () { root.classList.remove('lang-pending'); }, 1200);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <title>Gulf Standard | Auto detailing in Tampa, FL</title>
   <meta name="description" content="A sample template for a premium auto detailing studio in Tampa, Florida. Paint, interior and protection work for cars that live outdoors.">
 

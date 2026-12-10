@@ -18,6 +18,53 @@
     });
   }
 
+  /* One storage key for the whole site, public pages and /admin alike. The
+     ?lang=es query wins for a single visit, then the saved choice, then the
+     server-rendered <html lang>. */
+  var LANG_KEY = 'lang';
+
+  function queryLang() {
+    try {
+      var value = new URLSearchParams(window.location.search).get('lang');
+      return value === 'es' || value === 'en' ? value : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function savedLang() {
+    try {
+      var value = window.localStorage.getItem(LANG_KEY);
+      return value === 'es' || value === 'en' ? value : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function rememberLang(lang) {
+    try {
+      window.localStorage.setItem(LANG_KEY, lang);
+    } catch (e) {
+      /* Private mode or blocked storage: the page still switches this visit. */
+    }
+  }
+
+  function initialLanguage() {
+    var fromQuery = queryLang();
+    if (fromQuery) {
+      rememberLang(fromQuery);
+      return fromQuery;
+    }
+    var saved = savedLang();
+    if (saved) return saved;
+    return (document.documentElement.lang || '').toLowerCase() === 'es' ? 'es' : 'en';
+  }
+
+  var initialLang = initialLanguage();
+  applyLanguage(initialLang);
+  document.documentElement.lang = initialLang;
+  document.documentElement.classList.remove('lang-pending');
+
   /* Booking dates follow the shop's calendar day in Tampa, the same clock
      api/index.py validates against, so every visitor sees the exact 14-day
      window the server accepts. */
@@ -67,7 +114,7 @@
       var bookingRoot = null;
 
       return {
-        lang: 'en',
+        lang: initialLang,
         menuOpen: false,
         scrolled: false,
         coating: false,
@@ -234,6 +281,11 @@
 
           sync();
           window.addEventListener('scroll', sync, { passive: true });
+          window.addEventListener('storage', function (event) {
+            if (event.key !== LANG_KEY) return;
+            if (event.newValue !== 'en' && event.newValue !== 'es') return;
+            if (event.newValue !== self.lang) self.setLang(event.newValue);
+          });
           window.addEventListener('resize', function () {
             if (window.innerWidth >= 900) self.menuOpen = false;
           });
@@ -312,9 +364,12 @@
         },
 
         setLang: function (lang) {
+          lang = lang === 'es' ? 'es' : 'en';
           this.lang = lang;
           document.documentElement.lang = lang;
+          rememberLang(lang);
           applyLanguage(lang);
+          document.documentElement.classList.remove('lang-pending');
           document.querySelectorAll('.booking-form select option[data-name-en]').forEach(function (option) {
             var label = lang === 'es' ? option.dataset.nameEs : option.dataset.nameEn;
             if (label) option.textContent = label;

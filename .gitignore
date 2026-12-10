@@ -3,6 +3,8 @@ screenshots/
 .playwright-mcp/
 .DS_Store
 node_modules/
+test-results/
+playwright-report/
 .vercel/
 .env
 .env.*

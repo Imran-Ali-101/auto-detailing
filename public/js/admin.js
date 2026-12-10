@@ -18,6 +18,56 @@
     });
   }
 
+  /* Same "lang" key as the public pages, so the choice follows a staff member
+     from the site into /admin and back. */
+  var LANG_KEY = 'lang';
+  var SEEN_KEY = 'admin_seen_orders';
+
+  function queryLang() {
+    try {
+      var value = new URLSearchParams(window.location.search).get('lang');
+      return value === 'es' || value === 'en' ? value : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function savedLang() {
+    try {
+      var value = window.localStorage.getItem(LANG_KEY);
+      if (value === 'es' || value === 'en') return value;
+      /* One-time read of the old admin-only key keeps existing sessions. */
+      var legacy = window.localStorage.getItem('gs_lang');
+      return legacy === 'es' || legacy === 'en' ? legacy : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function rememberLang(lang) {
+    try {
+      window.localStorage.setItem(LANG_KEY, lang);
+    } catch (e) {
+      /* Private mode or blocked storage: the page still switches this visit. */
+    }
+  }
+
+  function initialLanguage() {
+    var fromQuery = queryLang();
+    if (fromQuery) {
+      rememberLang(fromQuery);
+      return fromQuery;
+    }
+    var saved = savedLang();
+    if (saved) return saved;
+    return (document.documentElement.lang || '').toLowerCase() === 'es' ? 'es' : 'en';
+  }
+
+  var initialLang = initialLanguage();
+  applyLanguage(initialLang);
+  document.documentElement.lang = initialLang;
+  document.documentElement.classList.remove('lang-pending');
+
   function readLabelMap(selector, idAttr, enAttr, esAttr) {
     var map = {};
     document.querySelectorAll(selector).forEach(function (el) {
@@ -149,7 +199,8 @@
         dialogOpen: false,
         session: { email: '', mustChange: false, role: 'admin' },
         sessionError: { kind: '', message: '' },
-        login: { email: '', password: '', busy: false, error: '' },
+        login: { email: '', password: '', busy: false, error: '', notConfigured: false },
+        health: { mode: '', adminReady: null, loaded: false },
         orders: {
           items: [],
           summary: { counts: {}, todayNew: 0 },
@@ -175,6 +226,7 @@
           cancelConfirm: false
         },
         settings: { current: '', next: '', confirm: '', busy: false, error: '', success: '' },
+        seenOrders: {},
         _page: 'orders',
         _wa: '',
         _shop: '',
@@ -203,18 +255,28 @@
           this._loginMessages = this._readLoginMessages();
           this._sessionErrorMessages = this._readSessionErrorMessages();
 
-          var savedLang = '';
+          window.addEventListener('storage', function (event) {
+            if (event.key !== LANG_KEY) return;
+            if (event.newValue !== 'en' && event.newValue !== 'es') return;
+            if (event.newValue !== self.lang) self.setLang(event.newValue);
+          });
+
           try {
-            savedLang = window.localStorage.getItem('gs_lang') || '';
+            var storedSeen = JSON.parse(window.localStorage.getItem(SEEN_KEY) || '[]');
+            if (Array.isArray(storedSeen)) {
+              storedSeen.forEach(function (id) {
+                if (id) self.seenOrders[id] = true;
+              });
+            }
           } catch (e) {
-            savedLang = '';
+            /* A broken value just means every order starts highlighted. */
           }
-          if (savedLang !== 'en' && savedLang !== 'es') {
-            savedLang = (document.documentElement.lang || 'en').toLowerCase() === 'es' ? 'es' : 'en';
-          }
+
+          var savedLang = initialLang;
           this.lang = savedLang;
           this.applyLang(this.lang);
           this.refreshIcons();
+          this.loadHealth();
 
           if (this._page === 'login') {
             this._initLogin();
@@ -224,7 +286,7 @@
         },
 
         _readLoginMessages: function () {
-          var messages = { error: {}, rateLimited: {}, unavailable: {} };
+          var messages = { error: {}, rateLimited: {}, unavailable: {}, notConfigured: {} };
           document.querySelectorAll('[data-login-message]').forEach(function (el) {
             var key = el.getAttribute('data-login-message') || '';
             if (!messages[key]) return;
@@ -298,6 +360,22 @@
           this._initAdminPage();
         },
 
+        /* The health payload is booleans and fixed words only: mode tells the
+           header which data is on screen, admin_ready tells login whether the
+           admin backend can work at all on this deployment. */
+        loadHealth: function () {
+          var self = this;
+          return requestJson('/api/health', { method: 'GET' }).then(function (res) {
+            if (!res.ok || !res.data || typeof res.data !== 'object') return;
+            self.health.mode = res.data.mode === 'demo' ? 'demo' : 'live';
+            self.health.adminReady = res.data.admin_ready === true;
+            self.health.loaded = true;
+            if (self._page === 'login') {
+              self.login.notConfigured = !self.health.adminReady;
+            }
+          });
+        },
+
         _initLogin: function () {
           var self = this;
           requestJson('/api/admin/me', { method: 'GET' }).then(function (res) {
@@ -343,11 +421,8 @@
           this.lang = l === 'es' ? 'es' : 'en';
           applyLanguage(this.lang);
           document.documentElement.lang = this.lang;
-          try {
-            window.localStorage.setItem('gs_lang', this.lang);
-          } catch (e) {
-            // ignore storage errors
-          }
+          document.documentElement.classList.remove('lang-pending');
+          rememberLang(this.lang);
           // Re-apply any visible session error in the new language.
           if (this.sessionError && this.sessionError.kind) {
             this.sessionError.message = this._sessionErrorMessage(this.sessionError.kind);
@@ -550,8 +625,26 @@
           this.loadOrders();
         },
 
+        orderIsNew: function (id) {
+          return !!id && !this.seenOrders[id];
+        },
+
+        /* Keep the New marker until the card is actually opened, and remember
+           that across reloads so the board does not re-flag old requests. */
+        markOrderSeen: function (id) {
+          if (!id || this.seenOrders[id]) return;
+          this.seenOrders[id] = true;
+          try {
+            var ids = Object.keys(this.seenOrders).slice(-300);
+            window.localStorage.setItem(SEEN_KEY, JSON.stringify(ids));
+          } catch (e) {
+            /* The marker still clears for this visit. */
+          }
+        },
+
         openOrder: function (id) {
           var self = this;
+          this.markOrderSeen(id);
           this.orders.detailError = '';
           this.orders.saveError = '';
           this.orders.saved = false;

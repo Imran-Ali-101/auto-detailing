@@ -39,6 +39,14 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* The head script adds this only when a non-English language is stored, so the
+   English source HTML is never painted before the toggle applies the saved
+   language. main.js / admin.js remove it as soon as they have applied it, and
+   the head script removes it after 1.2s even if a script fails. */
+html.lang-pending body {
+  visibility: hidden;
+}
+
 body {
   min-height: 100svh;
   background: var(--bg);
