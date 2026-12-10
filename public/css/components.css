@@ -220,6 +220,23 @@
   color: var(--teal);
 }
 
+/* Demo-only admin link inside the mobile drawer; the footer carries the
+   staff variant, so this is hidden from the desktop nav. */
+.nav-admin-link {
+  display: block;
+  margin-top: var(--sp-4);
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 900px) {
+  .nav-admin-link {
+    display: none;
+  }
+}
+
 .nav {
   display: flex;
   flex-direction: column;

@@ -13,6 +13,7 @@
           <li><a href="{{href}}" class="transition-colors duration-200 hover:text-teal"{{#if current}} aria-current="page"{{/if}}><span data-en="{{en}}" data-es="{{es}}">{{en}}</span></a></li>
           {{/each}}
         </ul>
+        {{#if adminLinkDemo}}<a class="nav-admin-link transition-colors duration-200 hover:text-teal" href="/admin/login.html" data-en="{{ui.adminDemo.en}}" data-es="{{ui.adminDemo.es}}">{{ui.adminDemo.en}}</a>{{/if}}
         <div class="lang" role="group" aria-label="{{ui.language}}" :aria-label="lang === 'es' ? 'Idioma' : '{{ui.language}}'">
           <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('en')" :class="lang === 'en' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'en'" lang="en">EN</button>
           <span class="lang-sep" aria-hidden="true">/</span>

@@ -44,8 +44,13 @@ const fontHref =
     .join('&') +
   '&display=swap';
 
+const adminLink = ['off', 'staff', 'demo'].includes(data.adminLink) ? data.adminLink : 'off';
+
 const context = {
   ...data,
+  adminLink: adminLink,
+  adminLinkDemo: adminLink === 'demo',
+  adminLinkStaff: adminLink === 'staff',
   year: new Date().getFullYear(),
   brand: {
     ...data.brand,

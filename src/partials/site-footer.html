@@ -37,6 +37,7 @@
     <div class="wrap footer-base">
       <p>© {{year}} {{shop.name}}</p>
       <p data-en="{{legal.disclaimer}}" data-es="{{legal.disclaimerEs}}">{{legal.disclaimer}}</p>
-      <a class="footer-admin transition-colors duration-200 hover:text-copper-light" href="/admin/login.html" data-en="{{ui.admin.en}}" data-es="{{ui.admin.es}}">{{ui.admin.en}}</a>
+      {{#if adminLinkDemo}}<a class="footer-admin transition-colors duration-200 hover:text-copper-light" href="/admin/login.html" data-en="{{ui.adminDemo.en}}" data-es="{{ui.adminDemo.es}}">{{ui.adminDemo.en}}</a>{{/if}}
+      {{#if adminLinkStaff}}<a class="footer-admin transition-colors duration-200 hover:text-copper-light" href="/admin/login.html" data-en="{{ui.staffLogin.en}}" data-es="{{ui.staffLogin.es}}">{{ui.staffLogin.en}}</a>{{/if}}
     </div>
   </footer>

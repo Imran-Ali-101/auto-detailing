@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# Staff-only admin pages (also noindex by meta tag and X-Robots-Tag header).
+Disallow: /admin/
+Disallow: /admin

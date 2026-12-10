@@ -26,6 +26,7 @@ One file holds the shop facts. Edit it, run the build, replace the favicon and a
 | Brand colour | `brand.colors` | Bone, paper, ink, teal, copper, lines and footer colours. Keep the same contrast relationships. |
 | Fonts | `brand.fonts` | Family, weights and fallback stack for display and body. The Google Fonts URL is generated. |
 | Interface labels | `ui` | Nav, call, book, menu, footer headings and the skip link, in English and Spanish. |
+| Admin link | `adminLink` | `"off"` hides it (default), `"staff"` shows a quiet Staff login link in the footer, `"demo"` shows Admin demo in the footer and the mobile menu. Every admin page stays noindex and is disallowed in `robots.txt` whatever the value. |
 | Legal | `legal.disclaimer` | Keep the sample-content note until every placeholder is gone. |
 
 The default content is deliberately fake:
@@ -162,6 +163,11 @@ Add these env var names in Vercel project settings (names only, never values):
 Without the Supabase pair the API runs in demo mode: `POST /api/bookings`
 returns a sample tracking code with `demo: true`, nothing is written, and the tracking page offers
 sample codes as chips.
+
+Admin pages live under `/admin/` and are never public: the HTML carries
+`<meta name="robots" content="noindex">`, `vercel.json` adds `X-Robots-Tag: noindex, nofollow`, and
+`public/robots.txt` disallows `/admin/`. `adminLink` only controls the convenience link; it does not
+change those rules.
 
 Local dev: `python3 scripts/dev.py` runs uvicorn and serves the static site (css/js/assets and `public/`
 HTML pages) on `0.0.0.0:8000` for phone testing. `vercel.json` provides security headers only
