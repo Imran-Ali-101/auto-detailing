@@ -873,12 +873,25 @@ def test_health_in_demo_mode_reports_demo_and_no_tables(
 
     fake, calls = make_fake_db(select=explode, insert=explode)
     monkeypatch.setattr(index, "SupabaseClient", fake)
-    # Production hides diagnostics (tested separately); set it so this assertion
-    # covers the legacy payload shape exactly.
     monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.delenv("JWT_SECRET", raising=False)
+    monkeypatch.delenv("VERCEL_GIT_COMMIT_SHA", raising=False)
 
     response = check(client.get("/api/health"), 200)
-    assert response.json() == {"ok": True, "mode": "demo", "tables": None}
+    body = response.json()
+    assert body["ok"] is True
+    assert body["mode"] == "demo"
+    assert body["tables"] is None
+    assert body["admin_ready"] is False
+    assert body["env"] == {
+        "SUPABASE_URL": False,
+        "SUPABASE_SERVICE_ROLE_KEY": False,
+        "JWT_SECRET": False,
+        "DEMO_MODE": "unset",
+    }
+    assert body["vercel_env"] == "production"
+    assert body["commit"] == "unset"
+    assert body["reason"] == "missing_supabase_url"
     assert calls == []
 
 
@@ -895,18 +908,21 @@ def test_health_live_probes_each_table_independently(
     fake, calls = make_fake_db(select=select)
     monkeypatch.setattr(index, "SupabaseClient", fake)
     monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.delenv("JWT_SECRET", raising=False)
 
     response = check(client.get("/api/health"), 200)
-    assert response.json() == {
-        "ok": True,
-        "mode": "live",
-        "tables": {
-            "bookings": True,
-            "booking_events": True,
-            "admins": False,
-            "rate_limits": True,
-        },
+    body = response.json()
+    assert body["ok"] is True
+    assert body["mode"] == "live"
+    assert body["tables"] == {
+        "bookings": True,
+        "booking_events": True,
+        "admins": False,
+        "rate_limits": True,
     }
+    # Live, but no JWT secret and no admins table, so admin is not ready.
+    assert body["admin_ready"] is False
+    assert body["reason"] == "live"
     probed = [c[1] for c in calls_of(calls, "select")]
     assert set(probed) == set(index.HEALTH_TABLES)
 
@@ -933,6 +949,7 @@ def test_health_live_returns_false_booleans_when_probes_raise(
         "admins": False,
         "rate_limits": False,
     }
+    assert body["admin_ready"] is False
     assert "error" not in response.text.lower()
 
 
@@ -957,7 +974,7 @@ def test_health_preview_diagnostics_show_reason_live(
 ) -> None:
     monkeypatch.setenv("VERCEL_ENV", "preview")
     monkeypatch.delenv("DEMO_MODE", raising=False)
-    monkeypatch.setenv("VERCEL_GIT_COMMIT_REF", "preview")
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "abcdef1234567890")
 
     def select(table: str, params: Any) -> list[dict]:
         return [{"ok": 1}]
@@ -970,16 +987,50 @@ def test_health_preview_diagnostics_show_reason_live(
     assert body["ok"] is True
     assert body["mode"] == "live"
     assert isinstance(body["tables"], dict)
-    diag = body["diagnostics"]
-    assert diag["env"] == {
+    assert body["env"] == {
         "SUPABASE_URL": True,
         "SUPABASE_SERVICE_ROLE_KEY": True,
         "JWT_SECRET": False,
         "DEMO_MODE": "unset",
     }
-    assert diag["vercel_env"] == "preview"
-    assert diag["branch"] == "preview"
-    assert diag["reason"] == "live"
+    assert body["vercel_env"] == "preview"
+    assert body["commit"] == "abcdef1"
+    assert body["reason"] == "live"
+    assert body["admin_ready"] is False
+
+
+def test_health_admin_ready_needs_live_jwt_and_admins_table(
+    client: TestClient,
+    db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("JWT_SECRET", "test-jwt-secret")
+    fake, _ = make_fake_db(select=lambda table, params: [{"ok": 1}])
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    body = check(client.get("/api/health"), 200).json()
+    assert body["mode"] == "live"
+    assert body["tables"]["admins"] is True
+    assert body["admin_ready"] is True
+
+    # A failing admins probe makes admin_ready false even with a JWT secret.
+    def select(table: str, params: Any) -> list[dict]:
+        if table == "admins":
+            raise index.SupabaseError(503)
+        return [{"ok": 1}]
+
+    fake2, _ = make_fake_db(select=select)
+    monkeypatch.setattr(index, "SupabaseClient", fake2)
+    assert check(client.get("/api/health"), 200).json()["admin_ready"] is False
+
+
+def test_health_commit_is_seven_safe_characters(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "abc-123/def456")
+    assert index._vercel_commit() == "abc123d"
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "   ")
+    assert index._vercel_commit() == "unset"
+    monkeypatch.delenv("VERCEL_GIT_COMMIT_SHA", raising=False)
+    assert index._vercel_commit() == "unset"
 
 
 def test_health_bad_url_reason_and_never_leaks_url(
@@ -992,9 +1043,6 @@ def test_health_bad_url_reason_and_never_leaks_url(
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key")
     monkeypatch.delenv("DEMO_MODE", raising=False)
 
-    def explode(*args: Any, **kwargs: Any) -> None:
-        raise AssertionError("bad_url live probe should not be attempted in this test setup?")
-
     # bad_url means config is present but URL scheme is wrong; is_demo() is false
     # (url and key present, demo flag not set) so health will probe. We fake probes.
     fake, _ = make_fake_db(select=lambda table, params: [{"ok": 1}])
@@ -1003,24 +1051,29 @@ def test_health_bad_url_reason_and_never_leaks_url(
     response = check(client.get("/api/health"), 200)
     body = response.json()
     assert body["mode"] == "live"
-    assert body["diagnostics"]["reason"] == "bad_url"
+    assert body["reason"] == "bad_url"
     assert bad_url not in response.text
     assert "http://example.supabase.co" not in response.text
 
 
-def test_health_production_hides_diagnostics(
+def test_health_safe_fields_are_present_in_production(
     client: TestClient,
     demo_env: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.delenv("VERCEL_GIT_COMMIT_SHA", raising=False)
 
     response = check(client.get("/api/health"), 200)
     body = response.json()
     assert body["ok"] is True
     assert body["mode"] == "demo"
     assert body["tables"] is None
-    assert "diagnostics" not in body
+    assert body["admin_ready"] is False
+    assert body["vercel_env"] == "production"
+    assert body["commit"] == "unset"
+    assert body["reason"] == "missing_supabase_url"
+    assert isinstance(body["env"], dict)
 
 
 def test_health_never_leaks_secrets(
@@ -1046,8 +1099,8 @@ def test_health_never_leaks_secrets(
     assert "super-secret-service-role" not in text
     assert "jwt-signing-secret" not in text
     body = response.json()
-    assert body["diagnostics"]["env"]["SUPABASE_SERVICE_ROLE_KEY"] is True
-    assert body["diagnostics"]["env"]["JWT_SECRET"] is True
+    assert body["env"]["SUPABASE_SERVICE_ROLE_KEY"] is True
+    assert body["env"]["JWT_SECRET"] is True
 
 
 def test_health_demo_mode_flag_reason_and_state(
@@ -1062,11 +1115,11 @@ def test_health_demo_mode_flag_reason_and_state(
     response = check(client.get("/api/health"), 200)
     body = response.json()
     assert body["mode"] == "demo"
-    diag = body["diagnostics"]
-    assert diag["reason"] == "demo_mode_flag"
-    assert diag["env"]["DEMO_MODE"] == "true"
-    assert diag["env"]["SUPABASE_URL"] is True
-    assert diag["env"]["SUPABASE_SERVICE_ROLE_KEY"] is True
+    assert body["reason"] == "demo_mode_flag"
+    assert body["env"]["DEMO_MODE"] == "true"
+    assert body["env"]["SUPABASE_URL"] is True
+    assert body["env"]["SUPABASE_SERVICE_ROLE_KEY"] is True
+    assert body["admin_ready"] is False
 
 
 def test_health_missing_key_reason(
@@ -1081,10 +1134,9 @@ def test_health_missing_key_reason(
     response = check(client.get("/api/health"), 200)
     body = response.json()
     assert body["mode"] == "demo"
-    diag = body["diagnostics"]
-    assert diag["reason"] == "missing_supabase_key"
-    assert diag["env"]["SUPABASE_URL"] is True
-    assert diag["env"]["SUPABASE_SERVICE_ROLE_KEY"] is False
+    assert body["reason"] == "missing_supabase_key"
+    assert body["env"]["SUPABASE_URL"] is True
+    assert body["env"]["SUPABASE_SERVICE_ROLE_KEY"] is False
 
 
 # ---------------------------------------------------------------------------
@@ -1123,7 +1175,11 @@ def test_demo_mode_flag_overrides_supabase_settings(
     assert config["sample_codes"] == DEMO_CODES
 
     health = check(client.get("/api/health"), 200).json()
-    assert health == {"ok": True, "mode": "demo", "tables": None}
+    assert health["ok"] is True
+    assert health["mode"] == "demo"
+    assert health["tables"] is None
+    assert health["admin_ready"] is False
+    assert health["env"]["DEMO_MODE"] == "true"
 
     assert calls == []
 

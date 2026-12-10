@@ -603,7 +603,8 @@ const site = {
         "submitting": { "en": "Signing in...", "es": "Entrando..." },
         "error": { "en": "The email or password does not match.", "es": "El correo o la contraseña no coinciden." },
         "rateLimited": { "en": "Too many tries. Wait a few minutes and try again.", "es": "Demasiados intentos. Espera unos minutos e inténtalo otra vez." },
-        "unavailable": { "en": "Sign-in is not available right now. Call the studio.", "es": "El acceso no está disponible ahora. Llama al taller." }
+        "unavailable": { "en": "Sign-in is not available right now. Call the studio.", "es": "El acceso no está disponible ahora. Llama al taller." },
+        "notConfigured": { "en": "Admin is not configured on this deployment.", "es": "El admin no está configurado en esta instalación." }
       },
       "app": {
         "seo": { "title": "Orders | Gulf Standard admin", "description": "Manage booking requests." },
@@ -627,6 +628,9 @@ const site = {
         "retry": { "en": "Try again", "es": "Inténtalo otra vez" },
         "card": { "en": "Preferred", "es": "Preferido" },
         "logout": { "en": "Sign out", "es": "Salir" },
+        "modeLive": { "en": "Live data", "es": "Datos en vivo" },
+        "modeDemo": { "en": "Demo data", "es": "Datos de demostración" },
+        "newTag": { "en": "New", "es": "Nuevo" },
         "todayNew": { "en": "New today", "es": "Nuevos hoy" },
         "detail": {
           "heading": { "en": "Request", "es": "Solicitud" },
@@ -688,6 +692,7 @@ const site = {
   "tracking": {
     "prefix": "GS"
   },
+  "adminLink": "off",
   "contact": {
     "phoneDisplay": "(813) 555-0147",
     "phoneHref": "+18135550147",
@@ -1118,6 +1123,14 @@ const site = {
     "admin": {
       "en": "Admin",
       "es": "Admin"
+    },
+    "adminDemo": {
+      "en": "Admin demo",
+      "es": "Demo del admin"
+    },
+    "staffLogin": {
+      "en": "Staff login",
+      "es": "Acceso del personal"
     }
   },
   "faq": {

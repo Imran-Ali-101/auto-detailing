@@ -436,13 +436,15 @@ def _vercel_env() -> str:
     return "unset"
 
 
-def _vercel_branch() -> str:
-    """Return a sanitized branch/ref name or 'unset'. Never echoes raw secrets."""
-    raw = _clean_env(os.environ.get("VERCEL_GIT_COMMIT_REF", ""))
-    if not raw:
-        return "unset"
-    sanitized = re.sub(r"[^A-Za-z0-9._/-]", "", raw)[:100]
-    return sanitized or "unset"
+def _vercel_commit() -> str:
+    """First 7 characters of the deployed commit SHA, or 'unset'.
+
+    The SHA is public metadata, but it is still stripped to letters and digits
+    before shortening so a malformed env value cannot echo anything else.
+    """
+    raw = _clean_env(os.environ.get("VERCEL_GIT_COMMIT_SHA", ""))
+    cleaned = re.sub(r"[^0-9A-Za-z]", "", raw)
+    return cleaned[:7] or "unset"
 
 
 def _health_diagnostics() -> dict[str, Any]:
@@ -481,7 +483,7 @@ def _health_diagnostics() -> dict[str, Any]:
             "DEMO_MODE": demo_mode_state,
         },
         "vercel_env": _vercel_env(),
-        "branch": _vercel_branch(),
+        "commit": _vercel_commit(),
         "reason": reason,
     }
 
@@ -1585,45 +1587,50 @@ async def site_config() -> JSONResponse:
 
 @app.get("/api/health")
 async def health() -> JSONResponse:
-    """Always 200: demo/live mode plus one boolean per expected table.
+    """Always 200 and always no-store: mode, table booleans and safe diagnostics.
 
     Only booleans and fixed words leave the server. A probe failure (missing
     table, bad key, network) is reported as false and never as an error message,
     URL or stack trace, so the payload is safe to expose publicly.
 
-    Diagnostics (env presence booleans, fixed-word reason/env/branch) are included
-    only when the cleaned VERCEL_ENV is not 'production' (visible on preview,
-    development and local; hidden in production).
+    admin_ready is true only in live mode, with JWT_SECRET set and the admins
+    table answering. The admin UI reads it to label the header LIVE or DEMO and
+    to tell the login page plainly when admin is not configured.
     """
     demo = is_demo()
     diagnostics = _health_diagnostics()
-    # Visible on preview, development, and local/unset; hidden only in production.
-    include_diagnostics = _vercel_env() != "production"
+    tables: dict[str, bool] | None = None
 
-    if demo:
-        payload: dict[str, Any] = {"ok": True, "mode": "demo", "tables": None}
-        if include_diagnostics:
-            payload["diagnostics"] = diagnostics
-        return json_response(payload)
+    if not demo:
+        tables = {name: False for name in HEALTH_TABLES}
+        try:
+            async with SupabaseClient.from_env() as db:
+                for name in HEALTH_TABLES:
+                    try:
+                        await db.select(name, {"select": "*", "limit": "1"})
+                        tables[name] = True
+                    except Exception:
+                        # Catch per table: one broken table must not hide the rest.
+                        tables[name] = False
+        except Exception:
+            # Client construction itself can fail; every probe stays false.
+            pass
 
-    tables = {name: False for name in HEALTH_TABLES}
-    try:
-        async with SupabaseClient.from_env() as db:
-            for name in HEALTH_TABLES:
-                try:
-                    await db.select(name, {"select": "*", "limit": "1"})
-                    tables[name] = True
-                except Exception:
-                    # Catch per table: one broken table must not hide the rest.
-                    tables[name] = False
-    except Exception:
-        # Client construction itself can fail; every probe stays false.
-        pass
+    admin_ready = bool(
+        not demo
+        and diagnostics["env"]["JWT_SECRET"]
+        and tables
+        and tables.get("admins")
+    )
 
-    payload = {"ok": True, "mode": "live", "tables": tables}
-    if include_diagnostics:
-        payload["diagnostics"] = diagnostics
-    return json_response(payload)
+    payload: dict[str, Any] = {
+        "ok": True,
+        "mode": "demo" if demo else "live",
+        "tables": tables,
+        "admin_ready": admin_ready,
+        **diagnostics,
+    }
+    return json_response(payload, headers={"Cache-Control": "no-store"})
 
 
 # ---------------------------------------------------------------------------

@@ -344,6 +344,30 @@
   line-height: 1.55;
 }
 
+/* Plain "admin is not configured" note: the health check decides it, so the
+   login page never hides a broken deployment behind a generic error. */
+.admin-login-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: var(--sp-4);
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--copper) 34%, var(--border));
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--copper) 7%, var(--surface));
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.admin-login-note .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--copper);
+}
+
 .admin-form {
   display: grid;
   gap: var(--sp-4);
@@ -662,6 +686,41 @@
   gap: var(--sp-2);
 }
 
+/* Small LIVE / DEMO marker from /api/health: which data is on screen. */
+.admin-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.admin-mode-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.admin-mode-badge.is-live {
+  color: var(--teal);
+  border-color: color-mix(in srgb, var(--teal) 30%, var(--border));
+  background: color-mix(in srgb, var(--teal) 7%, var(--surface));
+}
+
+.admin-mode-badge.is-demo {
+  color: var(--copper);
+  border-color: color-mix(in srgb, var(--copper) 34%, var(--border));
+  background: color-mix(in srgb, var(--copper) 8%, var(--surface));
+}
+
 .admin-refresh {
   width: 40px;
   height: 40px;
@@ -906,6 +965,34 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.admin-order-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+/* Arrived since the last time this card was opened. */
+.admin-order-card.is-new {
+  border-color: color-mix(in srgb, var(--copper) 45%, var(--border));
+  box-shadow: inset 3px 0 0 var(--copper);
+}
+
+.admin-order-new {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--copper) 40%, var(--border));
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--copper) 10%, var(--surface));
+  color: var(--copper);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .admin-order-code {

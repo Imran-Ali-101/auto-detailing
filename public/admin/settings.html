@@ -119,6 +119,13 @@
       </button>
 
       <h1 class="admin-title" data-en="Settings" data-es="Ajustes">Settings</h1>
+
+      <div class="admin-top-actions">
+        <span class="admin-mode-badge" x-show="health.loaded" x-cloak :class="health.mode === 'demo' ? 'is-demo' : 'is-live'" :aria-label="health.mode === 'demo' ? (lang === 'es' ? 'Datos de demostración' : 'Demo data') : (lang === 'es' ? 'Datos en vivo' : 'Live data')">
+          <span class="admin-mode-dot" aria-hidden="true"></span>
+          <span x-text="health.mode === 'demo' ? 'DEMO' : 'LIVE'">LIVE</span>
+        </span>
+      </div>
     </header>
 
     <section class="admin-settings-card" aria-labelledby="password-title">

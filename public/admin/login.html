@@ -57,6 +57,10 @@
     </div>
     <h1 id="admin-login-title" data-en="Studio login" data-es="Acceso del taller">Studio login</h1>
     <p class="admin-login-lede" data-en="Staff only. Sign in to manage booking requests." data-es="Solo personal. Entra para gestionar las solicitudes.">Staff only. Sign in to manage booking requests.</p>
+    <p class="admin-login-note" x-show="login.notConfigured" x-cloak role="status">
+      <i data-lucide="alert-triangle" class="icon" aria-hidden="true"></i>
+      <span data-en="Admin is not configured on this deployment." data-es="El admin no está configurado en esta instalación.">Admin is not configured on this deployment.</span>
+    </p>
     <form class="admin-form" @submit.prevent="adminLogin()" novalidate>
       <div class="field">
         <label for="admin-email" data-en="Email" data-es="Correo">Email</label>
@@ -76,6 +80,7 @@
     <span hidden data-login-message="error" data-en="The email or password does not match." data-es="El correo o la contraseña no coinciden."></span>
     <span hidden data-login-message="rateLimited" data-en="Too many tries. Wait a few minutes and try again." data-es="Demasiados intentos. Espera unos minutos e inténtalo otra vez."></span>
     <span hidden data-login-message="unavailable" data-en="Sign-in is not available right now. Call the studio." data-es="El acceso no está disponible ahora. Llama al taller."></span>
+    <span hidden data-login-message="notConfigured" data-en="Admin is not configured on this deployment." data-es="El admin no está configurado en esta instalación."></span>
     <a class="admin-back" href="/index.html" data-en="View the site" data-es="Ver el sitio">View the site</a>
   </div>
 </main>

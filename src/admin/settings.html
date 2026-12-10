@@ -73,6 +73,13 @@
       </button>
 
       <h1 class="admin-title" data-en="{{pages.admin.settings.heading.en}}" data-es="{{pages.admin.settings.heading.es}}">{{pages.admin.settings.heading.en}}</h1>
+
+      <div class="admin-top-actions">
+        <span class="admin-mode-badge" x-show="health.loaded" x-cloak :class="health.mode === 'demo' ? 'is-demo' : 'is-live'" :aria-label="health.mode === 'demo' ? (lang === 'es' ? '{{pages.admin.app.modeDemo.es}}' : '{{pages.admin.app.modeDemo.en}}') : (lang === 'es' ? '{{pages.admin.app.modeLive.es}}' : '{{pages.admin.app.modeLive.en}}')">
+          <span class="admin-mode-dot" aria-hidden="true"></span>
+          <span x-text="health.mode === 'demo' ? 'DEMO' : 'LIVE'">LIVE</span>
+        </span>
+      </div>
     </header>
 
     <section class="admin-settings-card" aria-labelledby="password-title">

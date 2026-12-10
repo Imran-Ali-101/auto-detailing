@@ -7,6 +7,7 @@ network or database is used. Password hashing uses the real argon2 helpers.
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 from typing import Any, Callable
 
 import pytest
@@ -118,6 +119,30 @@ def login_headers(origin: str = "http://localhost") -> dict[str, str]:
 
 def csrf_headers(origin: str = "http://localhost") -> dict[str, str]:
     return {"Origin": origin, "X-Admin-Action": "1"}
+
+
+def booking_payload(**overrides: Any) -> dict[str, Any]:
+    """A valid public booking body for the shop's next open day."""
+    day = index.shop_today()
+    for _ in range(14):
+        if day.isoweekday() % 7 in index.OPEN_WEEKDAYS:
+            break
+        day += timedelta(days=1)
+    body: dict[str, Any] = {
+        "name": "Ana Maria Lopez",
+        "phone": "+1 (813) 555-0199",
+        "email": "ana@example.com",
+        "vehicle": "suv",
+        "service": "wash",
+        "package": "signature",
+        "coating": False,
+        "locationType": "mobile",
+        "preferredDate": day.isoformat(),
+        "timeWindow": "morning",
+        "notes": "Please call at the gate",
+    }
+    body.update(overrides)
+    return body
 
 
 def make_login_db(
@@ -406,6 +431,61 @@ def test_admin_bookings_without_cookie_is_401(
     response = check(client.get("/api/admin/bookings"), 401)
     assert response.json() == {"ok": False, "error": "unauthorized"}
     assert calls == []
+
+
+def test_booking_created_through_public_api_appears_in_admin_bookings(
+    live_admin_env: None, admin_row: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A real POST /api/bookings row is returned by GET /api/admin/bookings."""
+    stored: list[dict[str, Any]] = []
+
+    def select(table: str, params: Any) -> list[dict[str, Any]]:
+        if table == "rate_limits":
+            return []
+        if table == "admins":
+            return [dict(admin_row)]
+        if table == "bookings":
+            # The pre-insert idempotency lookup must miss; the admin list reads
+            # everything that has been stored.
+            if "idempotency_key" in (params or {}):
+                return []
+            return [dict(row) for row in stored]
+        if table == "booking_events":
+            return []
+        return []
+
+    def insert(table: str, row: dict[str, Any]) -> list[dict[str, Any]]:
+        if table != "bookings":
+            return []
+        saved = {
+            **row,
+            "id": "booking-new-1",
+            "created_at": "2026-12-10T12:00:00Z",
+            "updated_at": "2026-12-10T12:00:00Z",
+        }
+        stored.append(saved)
+        return [dict(saved)]
+
+    fake, calls = make_fake_db(
+        select=select, insert=insert, update=lambda t, p: None, delete=lambda t, p: None
+    )
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    client = TestClient(index.app, base_url="http://localhost")
+
+    created = check(client.post("/api/bookings", json=booking_payload()), 200).json()
+    assert created["ok"] is True
+    code = created["tracking_code"]
+
+    assert check(do_login(client), 200).json()["ok"] is True
+
+    listed = check(client.get("/api/admin/bookings"), 200).json()
+    assert listed["ok"] is True
+    rows = [item for item in listed["items"] if item["tracking_code"] == code]
+    assert len(rows) == 1
+    # The board receives the full admin row, including the status it groups by.
+    assert rows[0]["status"] == "new"
+    assert rows[0]["name"] == "Ana Maria Lopez"
+    assert calls_of(calls, "select", "bookings")
 
 
 # ---------------------------------------------------------------------------
@@ -724,9 +804,7 @@ def test_demo_mode_admin_login_is_503_and_health_reports_demo(
     assert body["ok"] is True
     assert body["mode"] == "demo"
     assert body["tables"] is None
-    # VERCEL_ENV is unset in this test (local/unset case): diagnostics must be
-    # visible per the "show diagnostics when VERCEL_ENV is not 'production'" rule.
-    assert "diagnostics" in body
-    assert body["diagnostics"]["vercel_env"] == "unset"
-    assert body["diagnostics"]["reason"] == "demo_mode_flag"
-    assert body["diagnostics"]["env"]["DEMO_MODE"] == "true"
+    assert body["admin_ready"] is False
+    assert body["vercel_env"] == "unset"
+    assert body["reason"] == "demo_mode_flag"
+    assert body["env"]["DEMO_MODE"] == "true"
