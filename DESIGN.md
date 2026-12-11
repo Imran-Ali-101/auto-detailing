@@ -372,6 +372,57 @@ The Orders board is columns of cards from 1024px and a card list with a scrollin
 below that. The header badge reads `/api/health`, and the login card says plainly when admin is not
 configured.
 
+## Analytics and consent
+
+A small, first-party analytics layer measures how the site is used without third-party trackers.
+Nothing is collected before a choice: no cookie, no request, no IDs. The consent banner appears on
+public pages in EN and ES with equal-weight Accept and Decline, no dark patterns, and the choice is
+stored in `localStorage` as `gs_consent` (`granted` or `denied`). "Privacy choices" in the footer
+and on `privacy.html` reopens the banner. Global Privacy Control or Do Not Track counts as a
+decline: if no stored choice exists the banner is not shown and `denied` is saved; when opened via
+Privacy choices a GPC note shows and Accept is hidden.
+
+After Accept the site keeps a first-party visitor UUID in `gs_analytics_vid` and a session UUID in
+`gs_analytics_session` with a 30-minute inactivity timeout. There are no analytics cookies and no
+fingerprinting. The full IP is never stored: only a masked IP for display, plus daily-salted
+SHA-256 hashes of the IP and of the user agent for unique counting. The salt is
+`SHA-256("ANALYTICS_SALT:YYYY-MM-DD")`, rotated daily (yesterday's salt is derivable); if
+`ANALYTICS_SALT` is unset no hashes are stored. Raw IP and UA are never logged. Raw events are kept
+190 days and deleted by a daily Vercel Cron (`0 4 * * *`) hitting `GET /api/cron/analytics-purge`,
+protected by `CRON_SECRET` (503 when unset, 403 for a wrong or missing bearer, 204 in demo).
+
+- **Beacon.** `POST /api/t` accepts a small JSON payload, same-origin with an Origin check, an
+  in-memory rate limit (120/min/IP, best effort per instance) and always returns 204 for accepted
+  or dropped events. Demo or no-Supabase accepts and drops. Bots, admin visits (`/admin` or a valid
+  admin cookie) and prefetches are ignored.
+- **Events.** `pageview`, `click_call`, `click_whatsapp`, `quote_start`, `quote_result`,
+  `booking_open`, `booking_submit`, `track_lookup`. Click events send only a fixed target
+  descriptor, never phone numbers or URLs. Enrichment uses Vercel geo headers (country, region,
+  city, lat/lng, timezone; city is RFC3986-decoded), `user-agents` parsing, language, referrer
+  host, UTM and path.
+- **Storage.** `analytics_events` holds `id`, `ts`, `visitor_id`, `session_id`, `event`, `path`,
+  referrer/UTM fields, geo, device/browser/OS, `lang`, `ip_masked`, `ip_hash`, `ua_hash`,
+  `consent` and `extra` jsonb, with indexes on `ts`, `visitor_id` and `event`. RLS is enabled with
+  no policies (service role only). `bookings.visitor_id` (nullable) links a booking to its analytics
+  visitor and drives the funnel. Roughly 460-520 bytes per event row including indexes (~45-55 MB
+  per 100k events).
+
+The admin dashboard at `/admin/analytics.html` reads through admin-auth, no-store, noindex GET
+endpoints under `/api/admin/analytics/` (`summary`, `timeseries`, `geo`, `sources`, `pages`,
+`devices`, `funnel`, `heatmap`, `visitors` and `visitors/{uuid}` drill-down). Ranges are 7d, 30d,
+6m or a custom start/end (ISO dates, end >= start, not future, span <= 190 days), computed as UTC
+inclusive days with a previous equal-length period for change percentages. The page shows a range
+switcher, five stat tiles with change arrows, a Chart.js 4.6.2 line chart, a funnel with drop-off,
+ranked locations plus a Leaflet 1.9.4 / OpenStreetMap map, top pages, sources/UTM, a devices
+doughnut, browser/OS tables, a 7x24 heatmap, and a visitors table with masked IP, location,
+device, source, a booked badge, a timeline modal, pagination and CSV export, with skeleton, empty
+and error states in EN/ES and mobile-first tables-as-cards. Chart.js and Leaflet are CDN-pinned on
+this page only.
+
+Preview mode reads about six months of deterministic synthetic events (2837 events, mulberry32
+fixed seed) from the local preview store through the same adapter and shows a sample-data note.
+Nothing is sent to a server in preview.
+
 ## Quick quote
 
 The estimate sits directly under the hero so the primary action lands on it. Desktop is a calm

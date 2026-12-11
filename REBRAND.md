@@ -29,6 +29,7 @@ One file holds the shop facts. Edit it, run the build, replace the favicon and a
 | Admin link | `adminLink` | `"off"` hides it, `"staff"` shows Admin login under Track your car in the footer, `"demo"` also shows Admin preview in the mobile menu. This deployment is `"demo"`; set it to `"off"` for a real shop. Every admin page stays noindex and is disallowed in `robots.txt` whatever the value. |
 | Preview | `preview.enabled`, `preview.portfolioUrl`, `preview.idleMs` | The client-side admin preview. Set `enabled` to false for a real shop: no preview button, banner, welcome dialog, public card or portfolio link renders. `portfolioUrl` points at the designer's portfolio; `idleMs` is the visible-time delay before the public card (60000). |
 | Legal | `legal.disclaimer` | Keep the sample-content note until every placeholder is gone. |
+| Privacy and analytics | `pages.privacy.*`, `consent.banner.*`, `ui.footer.privacy*` | Consent banner and `privacy.html` copy (EN/ES) live in `data/site.js`. They are sample text to review with a lawyer before launch; keep the consent choices honest and equal-weight. |
 
 The default content is deliberately fake:
 
@@ -128,6 +129,7 @@ own before/after work. Replace them with the shop's real detail photos when thos
 - Address and hours match the shop, including holiday hours.
 - Every `Sample price` and `Sample review` is replaced or removed.
 - The `Template preview` disclaimer is removed only when nothing is a placeholder.
+- Privacy and analytics: verify the consent banner, the `privacy.html` page and the footer "Privacy choices" link. Confirm `ANALYTICS_SALT` and `CRON_SECRET` are set and the purge cron runs.
 - `seo.title` and `seo.description` name the real shop and city.
 - Colours still pass contrast: body text on bone, bone text on teal, copper on deep teal only.
 - Fonts load, or the fallback stack is acceptable.
@@ -160,6 +162,8 @@ Add these env var names in Vercel project settings (names only, never values):
 - `JWT_SECRET` (required for admin login in live mode; any long random string)
 - `DEMO_MODE` (optional; demo is automatic when the Supabase pair is missing)
 - `SITE_ORIGIN` (optional; enables CORS when the site and API are on different hosts)
+- `ANALYTICS_SALT` (long random string; required for daily-salted IP/UA hashing. If unset, no hashes are stored)
+- `CRON_SECRET` (protects `GET /api/cron/analytics-purge`; Vercel Cron sends it as a bearer token)
 
 Without the Supabase pair the API runs in demo mode: `POST /api/bookings`
 returns a sample tracking code with `demo: true`, nothing is written, and the tracking page offers

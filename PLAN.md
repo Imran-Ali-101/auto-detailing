@@ -121,7 +121,7 @@ sea green through palette tokens only.
 
 ## Not in this phase
 
-Dark theme and analytics. The token layer keeps a slot for dark mode.
+Dark theme. The token layer keeps a slot for dark mode. Analytics (first-party consent, beacon, admin dashboard and retention cron) is shipped; see Progress.
 
 ## Progress
 
@@ -299,6 +299,42 @@ Dark theme and analytics. The token layer keeps a slot for dark mode.
 - Public preview card after 60s of visible time, once per session and suppressed for 24h after dismissal, with no focus steal, Escape to close, reduced-motion support and no admin-page display.
 - Playwright coverage at 390 and 1280 for preview entry, seeded orders, persistence, reset, tracking, the welcome dialog, the 60-second card via the clock API, zero admin API calls and `preview.enabled=false`.
 
+### Done (analytics)
+
+- **Backend.** `analytics_events` table (RLS on, no policies, service role only) with indexes on
+  `ts`, `visitor_id` and `event`; `bookings.visitor_id` (nullable) links a booking to its analytics
+  visitor for the funnel. `POST /api/t` same-origin JSON beacon (Origin check, 120/min/IP in-memory
+  rate limit, always 204, demo/no-Supabase accepts and drops). Enrichment: Vercel geo (city
+  RFC3986-decoded), `user-agents` parsing, language, referrer host, UTM, path. Full IP never stored:
+  masked IP for display plus daily-salted SHA-256 of IP and UA (`ANALYTICS_SALT`, rotated daily;
+  no hashes when unset). Bots, admin visits and prefetches ignored. Raw events retained 190 days,
+  purged by daily Vercel Cron (`0 4 * * *`, `GET /api/cron/analytics-purge`, `CRON_SECRET` bearer).
+- **Public consent and tracking.** Consent banner on public pages (EN/ES), equal-weight
+  Accept/Decline, choice in `localStorage` `gs_consent` (`granted`/`denied`), changeable via footer
+  "Privacy choices" and `privacy.html`. GPC/DNT counts as Decline (no banner, `denied` saved; GPC
+  note shown and Accept hidden when opened via Privacy choices). Nothing collected before consent.
+  After Accept: `gs_analytics_vid` + `gs_analytics_session` (30-minute inactivity). Events:
+  `pageview`, `click_call`, `click_whatsapp`, `quote_start`, `quote_result`, `booking_open`,
+  `booking_submit`, `track_lookup` (clicks send a fixed descriptor only). `privacy.html` and consent
+  copy live in `data/site.js` (sample text to review with a lawyer).
+- **Admin dashboard.** `/admin/analytics.html` with admin-auth, no-store/noindex endpoints under
+  `/api/admin/analytics/` (`summary`, `timeseries`, `geo`, `sources`, `pages`, `devices`, `funnel`,
+  `heatmap`, `visitors`, `visitors/{uuid}`; validated 7d/30d/6m/custom ranges, UTC, previous-period
+  comparison). Range switcher, five stat tiles with change arrows, Chart.js 4.6.2 line chart, funnel
+  with drop-off, ranked locations plus Leaflet 1.9.4/OpenStreetMap map, top pages, sources/UTM,
+  devices doughnut, browser/OS tables, 7x24 heatmap, visitors table (masked IP/location/device/
+  source/booked badge) with timeline modal, pagination, CSV export, skeleton/empty/error states,
+  EN/ES, mobile-first tables-as-cards. CDN-pinned Chart.js/Leaflet on this page only.
+- **Preview seed and tests.** Preview reads ~6 months of deterministic synthetic events (2837,
+  mulberry32 fixed seed) from the local preview store via the same adapter with a sample-data note;
+  nothing sent to a server in preview. Pytest: 185 passing at the analytics backend commit (consent-
+  independent server rules, bot filter, masking, salt rotation/missing salt, validation, retention
+  auth, aggregates, admin auth). Playwright: `tests/e2e/analytics-consent.spec.js` (consent
+  accept/decline, GPC, no pre-consent requests, post-consent events, privacy page) plus preview
+  dashboard specs.
+- **Config.** New env vars: `ANALYTICS_SALT` (long random string; required for hashing) and
+  `CRON_SECRET` (protects the purge endpoint).
+
 ### Known issues
 
 - Tailwind Play CDN prints its production warning. Expected for this static template; a compiled
@@ -314,4 +350,4 @@ Dark theme and analytics. The token layer keeps a slot for dark mode.
 
 ### "Not in this phase"
 
-- Dark theme and analytics. The admin dashboard for the admins table is a next step - add it to Next.
+- Dark theme. The admin dashboard for the admins table is a next step - add it to Next.
