@@ -301,6 +301,15 @@ Demo mode is automatic when the Supabase pair is missing: nothing is written, `P
 returns a sample code with `demo: true`, and the tracking page offers the four sample codes as chips
 with a Demo note.
 
+The order detail timeline (admin) is a vertical daisyUI timeline: each event has a dot, the
+localized status label, a readable date/time and a note underneath. System notes are never displayed:
+legacy "Moved to <key>" notes and notes equal to the status label (or known STATUS_NOTES) are hidden,
+new booking_events rows no longer store them, and raw status keys are never shown (localized fallback).
+The public tracking timeline received the same note filter and wrapping fixes.
+
+The order dialog has a sticky header, a scrollable body with safe-area bottom padding, and
+tables/fields that wrap at 390px.
+
 `vercel.json` exists for security headers only (`X-Content-Type-Options: nosniff`,
 `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`); no CSP because
 the site depends on the Tailwind Play CDN, Alpine, GSAP, GLightbox and the OpenStreetMap iframe.
@@ -331,8 +340,9 @@ welcome dialog once per session, and a portfolio link in the sidebar. Reset samp
 data reseeds the store; Sign in leaves preview. Password change says it is not
 available. Sign out in preview exits preview.
 
-The public site carries a docked 48px teal circle on the right edge from the first
-second: above the sticky mobile bar on phones, mid-right on desktop. After 60
+The public site carries a docked 48px teal circle on the bottom-right edge from the first
+second: above the sticky mobile bar when above lg, with footer clearance padding so it
+never covers text or buttons; below lg it no longer sits over the mobile bar. After 60
 seconds of accumulated visible time (sessionStorage, counted across pages,
 hidden-tab time excluded) it expands once per session into a non-modal dialog with
 the heading "Curious how a shop manages bookings?", an "Open admin preview" primary
@@ -406,6 +416,19 @@ protected by `CRON_SECRET` (503 when unset, 403 for a wrong or missing bearer, 2
   no policies (service role only). `bookings.visitor_id` (nullable) links a booking to its analytics
   visitor and drives the funnel. Roughly 460-520 bytes per event row including indexes (~45-55 MB
   per 100k events).
+
+**Privacy.** fbp/fbc are stored on a booking only when marketing consent is true. The consent banner
+and `privacy.html` now state that Accept also allows Google Tag Manager / Google Analytics and Meta
+measurement / advertising, and that Decline loads none of them. A new `gtm_server_forward` setting
+(default OFF) forwards analytics events server-side and must only be ON when the GTM container itself
+does not also send the same events to GA4 (double counting). GA4 Measurement Protocol payload notes for
+the docs: `session_id` and `engagement_time_msec` are needed for standard reports; `user_location`
+(country_id, city, region_id when ISO) plus device (category, language, OS, browser, browser version)
+and `timestamp_micros` carry location/device/time so GA4 does not attribute visits to the server; we
+deliberately do NOT forward the full IP or raw user agent.
+
+Shop timezone: `shop.timezone` in `data/site.js` (default `America/New_York`) now drives analytics
+day buckets, "New today", date ranges and CSV day grouping, with DST-correct bounds.
 
 The admin dashboard at `/admin/analytics.html` reads through admin-auth, no-store, noindex GET
 endpoints under `/api/admin/analytics/` (`summary`, `timeseries`, `geo`, `sources`, `pages`,
@@ -558,3 +581,9 @@ full checklist lives in `REBRAND.md`.
 `tokens.css` keeps semantic roles (`--bg`, `--surface`, `--text`, `--line`) mapped to the light
 palette in `:root`. A future `[data-theme="dark"]` block remaps only those roles. Components
 already consume roles, so no component changes should be needed.
+
+## /api/health
+
+Reports booleans for the `analytics_events`, `facebook_events` and `settings` tables and for
+`ANALYTICS_SALT`, `CRON_SECRET`, `META_CAPI_TOKEN` and `GTM_API_SECRET` (set or not set, never
+values).

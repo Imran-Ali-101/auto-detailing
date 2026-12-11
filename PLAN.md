@@ -362,6 +362,30 @@ Dark theme. The token layer keeps a slot for dark mode. Analytics (first-party c
 - Pytest: 281 passing at the GTM backend commit (public config, settings validation, auth/CSRF, forwarding URL/payload with mocked transport, failure isolation, secret never in responses or logs)
 - Playwright: `tests/e2e/gtm.spec.js` (admin page, consent gating, event forwarding, privacy)
 
+### Done (round 1)
+
+- Order detail timeline (admin) rebuilt as a vertical daisyUI timeline with dots, localized status
+  labels, readable date/times and notes underneath; system notes hidden (legacy "Moved to <key>"
+  notes and notes equal to STATUS_NOTES are filtered out); public tracking timeline got the same
+  note filter and wrapping fixes; order dialog has a sticky header, scrollable body with safe-area
+  bottom padding, and tables/fields wrap at 390px
+- Docked preview circle moved to the bottom-right at every width (above the mobile bar below lg)
+  with footer clearance padding; below lg it no longer sits over the mobile bar
+- Privacy: fbp/fbc stored on booking only when marketing consent is true; consent banner and
+  privacy page updated to state that Accept also allows Google Tag Manager/Google Analytics and
+  Meta measurement/advertising, and that Decline loads none of them; new `gtm_server_forward`
+  setting (default OFF) forwards analytics events server-side, must only be ON when the GTM
+  container does not also send the same events to GA4 (double counting); GA4 Measurement Protocol
+  payload notes: session_id and engagement_time_msec needed for standard reports, user_location
+  (country_id, city, region_id when ISO) plus device (category, language, OS, browser, browser
+  version) and timestamp_micros carry location/device/time so GA4 does not attribute visits to the
+  server; full IP and raw user agent are deliberately not forwarded
+- Shop timezone: `shop.timezone` in data/site.js (default America/New_York) now drives analytics
+  day buckets, "New today", date ranges and CSV day grouping, with DST-correct bounds
+- /api/health now reports booleans for the analytics_events, facebook_events and settings tables
+  and for ANALYTICS_SALT, CRON_SECRET, META_CAPI_TOKEN and GTM_API_SECRET (set or not set, never
+  values)
+
 ### Known issues
 
 - Tailwind Play CDN prints its production warning. Expected for this static template; a compiled

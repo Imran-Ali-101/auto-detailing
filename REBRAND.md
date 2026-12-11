@@ -145,6 +145,11 @@ own before/after work. Replace them with the shop's real detail photos when thos
   to Rain to Salt; the three buttons jump to each scene; mobile stacks all three with no pin.
 - Run the site with JavaScript disabled once. The generated HTML should still show the shop name,
   phone, address, hours, page copy and all three story scenes.
+- shop.timezone in data/site.js is set (default America/New_York) and matches the shop's actual
+  timezone, driving analytics day buckets, "New today", date ranges and CSV day grouping with DST-
+  correct bounds.
+- /api/health reports booleans for the analytics_events, facebook_events and settings tables and for
+  ANALYTICS_SALT, CRON_SECRET, META_CAPI_TOKEN and GTM_API_SECRET (set or not set, never values).
 
 ## 5. Deploy
 
