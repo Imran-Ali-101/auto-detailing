@@ -1,4 +1,5 @@
 {{> admin-head}}
+{{> admin-preview}}
 
 <div class="drawer lg:drawer-open" data-admin-page="settings">
   <input id="admin-drawer" type="checkbox" class="drawer-toggle" x-model="navOpen">
@@ -14,9 +15,9 @@
         <h1 class="truncate font-display text-lg font-semibold tracking-tight sm:text-xl" data-en="{{pages.admin.settings.heading.en}}" data-es="{{pages.admin.settings.heading.es}}">{{pages.admin.settings.heading.en}}</h1>
       </div>
 
-      <span class="admin-mode-badge badge gap-1.5 border-base-300" x-show="health.loaded" x-cloak :class="health.mode === 'demo' ? 'badge-warning' : 'badge-success'" :aria-label="health.mode === 'demo' ? (lang === 'es' ? '{{pages.admin.app.modeDemo.es}}' : '{{pages.admin.app.modeDemo.en}}') : (lang === 'es' ? '{{pages.admin.app.modeLive.es}}' : '{{pages.admin.app.modeLive.en}}')">
+      <span class="admin-mode-badge badge gap-1.5 border-base-300" x-show="preview || health.loaded" x-cloak :class="preview ? 'badge-secondary' : (health.mode === 'demo' ? 'badge-warning' : 'badge-success')" :aria-label="preview ? (lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}') : (health.mode === 'demo' ? (lang === 'es' ? '{{pages.admin.app.modeDemo.es}}' : '{{pages.admin.app.modeDemo.en}}') : (lang === 'es' ? '{{pages.admin.app.modeLive.es}}' : '{{pages.admin.app.modeLive.en}}'))">
         <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
-        <span x-text="health.mode === 'demo' ? 'DEMO' : 'LIVE'">LIVE</span>
+        <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
       </span>
     </header>
 
@@ -131,6 +132,14 @@
               <span data-en="{{pages.admin.app.nav.viewSite.en}}" data-es="{{pages.admin.app.nav.viewSite.es}}">{{pages.admin.app.nav.viewSite.en}}</span>
             </a>
           </li>
+          {{#if preview.enabled}}
+          <li x-show="preview" x-cloak data-preview-ui>
+            <a class="min-h-12" href="{{preview.portfolioUrl}}" target="_blank" rel="noopener">
+              <i data-lucide="palette" class="icon" aria-hidden="true"></i>
+              <span data-en="{{preview.sidebarPortfolio.en}}" data-es="{{preview.sidebarPortfolio.es}}">{{preview.sidebarPortfolio.en}}</span>
+            </a>
+          </li>
+          {{/if}}
         </ul>
 
         <div class="space-y-3 border-t border-base-300 p-3">
@@ -138,7 +147,7 @@
             <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
             <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
           </div>
-          <p class="truncate px-1 text-xs text-base-content/60" x-text="session.email"></p>
+          <p class="truncate px-1 text-xs text-base-content/60" x-show="!preview" x-text="session.email"></p>
           <button class="btn btn-ghost btn-sm w-full justify-start" type="button" @click="adminLogout()">
             <i data-lucide="log-out" class="icon" aria-hidden="true"></i>
             <span data-en="{{pages.admin.app.logout.en}}" data-es="{{pages.admin.app.logout.es}}">{{pages.admin.app.logout.en}}</span>

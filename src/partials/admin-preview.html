@@ -1,0 +1,30 @@
+{{#if preview.enabled}}
+<div id="admin-preview-banner" class="border-b border-warning/40 bg-warning/15 px-3 py-2 sm:px-4 lg:px-6" x-show="preview" x-cloak data-preview-ui>
+  <div class="mx-auto flex max-w-[1400px] flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+    <p class="flex-1 text-sm leading-snug">
+      <span class="badge badge-secondary badge-sm mr-1 align-middle" :aria-label="lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}'">PREVIEW</span>
+      <span data-en="{{preview.banner.en}}" data-es="{{preview.banner.es}}">{{preview.banner.en}}</span>
+    </p>
+    <div class="flex shrink-0 gap-2">
+      <button type="button" class="btn sm:btn-sm" @click="resetPreview()" data-en="{{preview.reset.en}}" data-es="{{preview.reset.es}}">{{preview.reset.en}}</button>
+      <button type="button" class="btn btn-primary sm:btn-sm" @click="previewSignIn()" data-en="{{preview.signIn.en}}" data-es="{{preview.signIn.es}}">{{preview.signIn.en}}</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="admin-preview-welcome" class="modal" x-ref="previewWelcome" aria-labelledby="preview-welcome-title" data-preview-ui>
+  <div class="modal-box max-w-lg">
+    <h2 id="preview-welcome-title" class="font-display text-2xl font-medium tracking-tight" data-en="{{preview.welcome.heading.en}}" data-es="{{preview.welcome.heading.es}}">{{preview.welcome.heading.en}}</h2>
+    <p class="mt-3 text-sm leading-relaxed text-base-content/70" data-en="{{preview.welcome.body.en}}" data-es="{{preview.welcome.body.es}}">{{preview.welcome.body.en}}</p>
+    <div class="modal-action flex-col gap-2 sm:flex-row">
+      <a class="btn btn-outline" href="{{preview.portfolioUrl}}" target="_blank" rel="noopener" data-en="{{preview.welcome.portfolio.en}}" data-es="{{preview.welcome.portfolio.es}}">{{preview.welcome.portfolio.en}}</a>
+      <button type="button" class="btn btn-primary" @click="closePreviewWelcome()" data-en="{{preview.welcome.explore.en}}" data-es="{{preview.welcome.explore.es}}">{{preview.welcome.explore.en}}</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button aria-label="Close">close</button>
+  </form>
+</dialog>
+
+<span hidden data-preview-message="password" data-en="{{preview.passwordUnavailable.en}}" data-es="{{preview.passwordUnavailable.es}}"></span>
+{{/if}}

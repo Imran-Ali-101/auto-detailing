@@ -41,8 +41,39 @@
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
-<body class="min-h-svh bg-base-100 text-base-content antialiased" x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" :class="{ 'overflow-hidden': navOpen || dialogOpen }">
+<body class="min-h-svh bg-base-100 text-base-content antialiased" x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" data-preview-enabled="true" :class="{ 'overflow-hidden': navOpen || dialogOpen }">
 <!-- Admin pages use absolute /css and /js paths because they live under /admin/. -->
+
+<div id="admin-preview-banner" class="border-b border-warning/40 bg-warning/15 px-3 py-2 sm:px-4 lg:px-6" x-show="preview" x-cloak data-preview-ui>
+  <div class="mx-auto flex max-w-[1400px] flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+    <p class="flex-1 text-sm leading-snug">
+      <span class="badge badge-secondary badge-sm mr-1 align-middle" :aria-label="lang === 'es' ? 'Datos de ejemplo' : 'Preview data'">PREVIEW</span>
+      <span data-en="Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database." data-es="Panel de ejemplo. Todo aquí son datos de ejemplo. Los cambios se guardan solo en este navegador. Entra como admin para ver tu base de datos real.">Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database.</span>
+    </p>
+    <div class="flex shrink-0 gap-2">
+      <button type="button" class="btn sm:btn-sm" @click="resetPreview()" data-en="Reset sample data" data-es="Reiniciar datos de ejemplo">Reset sample data</button>
+      <button type="button" class="btn btn-primary sm:btn-sm" @click="previewSignIn()" data-en="Sign in" data-es="Entrar">Sign in</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="admin-preview-welcome" class="modal" x-ref="previewWelcome" aria-labelledby="preview-welcome-title" data-preview-ui>
+  <div class="modal-box max-w-lg">
+    <h2 id="preview-welcome-title" class="font-display text-2xl font-medium tracking-tight" data-en="Welcome to the preview" data-es="Bienvenido al panel de ejemplo">Welcome to the preview</h2>
+    <p class="mt-3 text-sm leading-relaxed text-base-content/70" data-en="This is a sample detailing dashboard with made-up orders. Try changing a status, adding a note or resetting the data. Everything stays in this browser." data-es="Este es un panel de ejemplo con órdenes inventadas. Prueba cambiar un estado, agregar una nota o reiniciar los datos. Todo se queda en este navegador.">This is a sample detailing dashboard with made-up orders. Try changing a status, adding a note or resetting the data. Everything stays in this browser.</p>
+    <div class="modal-action flex-col gap-2 sm:flex-row">
+      <a class="btn btn-outline" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener" data-en="Visit portfolio" data-es="Ver mi portafolio">Visit portfolio</a>
+      <button type="button" class="btn btn-primary" @click="closePreviewWelcome()" data-en="Explore the preview" data-es="Explorar el ejemplo">Explore the preview</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button aria-label="Close">close</button>
+  </form>
+</dialog>
+
+<span hidden data-preview-message="password" data-en="Not available in the preview" data-es="No disponible en el ejemplo"></span>
+
+
 
 <div class="drawer lg:drawer-open" data-admin-page="orders">
   <input id="admin-drawer" type="checkbox" class="drawer-toggle" x-model="navOpen">
@@ -59,9 +90,9 @@
       </div>
 
       <div class="flex items-center gap-1 sm:gap-2">
-        <span class="admin-mode-badge badge gap-1.5 border-base-300" x-show="health.loaded" x-cloak :class="health.mode === 'demo' ? 'badge-warning' : 'badge-success'" :aria-label="health.mode === 'demo' ? (lang === 'es' ? 'Datos de demostración' : 'Demo data') : (lang === 'es' ? 'Datos en vivo' : 'Live data')">
+        <span class="admin-mode-badge badge gap-1.5 border-base-300" x-show="preview || health.loaded" x-cloak :class="preview ? 'badge-secondary' : (health.mode === 'demo' ? 'badge-warning' : 'badge-success')" :aria-label="preview ? (lang === 'es' ? 'Datos de ejemplo' : 'Preview data') : (health.mode === 'demo' ? (lang === 'es' ? 'Datos de demostración' : 'Demo data') : (lang === 'es' ? 'Datos en vivo' : 'Live data'))">
           <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
-          <span x-text="health.mode === 'demo' ? 'DEMO' : 'LIVE'">LIVE</span>
+          <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
         </span>
 
         <button class="btn btn-square btn-ghost" type="button" @click="refreshOrders()" :disabled="orders.loading" :aria-label="lang === 'es' ? 'Actualizar' : 'Refresh'">
@@ -528,6 +559,14 @@
               <span data-en="View the site" data-es="Ver el sitio">View the site</span>
             </a>
           </li>
+
+          <li x-show="preview" x-cloak data-preview-ui>
+            <a class="min-h-12" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener">
+              <i data-lucide="palette" class="icon" aria-hidden="true"></i>
+              <span data-en="Want this design for your shop? See my portfolio" data-es="¿Quieres este diseño para tu taller? Mira mi portafolio">Want this design for your shop? See my portfolio</span>
+            </a>
+          </li>
+
         </ul>
 
         <div class="space-y-3 border-t border-base-300 p-3">
@@ -535,7 +574,7 @@
             <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
             <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
           </div>
-          <p class="truncate px-1 text-xs text-base-content/60" x-text="session.email"></p>
+          <p class="truncate px-1 text-xs text-base-content/60" x-show="!preview" x-text="session.email"></p>
           <button class="btn btn-ghost btn-sm w-full justify-start" type="button" @click="adminLogout()">
             <i data-lucide="log-out" class="icon" aria-hidden="true"></i>
             <span data-en="Sign out" data-es="Salir">Sign out</span>
@@ -715,7 +754,7 @@
                   <div class="ml-2 text-left">
                     <p class="text-sm font-medium" x-text="statusLabel(ev.status)"></p>
                     <p class="text-xs text-base-content/60" x-text="timeLabel(ev.created_at)"></p>
-                    <p class="mt-1 text-sm" x-show="ev.note" x-text="ev.note"></p>
+                    <p class="admin-event-note mt-1 text-sm" x-show="ev.note" x-text="ev.note"></p>
                     <p class="mt-1 inline-flex items-center gap-1 text-xs text-base-content/50" x-show="ev.customer_visible === false">
                       <i data-lucide="eye-off" class="icon h-3.5 w-3.5" aria-hidden="true"></i>
                       <span data-en="Hidden from the customer" data-es="Oculto para el cliente">Hidden from the customer</span>
@@ -792,6 +831,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+<script src="/js/preview-store.js" defer></script>
+<script src="/js/admin-data.js" defer></script>
 <script src="/js/admin.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
 <!-- Admin pages load no GSAP, Swiper or main.js. -->

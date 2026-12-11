@@ -1,0 +1,390 @@
+/*
+ * Gulf Standard preview store.
+ *
+ * One versioned localStorage document behind the client-side preview
+ * dashboard and the tracking page. Sections are kept separate so analytics,
+ * facebook and settings can be added later without touching orders.
+ *
+ *   gs_preview_v1 = {
+ *     version: 1,
+ *     seededAt, updatedAt,
+ *     sections: { orders: { items, events }, analytics: {}, facebook: {}, settings: {} }
+ *   }
+ *
+ * Nothing here talks to the API. Real tracking codes never read this store.
+ */
+(function () {
+  'use strict';
+
+  var KEY = 'gs_preview_v1';
+  var VERSION = 1;
+  var STATUS_FLOW = ['new', 'confirmed', 'checked_in', 'in_progress', 'quality_check', 'ready', 'completed'];
+  var STATUSES = STATUS_FLOW.concat(['cancelled']);
+  var NAMES = [
+    'Ana Martinez', 'Marco Ruiz', 'Priya Shah', 'Luis Ortega', 'Dana Brooks',
+    'Eli Thompson', 'Sofia Reyes', 'Noah Kim', 'Maya Patel', 'Carlos Vega',
+    'Grace Lee', 'Tomas Rivera', 'Jade Wilson', 'Omar Haddad'
+  ];
+  var VEHICLES = ['sedan', 'suv', 'truck'];
+  var SERVICES = ['wash', 'polish', 'ceramic', 'interior'];
+  var PACKAGES = ['essential', 'signature', 'ultimate'];
+  var WINDOWS = ['morning', 'midday', 'afternoon'];
+  var LOCATIONS = ['mobile', 'studio'];
+  var CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  var memoryRaw = null;
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function pad(n) {
+    return n < 10 ? '0' + n : String(n);
+  }
+
+  function isoDate(date) {
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+  }
+
+  function addDays(base, days) {
+    var copy = new Date(base.getTime());
+    copy.setDate(copy.getDate() + days);
+    return copy;
+  }
+
+  function stamp(date, hour) {
+    var copy = new Date(date.getTime());
+    copy.setHours(hour || 9, 15, 0, 0);
+    return copy.toISOString();
+  }
+
+  function pick(list, index) {
+    return list[index % list.length];
+  }
+
+  function randomCode() {
+    var code = '';
+    for (var i = 0; i < 4; i += 1) {
+      code += CODE_ALPHABET.charAt(Math.floor(Math.random() * CODE_ALPHABET.length));
+    }
+    return code;
+  }
+
+  function normalizeCode(value) {
+    return String(value == null ? '' : value).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
+  function readRaw() {
+    try {
+      return window.localStorage.getItem(KEY);
+    } catch (e) {
+      return memoryRaw;
+    }
+  }
+
+  function writeRaw(value) {
+    try {
+      window.localStorage.setItem(KEY, value);
+    } catch (e) {
+      memoryRaw = value;
+    }
+  }
+
+  function emptySections() {
+    return { orders: { items: [], events: {} }, analytics: {}, facebook: {}, settings: {} };
+  }
+
+  /* Migration path: keep orders written by an older flat shape, and fill any
+     section added in a later version with an empty object. */
+  function migrate(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var store = raw;
+    if (store.version !== VERSION || !store.sections || !Array.isArray(store.sections.orders && store.sections.orders.items)) {
+      var legacyItems = Array.isArray(store.orders) ? store.orders : (Array.isArray(store.items) ? store.items : null);
+      if (!legacyItems) return null;
+      store = {
+        version: VERSION,
+        seededAt: store.seededAt || new Date().toISOString(),
+        updatedAt: store.updatedAt || new Date().toISOString(),
+        sections: { orders: { items: legacyItems, events: store.events && typeof store.events === 'object' ? store.events : {} }, analytics: {}, facebook: {}, settings: {} }
+      };
+    }
+    var defaults = emptySections();
+    Object.keys(defaults).forEach(function (name) {
+      if (!store.sections[name] || typeof store.sections[name] !== 'object') store.sections[name] = defaults[name];
+    });
+    if (!Array.isArray(store.sections.orders.items)) store.sections.orders.items = [];
+    if (!store.sections.orders.events || typeof store.sections.orders.events !== 'object') store.sections.orders.events = {};
+    store.version = VERSION;
+    return store;
+  }
+
+  function eventRow(order, status, at, note, visible, who) {
+    return {
+      id: 'ev-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+      booking_id: order.id,
+      status: status,
+      note: note || '',
+      customer_visible: visible !== false,
+      changed_by: who || 'preview',
+      created_at: at
+    };
+  }
+
+  function seedOrder(index, now) {
+    var status = STATUSES[index % STATUSES.length];
+    var created = addDays(now, -(22 - index));
+    var code = 'GS-DEMO-' + randomCode();
+    var order = {
+      id: 'prev-' + (index + 1) + '-' + randomCode().toLowerCase(),
+      tracking_code: code,
+      name: pick(NAMES, index),
+      phone: '+1 (813) 555-01' + pad(10 + index),
+      email: index % 3 === 0 ? 'sample' + (index + 1) + '@example.com' : '',
+      vehicle: pick(VEHICLES, index),
+      service: pick(SERVICES, index + 1),
+      package: pick(PACKAGES, index),
+      coating: index % 4 === 0,
+      location_type: pick(LOCATIONS, index + 2),
+      preferred_date: isoDate(addDays(now, (index % 10) - 3)),
+      time_window: pick(WINDOWS, index),
+      notes: index % 4 === 1 ? 'Please call when you arrive.' : '',
+      status: status,
+      estimated_ready: isoDate(addDays(now, (index % 10) - 1)),
+      internal_notes: index % 5 === 2 ? 'Sample internal note.' : '',
+      lang: 'en',
+      created_at: stamp(created, 9 + (index % 6)),
+      updated_at: stamp(created, 16 + (index % 4))
+    };
+    var path = status === 'cancelled' ? ['new', 'cancelled'] : STATUS_FLOW.slice(0, STATUS_FLOW.indexOf(status) + 1);
+    var events = path.map(function (step, stepIndex) {
+      var note = step === 'new' ? 'Request received' : (step === 'cancelled' ? 'Cancelled by the studio' : 'Moved to ' + step);
+      return eventRow(order, step, new Date(created.getTime() + stepIndex * 6 * 60 * 60 * 1000).toISOString(), note, true, 'preview');
+    });
+    return { order: order, events: events };
+  }
+
+  function seed() {
+    var now = new Date();
+    var sections = emptySections();
+    for (var i = 0; i < 14; i += 1) {
+      var seeded = seedOrder(i, now);
+      sections.orders.items.push(seeded.order);
+      sections.orders.events[seeded.order.id] = seeded.events;
+    }
+    var store = {
+      version: VERSION,
+      seededAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      sections: sections
+    };
+    writeRaw(JSON.stringify(store));
+    return store;
+  }
+
+  function read() {
+    var raw = readRaw();
+    if (!raw) return seed();
+    try {
+      var migrated = migrate(JSON.parse(raw));
+      if (migrated) {
+        if (JSON.stringify(migrated) !== raw) writeRaw(JSON.stringify(migrated));
+        return migrated;
+      }
+    } catch (e) {
+      /* fall through to a fresh seed */
+    }
+    return seed();
+  }
+
+  function write(store) {
+    store.updatedAt = new Date().toISOString();
+    writeRaw(JSON.stringify(store));
+    return store;
+  }
+
+  function ensure() {
+    return read();
+  }
+
+  function reset() {
+    try {
+      window.localStorage.removeItem(KEY);
+    } catch (e) {
+      memoryRaw = null;
+    }
+    return seed();
+  }
+
+  function listOrders(filters) {
+    var store = read();
+    var options = filters || {};
+    var status = String(options.status || '').trim();
+    var q = String(options.q || '').trim().toLowerCase();
+    var date = String(options.date || '').trim();
+    var page = Math.max(1, parseInt(options.page, 10) || 1);
+    var perPage = Math.min(50, Math.max(1, parseInt(options.perPage, 10) || 20));
+
+    var items = store.sections.orders.items.filter(function (order) {
+      if (status && order.status !== status) return false;
+      if (date && order.preferred_date !== date) return false;
+      if (q) {
+        var haystack = [order.tracking_code, order.name, order.phone].join(' ').toLowerCase();
+        if (haystack.indexOf(q) === -1) return false;
+      }
+      return true;
+    }).sort(function (a, b) {
+      return String(b.created_at).localeCompare(String(a.created_at));
+    });
+
+    var offset = (page - 1) * perPage;
+    return {
+      ok: true,
+      items: clone(items.slice(offset, offset + perPage)),
+      page: page,
+      perPage: perPage,
+      hasMore: items.length > offset + perPage
+    };
+  }
+
+  function getOrder(id) {
+    var store = read();
+    var order = store.sections.orders.items.filter(function (item) { return item.id === id; })[0];
+    if (!order) return { ok: false, error: 'not_found', status: 404 };
+    var events = (store.sections.orders.events[id] || []).slice().sort(function (a, b) {
+      return String(a.created_at).localeCompare(String(b.created_at));
+    });
+    return { ok: true, booking: clone(order), events: clone(events) };
+  }
+
+  function updateOrder(id, payload) {
+    var store = read();
+    var body = payload || {};
+    var order = store.sections.orders.items.filter(function (item) { return item.id === id; })[0];
+    if (!order) return { ok: false, error: 'not_found', status: 404 };
+
+    var fields = {};
+    var nextStatus = null;
+    if (Object.prototype.hasOwnProperty.call(body, 'status')) {
+      nextStatus = STATUSES.indexOf(String(body.status)) === -1 ? null : String(body.status);
+      if (!nextStatus) fields.status = 'invalid';
+    }
+    if (Object.prototype.hasOwnProperty.call(body, 'estimatedReady')) {
+      var ready = body.estimatedReady;
+      if (ready != null && String(ready).trim() && !/^\d{4}-\d{2}-\d{2}$/.test(String(ready))) fields.estimatedReady = 'invalid';
+    }
+    if (Object.prototype.hasOwnProperty.call(body, 'internalNotes') && body.internalNotes != null && String(body.internalNotes).length > 2000) {
+      fields.internalNotes = 'too_long';
+    }
+    if (Object.keys(fields).length) return { ok: false, error: 'validation', fields: fields, status: 400 };
+
+    var previous = order.status;
+    if (nextStatus) order.status = nextStatus;
+    if (Object.prototype.hasOwnProperty.call(body, 'estimatedReady')) order.estimated_ready = String(body.estimatedReady || '').trim() || null;
+    if (Object.prototype.hasOwnProperty.call(body, 'internalNotes')) order.internal_notes = body.internalNotes == null ? null : String(body.internalNotes);
+    order.updated_at = new Date().toISOString();
+
+    if (nextStatus && nextStatus !== previous) {
+      var note = body.customerNote == null ? '' : String(body.customerNote).trim();
+      var visible = body.customerVisible === false ? false : true;
+      if (!store.sections.orders.events[id]) store.sections.orders.events[id] = [];
+      store.sections.orders.events[id].push(eventRow(order, nextStatus, order.updated_at, note, visible, 'preview'));
+    }
+
+    write(store);
+    return { ok: true, booking: clone(order) };
+  }
+
+  function summary() {
+    var store = read();
+    var counts = {};
+    STATUSES.forEach(function (status) { counts[status] = 0; });
+    var today = isoDate(new Date());
+    var todayNew = 0;
+    store.sections.orders.items.forEach(function (order) {
+      if (counts[order.status] != null) counts[order.status] += 1;
+      if (order.status === 'new' && String(order.created_at).slice(0, 10) === today) todayNew += 1;
+    });
+    return { ok: true, counts: counts, todayNew: todayNew };
+  }
+
+  function isDemoCode(code, prefix) {
+    var normalized = normalizeCode(code);
+    var head = normalizeCode(prefix || 'GS') + 'DEMO';
+    return normalized.indexOf(head) === 0;
+  }
+
+  function trackingOrder(code) {
+    var store = read();
+    var normalized = normalizeCode(code);
+    var order = store.sections.orders.items.filter(function (item) {
+      return normalizeCode(item.tracking_code) === normalized;
+    })[0];
+    if (!order) {
+      var now = new Date();
+      var status = 'new';
+      order = {
+        id: 'prev-track-' + normalized.toLowerCase(),
+        tracking_code: String(code || '').trim().toUpperCase(),
+        name: 'Sample Customer',
+        phone: '+1 (813) 555-0199',
+        email: '',
+        vehicle: 'sedan',
+        service: 'wash',
+        package: 'essential',
+        coating: false,
+        location_type: 'mobile',
+        preferred_date: isoDate(now),
+        time_window: 'morning',
+        notes: '',
+        status: status,
+        estimated_ready: isoDate(addDays(now, 1)),
+        internal_notes: '',
+        lang: 'en',
+        created_at: stamp(now, 9),
+        updated_at: stamp(now, 9)
+      };
+      store.sections.orders.items.push(order);
+      store.sections.orders.events[order.id] = [eventRow(order, status, order.created_at, 'Request received', true, 'preview')];
+      write(store);
+    }
+    var events = (store.sections.orders.events[order.id] || []).slice().sort(function (a, b) {
+      return String(a.created_at).localeCompare(String(b.created_at));
+    });
+    return { order: order, events: events };
+  }
+
+  function trackingFor(code) {
+    var found = trackingOrder(code);
+    var first = String(found.order.name || '').trim().split(/\s+/)[0] || '';
+    return {
+      ok: true,
+      tracking_code: found.order.tracking_code,
+      first_name: first,
+      vehicle: found.order.vehicle,
+      service: found.order.service,
+      location_type: found.order.location_type,
+      status: found.order.status,
+      estimated_ready: found.order.estimated_ready || null,
+      timeline: found.events.map(function (event) {
+        return { status: event.status, at: event.created_at, note: event.note };
+      }),
+      demo: true
+    };
+  }
+
+  window.GulfPreviewStore = {
+    KEY: KEY,
+    VERSION: VERSION,
+    STATUSES: STATUSES.slice(),
+    normalizeCode: normalizeCode,
+    ensure: ensure,
+    read: read,
+    reset: reset,
+    listOrders: listOrders,
+    getOrder: getOrder,
+    updateOrder: updateOrder,
+    summary: summary,
+    isDemoCode: isDemoCode,
+    trackingFor: trackingFor
+  };
+})();

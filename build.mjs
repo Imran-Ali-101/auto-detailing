@@ -45,11 +45,14 @@ const fontHref =
   '&display=swap';
 
 const adminLink = ['off', 'staff', 'demo'].includes(data.adminLink) ? data.adminLink : 'off';
+const previewEnabled = !data.preview || data.preview.enabled !== false;
 
 const context = {
   ...data,
+  previewEnabled: previewEnabled,
   adminLink: adminLink,
-  adminLinkDemo: adminLink === 'demo',
+  /* A preview link is itself preview UI: no preview, no link. */
+  adminLinkDemo: adminLink === 'demo' && previewEnabled,
   adminLinkStaff: adminLink === 'staff',
   year: new Date().getFullYear(),
   brand: {

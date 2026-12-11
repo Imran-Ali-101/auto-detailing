@@ -693,6 +693,83 @@ const site = {
     "prefix": "GS"
   },
   "adminLink": "off",
+  "preview": {
+    "enabled": true,
+    "portfolioUrl": "https://imran-ali-101.github.io/portfolio/",
+    "idleMs": 60000,
+    "loginButton": {
+      "en": "Preview the dashboard",
+      "es": "Ver el panel de ejemplo"
+    },
+    "loginNote": {
+      "en": "Sample data, saved only in this browser. Nothing is sent to a server.",
+      "es": "Datos de ejemplo, guardados solo en este navegador. Nada se envía a un servidor."
+    },
+    "banner": {
+      "en": "Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database.",
+      "es": "Panel de ejemplo. Todo aquí son datos de ejemplo. Los cambios se guardan solo en este navegador. Entra como admin para ver tu base de datos real."
+    },
+    "reset": {
+      "en": "Reset sample data",
+      "es": "Reiniciar datos de ejemplo"
+    },
+    "signIn": {
+      "en": "Sign in",
+      "es": "Entrar"
+    },
+    "badgeLabel": {
+      "en": "Preview data",
+      "es": "Datos de ejemplo"
+    },
+    "welcome": {
+      "heading": {
+        "en": "Welcome to the preview",
+        "es": "Bienvenido al panel de ejemplo"
+      },
+      "body": {
+        "en": "This is a sample detailing dashboard with made-up orders. Try changing a status, adding a note or resetting the data. Everything stays in this browser.",
+        "es": "Este es un panel de ejemplo con órdenes inventadas. Prueba cambiar un estado, agregar una nota o reiniciar los datos. Todo se queda en este navegador."
+      },
+      "portfolio": {
+        "en": "Visit portfolio",
+        "es": "Ver mi portafolio"
+      },
+      "explore": {
+        "en": "Explore the preview",
+        "es": "Explorar el ejemplo"
+      }
+    },
+    "sidebarPortfolio": {
+      "en": "Want this design for your shop? See my portfolio",
+      "es": "¿Quieres este diseño para tu taller? Mira mi portafolio"
+    },
+    "passwordUnavailable": {
+      "en": "Not available in the preview",
+      "es": "No disponible en el ejemplo"
+    },
+    "nudge": {
+      "heading": {
+        "en": "Curious how a shop manages bookings?",
+        "es": "¿Curioso cómo un taller maneja las reservas?"
+      },
+      "body": {
+        "en": "Try the admin preview.",
+        "es": "Prueba el panel de ejemplo."
+      },
+      "open": {
+        "en": "Open admin preview",
+        "es": "Abrir el panel de ejemplo"
+      },
+      "dismiss": {
+        "en": "Not now",
+        "es": "Ahora no"
+      }
+    },
+    "trackingNote": {
+      "en": "Preview code: this status comes from the sample dashboard in this browser.",
+      "es": "Código de ejemplo: este estado viene del panel de ejemplo en este navegador."
+    }
+  },
   "contact": {
     "phoneDisplay": "(813) 555-0147",
     "phoneHref": "+18135550147",
@@ -1125,8 +1202,8 @@ const site = {
       "es": "Admin"
     },
     "adminDemo": {
-      "en": "Admin demo",
-      "es": "Demo del admin"
+      "en": "Admin preview",
+      "es": "Panel de ejemplo"
     },
     "staffLogin": {
       "en": "Staff login",

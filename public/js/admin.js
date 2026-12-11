@@ -201,6 +201,9 @@
         sessionError: { kind: '', message: '' },
         login: { email: '', password: '', busy: false, error: '', notConfigured: false },
         health: { mode: '', adminReady: null, loaded: false },
+        preview: false,
+        previewEnabled: false,
+        _previewMessages: {},
         orders: {
           items: [],
           summary: { counts: {}, todayNew: 0 },
@@ -254,6 +257,12 @@
           this._timeMap = readLabelMap('.admin-labels-data [data-time-id]', 'data-time-id', 'data-label-en', 'data-label-es');
           this._loginMessages = this._readLoginMessages();
           this._sessionErrorMessages = this._readSessionErrorMessages();
+          this._previewMessages = this._readPreviewMessages();
+          this.previewEnabled = !!(window.AdminData && window.AdminData.previewEnabled);
+          this.preview = !!(window.AdminData && window.AdminData.isPreview());
+          if (!this.previewEnabled) {
+            document.querySelectorAll('[data-preview-ui]').forEach(function (el) { el.remove(); });
+          }
 
           window.addEventListener('storage', function (event) {
             if (event.key !== LANG_KEY) return;
@@ -276,7 +285,12 @@
           this.lang = savedLang;
           this.applyLang(this.lang);
           this.refreshIcons();
-          this.loadHealth();
+          if (this.preview) {
+            this.health.mode = 'preview';
+            this.health.loaded = true;
+          } else {
+            this.loadHealth();
+          }
 
           if (this._page === 'login') {
             this._initLogin();
@@ -320,6 +334,24 @@
           return this.lang === 'es' ? (entry.es || entry.en || '') : (entry.en || entry.es || '');
         },
 
+        _readPreviewMessages: function () {
+          var messages = {};
+          document.querySelectorAll('[data-preview-message]').forEach(function (el) {
+            var key = el.getAttribute('data-preview-message') || '';
+            if (!key) return;
+            messages[key] = {
+              en: el.getAttribute('data-en') || '',
+              es: el.getAttribute('data-es') || el.getAttribute('data-en') || ''
+            };
+          });
+          return messages;
+        },
+
+        _previewMessage: function (key) {
+          var entry = this._previewMessages[key] || {};
+          return this.lang === 'es' ? (entry.es || entry.en || '') : (entry.en || entry.es || '');
+        },
+
         _readSessionErrorMessages: function () {
           var messages = { unavailable: {}, server: {} };
           document.querySelectorAll('[data-session-error]').forEach(function (el) {
@@ -360,6 +392,53 @@
           this._initAdminPage();
         },
 
+        startPreview: function () {
+          if (!this.previewEnabled || !window.AdminData) return;
+          window.AdminData.enterPreview();
+          window.location.href = '/admin/index.html';
+        },
+
+        previewSignIn: function () {
+          if (window.AdminData) window.AdminData.exitPreview();
+          window.location.href = '/admin/login.html';
+        },
+
+        resetPreview: function () {
+          if (!this.preview || !window.AdminData) return;
+          window.AdminData.resetPreview();
+          window.location.reload();
+        },
+
+        showPreviewWelcome: function () {
+          if (!this.preview) return;
+          var seen = false;
+          try {
+            seen = window.sessionStorage.getItem('gs_preview_welcome') === '1';
+          } catch (e) {
+            seen = false;
+          }
+          if (seen) return;
+          try {
+            window.sessionStorage.setItem('gs_preview_welcome', '1');
+          } catch (e) {}
+          var self = this;
+          this.$nextTick(function () {
+            var dialog = self.$refs.previewWelcome;
+            if (dialog && typeof dialog.showModal === 'function' && !dialog.open) {
+              try {
+                dialog.showModal();
+              } catch (e) {
+                /* Leave the page usable if a browser refuses the dialog. */
+              }
+            }
+          });
+        },
+
+        closePreviewWelcome: function () {
+          var dialog = this.$refs && this.$refs.previewWelcome;
+          if (dialog && dialog.open && typeof dialog.close === 'function') dialog.close();
+        },
+
         /* The health payload is booleans and fixed words only: mode tells the
            header which data is on screen, admin_ready tells login whether the
            admin backend can work at all on this deployment. */
@@ -378,6 +457,10 @@
 
         _initLogin: function () {
           var self = this;
+          if (this.preview) {
+            this.refreshIcons();
+            return;
+          }
           requestJson('/api/admin/me', { method: 'GET' }).then(function (res) {
             if (res.ok && res.data && res.data.ok) {
               if (res.data.must_change_password) {
@@ -394,6 +477,16 @@
 
         _initAdminPage: function () {
           var self = this;
+          if (this.preview) {
+            this.session.mustChange = false;
+            if (this._page === 'orders') {
+              this.refreshOrders();
+              this.startAutoRefresh();
+            }
+            this.showPreviewWelcome();
+            this.refreshIcons();
+            return;
+          }
           this._loadSession().then(function (ok) {
             if (!ok) {
               self.refreshIcons();
@@ -445,6 +538,7 @@
         },
 
         _handleAuthError: function (status) {
+          if (this.preview) return false;
           if (status === 401) {
             window.location.replace('/admin/login.html');
             return true;
@@ -496,6 +590,10 @@
 
         adminLogin: function () {
           var self = this;
+          if (this.preview) {
+            window.AdminData.exitPreview();
+            this.preview = false;
+          }
           this.login.error = '';
           var email = safeText(this.login.email).trim().toLowerCase();
           var password = safeText(this.login.password);
@@ -531,6 +629,11 @@
         },
 
         adminLogout: function () {
+          if (this.preview) {
+            window.AdminData.exitPreview();
+            window.location.href = '/admin/login.html';
+            return;
+          }
           requestJson('/api/admin/logout', {
             method: 'POST',
             headers: { 'X-Admin-Action': '1' },
@@ -546,18 +649,12 @@
           var self = this;
           this.orders.loading = true;
           this.orders.error = '';
-          var params = [];
-          var status = safeText(this.orders.filters.status).trim();
-          var q = safeText(this.orders.filters.q).trim();
-          var date = safeText(this.orders.filters.date).trim();
-          var page = this.orders.filters.page || 1;
-          if (status) params.push('status=' + encodeURIComponent(status));
-          if (q) params.push('q=' + encodeURIComponent(q));
-          if (date) params.push('date=' + encodeURIComponent(date));
-          if (page > 1) params.push('page=' + encodeURIComponent(String(page)));
-          var url = '/api/admin/bookings' + (params.length ? ('?' + params.join('&')) : '');
-
-          return requestJson(url, { method: 'GET' }).then(function (res) {
+          return window.AdminData.listBookings({
+            status: safeText(this.orders.filters.status).trim(),
+            q: safeText(this.orders.filters.q).trim(),
+            date: safeText(this.orders.filters.date).trim(),
+            page: this.orders.filters.page || 1
+          }).then(function (res) {
             if (res.ok && res.data && res.data.ok) {
               self.orders.items = Array.isArray(res.data.items) ? res.data.items : [];
               self.orders.hasMore = !!res.data.hasMore;
@@ -576,7 +673,7 @@
 
         loadSummary: function () {
           var self = this;
-          return requestJson('/api/admin/summary', { method: 'GET' }).then(function (res) {
+          return window.AdminData.summary().then(function (res) {
             if (res.ok && res.data && res.data.ok) {
               self.orders.summary.counts = res.data.counts || {};
               self.orders.summary.todayNew = Number(res.data.todayNew || 0);
@@ -673,7 +770,7 @@
             }
           });
 
-          requestJson('/api/admin/bookings/' + encodeURIComponent(String(id)), { method: 'GET' }).then(function (res) {
+          window.AdminData.getBooking(id).then(function (res) {
             if (res.ok && res.data && res.data.ok && res.data.booking) {
               self._applyBookingDetail(res.data.booking, res.data.events || []);
               self.$nextTick(function () {
@@ -748,11 +845,7 @@
             internalNotes: safeText(this.orders.dirty.internalNotes)
           };
 
-          return requestJson('/api/admin/bookings/' + encodeURIComponent(String(this.orders.selected.id)), {
-            method: 'PATCH',
-            headers: { 'X-Admin-Action': '1' },
-            body: JSON.stringify(payload)
-          }).then(function (res) {
+          return window.AdminData.updateBooking(this.orders.selected.id, payload).then(function (res) {
             if (res.ok && res.data && res.data.ok && res.data.booking) {
               self.orders.selected = res.data.booking;
               self.orders.dirty.status = safeText(res.data.booking.status);
@@ -787,7 +880,7 @@
 
         _reloadSelectedEvents: function (id) {
           var self = this;
-          return requestJson('/api/admin/bookings/' + encodeURIComponent(String(id)), { method: 'GET' }).then(function (res) {
+          return window.AdminData.getBooking(id).then(function (res) {
             if (res.ok && res.data && res.data.ok) {
               if (res.data.booking) {
                 self.orders.selected = res.data.booking;
@@ -906,6 +999,10 @@
           var self = this;
           this.settings.error = '';
           this.settings.success = '';
+          if (this.preview) {
+            this.settings.error = this._previewMessage('password');
+            return;
+          }
           var currentPassword = safeText(this.settings.current);
           var newPassword = safeText(this.settings.next);
           var confirmPassword = safeText(this.settings.confirm);
