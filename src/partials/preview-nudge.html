@@ -1,5 +1,5 @@
 {{#if preview.enabled}}
-<div id="preview-nudge" class="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-[90] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:top-auto sm:w-[24rem] sm:translate-y-0" x-data="previewNudge" x-show="enabled && !blockedByDialog" x-cloak data-preview-ui @keydown.escape.window="open && close()">
+<div id="preview-nudge" class="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-[90] sm:inset-x-auto sm:bottom-[calc(env(safe-area-inset-bottom)+84px)] sm:right-6 sm:top-auto sm:w-[24rem] sm:translate-y-0 lg:bottom-6" x-data="previewNudge" x-show="enabled && !blockedByDialog" x-cloak data-preview-ui @keydown.escape.window="open && close()">
   <button id="preview-nudge-toggle" type="button" x-ref="circle" x-show="!open"
     x-transition:enter="motion-safe:transition motion-safe:duration-200 motion-safe:ease-out"
     x-transition:enter-start="opacity-0 scale-75"
