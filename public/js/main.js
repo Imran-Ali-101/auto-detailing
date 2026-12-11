@@ -658,6 +658,9 @@
             this.quote.displayMax = 0;
           }
 
+          if (!this.quote.vehicle) {
+            document.dispatchEvent(new CustomEvent('site:quote-start'));
+          }
           this.quote.vehicle = id;
           this.quote.vehicleEn = element.dataset.nameEn || '';
           this.quote.vehicleEs = element.dataset.nameEs || '';
@@ -694,6 +697,12 @@
           var self = this;
           window.clearTimeout(this._quoteTimer);
           this.quote.step = step;
+
+          if (step === 3 && this.quote.vehicle && this.quote.service) {
+            document.dispatchEvent(new CustomEvent('site:quote-result', {
+              detail: { vehicle: this.quote.vehicle, service: this.quote.service }
+            }));
+          }
 
           this.$nextTick(function () {
             self.quoteAnimateStep(step);
@@ -1315,6 +1324,11 @@
             idempotencyKey: b.idempotencyKey
           };
 
+          var visitorId = window.GSAnalytics && typeof window.GSAnalytics.visitorId === 'function'
+            ? window.GSAnalytics.visitorId()
+            : '';
+          if (visitorId) payload.visitor_id = visitorId;
+
           fetch('/api/bookings', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1338,6 +1352,12 @@
                 b.copied = false;
                 b.state = 'done';
                 self.bookingAnnounceSuccess();
+                document.dispatchEvent(new CustomEvent('site:booking-submit', {
+                  detail: {
+                    trackingCode: b.trackingCode,
+                    demo: b.demo
+                  }
+                }));
               } else {
                 b.state = 'error';
               }
@@ -1554,6 +1574,9 @@
           t.announce = '';
           t.busy = true;
           this.trackingSetMessage('');
+          document.dispatchEvent(new CustomEvent('site:track-lookup', {
+            detail: { code: code }
+          }));
 
           /* Preview codes are resolved in this browser; real codes never read
              localStorage and always go to the API. */

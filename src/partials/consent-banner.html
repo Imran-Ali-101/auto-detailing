@@ -1,0 +1,16 @@
+<div data-consent-banner hidden aria-hidden="true"
+  class="fixed z-[80] border border-line bg-paper text-ink rounded-lg p-5 text-sm leading-relaxed
+         left-1/2 -translate-x-1/2 bottom-[calc(140px+env(safe-area-inset-bottom))]
+         max-w-[calc(100%-32px)]
+         lg:left-6 lg:bottom-6 lg:inset-x-auto lg:translate-x-0 lg:max-w-[340px]">
+  <h2 id="consent-title" class="font-display text-lg font-semibold leading-snug text-ink" data-en="{{consent.banner.title.en}}" data-es="{{consent.banner.title.es}}">{{consent.banner.title.en}}</h2>
+  <p id="consent-body" class="mt-2 text-ink-soft" data-en="{{consent.banner.body.en}}" data-es="{{consent.banner.body.es}}">{{consent.banner.body.en}}</p>
+  <div class="mt-4 grid grid-cols-2 gap-3">
+    <button type="button" data-consent-accept class="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line-strong px-4 text-sm font-medium text-ink hover:border-teal hover:text-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" data-en="{{consent.banner.accept.en}}" data-es="{{consent.banner.accept.es}}">{{consent.banner.accept.en}}</button>
+    <button type="button" data-consent-decline class="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line-strong px-4 text-sm font-medium text-ink hover:border-teal hover:text-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" data-en="{{consent.banner.decline.en}}" data-es="{{consent.banner.decline.es}}">{{consent.banner.decline.en}}</button>
+  </div>
+  <p class="mt-3 text-xs text-ink-faint">
+    <a href="privacy.html" class="text-link" data-en="{{consent.banner.more.en}}" data-es="{{consent.banner.more.es}}">{{consent.banner.more.en}}</a>
+  </p>
+  <p id="consent-gpc-note" data-consent-gpc-note hidden class="mt-3 text-xs text-ink-faint" data-en="{{consent.banner.gpc.en}}" data-es="{{consent.banner.gpc.es}}">{{consent.banner.gpc.en}}</p>
+</div>

@@ -20,6 +20,34 @@ const site = {
     "title": "Gulf Standard | Auto detailing in Tampa, FL",
     "description": "A sample template for a premium auto detailing studio in Tampa, Florida. Paint, interior and protection work for cars that live outdoors."
   },
+  "consent": {
+    "banner": {
+      "title": {
+        "en": "We use simple analytics on this site",
+        "es": "Usamos analítica sencilla en este sitio"
+      },
+      "body": {
+        "en": "It helps us see which pages and links are useful, such as calls and WhatsApp messages. Nothing is sold and nothing identifies you.",
+        "es": "Nos ayuda a ver qué páginas y enlaces resultan útiles, como llamadas y mensajes de WhatsApp. No se vende nada y nada te identifica."
+      },
+      "accept": {
+        "en": "Accept",
+        "es": "Aceptar"
+      },
+      "decline": {
+        "en": "Decline",
+        "es": "Rechazar"
+      },
+      "more": {
+        "en": "Read our privacy notice",
+        "es": "Leer el aviso de privacidad"
+      },
+      "gpc": {
+        "en": "Your browser asks us not to track, so analytics stays off.",
+        "es": "Tu navegador pide que no te rastree, así que la analítica permanece desactivada."
+      }
+    }
+  },
   "pages": {
     "index": {
       "compare": true,
@@ -591,6 +619,118 @@ const site = {
           "es": "Rastrear"
         }
       }
+    },
+    "privacy": {
+      "seo": {
+        "title": "Privacy | Gulf Standard auto detailing in Tampa",
+        "description": "How Gulf Standard handles site information: what is collected, why, how long it is kept, and your choices. Sample text for a template shop, not legal advice."
+      },
+      "heading": {
+        "en": "Privacy",
+        "es": "Privacidad"
+      },
+      "updated": {
+        "en": "Updated December 2026",
+        "es": "Actualizado en diciembre de 2026"
+      },
+      "templateNote": {
+        "en": "This page is template text for a sample shop. The shop owner must review it with a lawyer before publishing. It is not legal advice.",
+        "es": "Esta página es texto de plantilla para un taller de ejemplo. El propietario del taller debe revisarla con un abogado antes de publicarla. No es un consejo legal."
+      },
+      "sections": [
+        {
+          "title": {
+            "en": "What we collect",
+            "es": "Qué recopilamos"
+          },
+          "body": [
+            {
+              "en": "We only collect what the site needs to work and to improve: page views, taps on Call and WhatsApp links, quote and booking requests, and tracking-page lookups.",
+              "es": "Solo recopilamos lo que el sitio necesita para funcionar y mejorar: visitas a páginas, toques en los enlaces de Llamar y WhatsApp, solicitudes de cotización y reserva, y consultas de la página de seguimiento."
+            },
+            {
+              "en": "Approximate location comes from Vercel headers at region or country level, not GPS. We also note device, browser, language, referrer and UTM tags, plus a masked IP address and daily-salted hashes that cannot be reversed to identify you.",
+              "es": "La ubicación aproximada proviene de encabezados de Vercel a nivel de región o país, no del GPS. También registramos dispositivo, navegador, idioma, remitente y etiquetas UTM, además de una dirección IP enmascarada y hashes con sal diario que no pueden revertirse para identificarte."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Why we collect it",
+            "es": "Por qué lo recopilamos"
+          },
+          "body": [
+            {
+              "en": "To keep the site working, to understand which pages and links are useful, and to respond to booking and quote requests.",
+              "es": "Para mantener el sitio funcionando, entender qué páginas y enlaces resultan útiles y responder a solicitudes de reserva y cotización."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Consent",
+            "es": "Consentimiento"
+          },
+          "body": [
+            {
+              "en": "Analytics is off until you accept. Accepting lets us count page views and clicks to call or WhatsApp so we can improve the site.",
+              "es": "La analítica está desactivada hasta que aceptes. Al aceptar, permitimos contar visitas a páginas y clics en Llamar o WhatsApp para mejorar el sitio."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "GPC and Do Not Track",
+            "es": "GPC y Do Not Track"
+          },
+          "body": [
+            {
+              "en": "If your browser sends Global Privacy Control or Do Not Track, we treat it as a decline: analytics stays off and no identifiers are created.",
+              "es": "Si tu navegador envía Global Privacy Control o Do Not Track, lo tratamos como una negativa: la analítica permanece desactivada y no se crean identificadores."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Retention",
+            "es": "Retención"
+          },
+          "body": [
+            {
+              "en": "Analytics data is kept for 190 days, then removed.",
+              "es": "Los datos de analítica se conservan durante 190 días y luego se eliminan."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "No selling, no fingerprinting",
+            "es": "No vendemos, no hacemos fingerprinting"
+          },
+          "body": [
+            {
+              "en": "We do not sell data to third parties. We do not use fingerprinting or other cross-site tracking techniques.",
+              "es": "No vendemos datos a terceros. No usamos huella digital ni otras técnicas de rastreo entre sitios."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Your choices",
+            "es": "Tus opciones"
+          },
+          "body": [
+            {
+              "en": "Use Accept or Decline on the banner, or the Privacy choices button in the footer, to change your mind at any time. Declining or using GPC keeps analytics off.",
+              "es": "Usa Aceptar o Rechazar en el banner, o el botón Opciones de privacidad en el pie de página, para cambiar de opinión cuando quieras. Rechazar o usar GPC mantiene la analítica desactivada."
+            },
+            {
+              "en": "Questions about this notice or your data? Contact the shop at its listed email and phone number, which are placeholders for the shop owner to fill in.",
+              "es": "¿Preguntas sobre este aviso o tus datos? Comunícate con el taller en su correo y teléfono de ejemplo, que son marcadores de posición para que el propietario los complete."
+            }
+          ]
+        }
+      ]
     },
     "admin": {
       "login": {
@@ -1202,6 +1342,14 @@ const site = {
       "talk": {
         "en": "Talk",
         "es": "Contacto"
+      },
+      "privacy": {
+        "en": "Privacy",
+        "es": "Privacidad"
+      },
+      "privacyChoices": {
+        "en": "Privacy choices",
+        "es": "Opciones de privacidad"
       }
     },
     "quote": {

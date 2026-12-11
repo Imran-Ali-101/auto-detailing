@@ -1,0 +1,35 @@
+{{> site-head}}
+<body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
+{{> site-header}}
+
+<main id="main">
+  <section class="page-hero wrap" aria-labelledby="privacy-title">
+    <h1 id="privacy-title" data-en="{{pages.privacy.heading.en}}" data-es="{{pages.privacy.heading.es}}">{{pages.privacy.heading.en}}</h1>
+    <p class="lede" data-en="{{pages.privacy.updated.en}}" data-es="{{pages.privacy.updated.es}}">{{pages.privacy.updated.en}}</p>
+  </section>
+
+  <section class="privacy-page wrap" aria-labelledby="privacy-title">
+    <div role="note" aria-label="Template notice" class="border border-line bg-bone rounded-lg p-5 mb-6 text-ink-soft text-sm leading-relaxed">
+      <p data-en="{{pages.privacy.templateNote.en}}" data-es="{{pages.privacy.templateNote.es}}">{{pages.privacy.templateNote.en}}</p>
+    </div>
+
+    {{#each pages.privacy.sections}}
+    <section aria-labelledby="section-{{@index}}">
+      <h2 id="section-{{@index}}" data-en="{{title.en}}" data-es="{{title.es}}">{{title.en}}</h2>
+      {{#each body}}
+      <p data-en="{{en}}" data-es="{{es}}">{{en}}</p>
+      {{/each}}
+    </section>
+    {{/each}}
+
+    <div class="privacy-choices mt-6">
+      <button type="button" data-privacy-choices class="btn btn-outline" data-en="{{ui.footer.privacyChoices.en}}" data-es="{{ui.footer.privacyChoices.es}}">{{ui.footer.privacyChoices.en}}</button>
+    </div>
+  </section>
+</main>
+
+{{> site-footer}}
+{{> mobile-bar}}
+{{> site-scripts}}
+</body>
+</html>

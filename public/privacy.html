@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      try {
+        var query = new URLSearchParams(window.location.search).get('lang');
+        var saved = null;
+        try { saved = window.localStorage.getItem('lang'); } catch (e) {}
+        var lang = query === 'es' || query === 'en'
+          ? query
+          : saved === 'es' || saved === 'en'
+            ? saved
+            : 'en';
+        root.lang = lang;
+        root.setAttribute('data-lang', lang);
+        if (lang !== 'en') {
+          root.classList.add('lang-pending');
+          window.setTimeout(function () { root.classList.remove('lang-pending'); }, 1200);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <title>Privacy | Gulf Standard auto detailing in Tampa</title>
+  <meta name="description" content="How Gulf Standard handles site information: what is collected, why, how long it is kept, and your choices. Sample text for a template shop, not legal advice.">
+
+  <meta property="og:title" content="Privacy | Gulf Standard auto detailing in Tampa">
+  <meta property="og:description" content="How Gulf Standard handles site information: what is collected, why, how long it is kept, and your choices. Sample text for a template shop, not legal advice.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gulf Standard">
+  <meta name="theme-color" content="#f1f2ec">
+  <meta name="gs-preview" content="true">
+  <meta name="gs-preview-idle" content="60000">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- human-web-design: allow type.font-import: font families are set in data/site.js and documented in DESIGN.md -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <!-- human-web-design: allow library.cdn: pinned versions are documented in DESIGN.md -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="js/tailwind.config.js"></script>
+
+
+
+  <link rel="stylesheet" href="css/brand.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+
+<body x-data="site" :class="{ 'overflow-hidden': menuOpen }" @keydown.escape.window="closeMenu(true)">
+  <a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+
+  <header class="site-header transition-colors duration-200" data-header :class="scrolled ? 'border-line' : 'border-transparent'">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="Gulf Standard home">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+        <span class="brand-name">Gulf Standard</span>
+      </a>
+
+      <nav class="nav" id="site-nav" aria-label="Main" :aria-label="lang === 'es' ? 'Principal' : 'Main'" :class="{ 'is-open': menuOpen }" @click="if ($event.target.closest('a')) menuOpen = false">
+        <ul class="nav-list">
+
+          <li><a href="services.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Services" data-es="Servicios">Services</span></a></li>
+
+          <li><a href="gallery.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Gallery" data-es="Galería">Gallery</span></a></li>
+
+          <li><a href="booking.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Booking" data-es="Reservar">Booking</span></a></li>
+
+          <li><a href="contact.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Contact" data-es="Contacto">Contact</span></a></li>
+
+          <li><a href="tracking.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Track your car" data-es="Rastrea tu auto">Track your car</span></a></li>
+
+        </ul>
+        <a class="nav-admin-link transition-colors duration-200 hover:text-teal" href="/admin/login.html" data-en="Admin preview" data-es="Panel de ejemplo">Admin preview</a>
+        <div class="lang" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('en')" :class="lang === 'en' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
+          <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('es')" :class="lang === 'es' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-primary btn-call transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" href="tel:+18135550147">
+          <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+          <span data-en="Call" data-es="Llamar">Call</span>
+          <span class="call-num">(813) 555-0147</span>
+        </a>
+        <button class="menu-btn transition-colors duration-200 hover:border-ink-faint active:bg-bone" type="button" @click="toggleMenu()" :aria-expanded="menuOpen" aria-controls="site-nav">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+
+<main id="main">
+  <section class="page-hero wrap" aria-labelledby="privacy-title">
+    <h1 id="privacy-title" data-en="Privacy" data-es="Privacidad">Privacy</h1>
+    <p class="lede" data-en="Updated December 2026" data-es="Actualizado en diciembre de 2026">Updated December 2026</p>
+  </section>
+
+  <section class="privacy-page wrap" aria-labelledby="privacy-title">
+    <div role="note" aria-label="Template notice" class="border border-line bg-bone rounded-lg p-5 mb-6 text-ink-soft text-sm leading-relaxed">
+      <p data-en="This page is template text for a sample shop. The shop owner must review it with a lawyer before publishing. It is not legal advice." data-es="Esta página es texto de plantilla para un taller de ejemplo. El propietario del taller debe revisarla con un abogado antes de publicarla. No es un consejo legal.">This page is template text for a sample shop. The shop owner must review it with a lawyer before publishing. It is not legal advice.</p>
+    </div>
+
+
+    <section aria-labelledby="section-0">
+      <h2 id="section-0" data-en="What we collect" data-es="Qué recopilamos">What we collect</h2>
+
+      <p data-en="We only collect what the site needs to work and to improve: page views, taps on Call and WhatsApp links, quote and booking requests, and tracking-page lookups." data-es="Solo recopilamos lo que el sitio necesita para funcionar y mejorar: visitas a páginas, toques en los enlaces de Llamar y WhatsApp, solicitudes de cotización y reserva, y consultas de la página de seguimiento.">We only collect what the site needs to work and to improve: page views, taps on Call and WhatsApp links, quote and booking requests, and tracking-page lookups.</p>
+
+      <p data-en="Approximate location comes from Vercel headers at region or country level, not GPS. We also note device, browser, language, referrer and UTM tags, plus a masked IP address and daily-salted hashes that cannot be reversed to identify you." data-es="La ubicación aproximada proviene de encabezados de Vercel a nivel de región o país, no del GPS. También registramos dispositivo, navegador, idioma, remitente y etiquetas UTM, además de una dirección IP enmascarada y hashes con sal diario que no pueden revertirse para identificarte.">Approximate location comes from Vercel headers at region or country level, not GPS. We also note device, browser, language, referrer and UTM tags, plus a masked IP address and daily-salted hashes that cannot be reversed to identify you.</p>
+
+    </section>
+
+    <section aria-labelledby="section-1">
+      <h2 id="section-1" data-en="Why we collect it" data-es="Por qué lo recopilamos">Why we collect it</h2>
+
+      <p data-en="To keep the site working, to understand which pages and links are useful, and to respond to booking and quote requests." data-es="Para mantener el sitio funcionando, entender qué páginas y enlaces resultan útiles y responder a solicitudes de reserva y cotización.">To keep the site working, to understand which pages and links are useful, and to respond to booking and quote requests.</p>
+
+    </section>
+
+    <section aria-labelledby="section-2">
+      <h2 id="section-2" data-en="Consent" data-es="Consentimiento">Consent</h2>
+
+      <p data-en="Analytics is off until you accept. Accepting lets us count page views and clicks to call or WhatsApp so we can improve the site." data-es="La analítica está desactivada hasta que aceptes. Al aceptar, permitimos contar visitas a páginas y clics en Llamar o WhatsApp para mejorar el sitio.">Analytics is off until you accept. Accepting lets us count page views and clicks to call or WhatsApp so we can improve the site.</p>
+
+    </section>
+
+    <section aria-labelledby="section-3">
+      <h2 id="section-3" data-en="GPC and Do Not Track" data-es="GPC y Do Not Track">GPC and Do Not Track</h2>
+
+      <p data-en="If your browser sends Global Privacy Control or Do Not Track, we treat it as a decline: analytics stays off and no identifiers are created." data-es="Si tu navegador envía Global Privacy Control o Do Not Track, lo tratamos como una negativa: la analítica permanece desactivada y no se crean identificadores.">If your browser sends Global Privacy Control or Do Not Track, we treat it as a decline: analytics stays off and no identifiers are created.</p>
+
+    </section>
+
+    <section aria-labelledby="section-4">
+      <h2 id="section-4" data-en="Retention" data-es="Retención">Retention</h2>
+
+      <p data-en="Analytics data is kept for 190 days, then removed." data-es="Los datos de analítica se conservan durante 190 días y luego se eliminan.">Analytics data is kept for 190 days, then removed.</p>
+
+    </section>
+
+    <section aria-labelledby="section-5">
+      <h2 id="section-5" data-en="No selling, no fingerprinting" data-es="No vendemos, no hacemos fingerprinting">No selling, no fingerprinting</h2>
+
+      <p data-en="We do not sell data to third parties. We do not use fingerprinting or other cross-site tracking techniques." data-es="No vendemos datos a terceros. No usamos huella digital ni otras técnicas de rastreo entre sitios.">We do not sell data to third parties. We do not use fingerprinting or other cross-site tracking techniques.</p>
+
+    </section>
+
+    <section aria-labelledby="section-6">
+      <h2 id="section-6" data-en="Your choices" data-es="Tus opciones">Your choices</h2>
+
+      <p data-en="Use Accept or Decline on the banner, or the Privacy choices button in the footer, to change your mind at any time. Declining or using GPC keeps analytics off." data-es="Usa Aceptar o Rechazar en el banner, o el botón Opciones de privacidad en el pie de página, para cambiar de opinión cuando quieras. Rechazar o usar GPC mantiene la analítica desactivada.">Use Accept or Decline on the banner, or the Privacy choices button in the footer, to change your mind at any time. Declining or using GPC keeps analytics off.</p>
+
+      <p data-en="Questions about this notice or your data? Contact the shop at its listed email and phone number, which are placeholders for the shop owner to fill in." data-es="¿Preguntas sobre este aviso o tus datos? Comunícate con el taller en su correo y teléfono de ejemplo, que son marcadores de posición para que el propietario los complete.">Questions about this notice or your data? Contact the shop at its listed email and phone number, which are placeholders for the shop owner to fill in.</p>
+
+    </section>
+
+
+    <div class="privacy-choices mt-6">
+      <button type="button" data-privacy-choices class="btn btn-outline" data-en="Privacy choices" data-es="Opciones de privacidad">Privacy choices</button>
+    </div>
+  </section>
+</main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-top">
+      <div class="footer-brand">
+        <p class="footer-mark">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+          <span>Gulf Standard</span>
+        </p>
+        <p class="footer-line" data-en="Paint, interior and protection for Tampa cars" data-es="Pintura, interiores y protección para autos de Tampa">Paint, interior and protection for Tampa cars</p>
+      </div>
+
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h2 data-en="Visit" data-es="Visita">Visit</h2>
+          <p>1200 Sample Street<br>Tampa, FL 33602</p>
+          <p class="muted" data-en="Placeholder address" data-es="Dirección de ejemplo">Placeholder address</p>
+        </div>
+
+        <div class="footer-col">
+          <h2 data-en="Hours" data-es="Horario">Hours</h2>
+          <p>
+            <span data-en="Mon to Fri, 8am to 5pm" data-es="Lun a Vie, 8am a 5pm">Mon to Fri, 8am to 5pm</span><br><span data-en="Saturday, 9am to 2pm" data-es="Sábado, 9am a 2pm">Saturday, 9am to 2pm</span><br><span data-en="Sunday, closed" data-es="Domingo, cerrado">Sunday, closed</span>
+          </p>
+        </div>
+
+        <div class="footer-col footer-talk">
+          <h2 data-en="Talk" data-es="Contacto">Talk</h2>
+          <p class="footer-talk-row">
+            <a href="tel:+18135550147" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">(813) 555-0147</a>
+            <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:border-copper-light hover:text-copper-light">WhatsApp</a>
+          </p>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="mailto:hello@gulf.example">hello@gulf.example</a>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="tracking.html" data-en="Track your car" data-es="Rastrea tu auto">Track your car</a>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="privacy.html" data-en="Privacy" data-es="Privacidad">Privacy</a>
+          <button type="button" class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" data-privacy-choices data-en="Privacy choices" data-es="Opciones de privacidad">Privacy choices</button>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="/admin/login.html" data-en="Admin login" data-es="Acceso del admin">Admin login</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap footer-base">
+      <p>© 2026 Gulf Standard</p>
+      <p data-en="Template preview. Names, numbers, prices and reviews are placeholders." data-es="Vista previa de plantilla. Nombres, números, precios y reseñas son de ejemplo.">Template preview. Names, numbers, prices and reviews are placeholders.</p>
+    </div>
+  </footer>
+
+  <nav class="mobile-bar" aria-label="Quick contact" :aria-label="lang === 'es' ? 'Contacto rápido' : 'Quick contact'">
+    <a href="tel:+18135550147" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+      <span data-en="Call" data-es="Llamar">Call</span>
+    </a>
+    <a href="https://wa.me/18135550147" target="_blank" rel="noopener" class="transition-colors duration-200 hover:bg-teal/5 active:bg-teal/10">
+      <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+      <span>WhatsApp</span>
+    </a>
+    <a class="bar-book transition-colors duration-200 hover:bg-teal-deep active:bg-teal-deep" href="booking.html">
+      <i data-lucide="calendar-days" class="icon" aria-hidden="true"></i>
+      <span data-en="Book" data-es="Reservar">Book</span>
+    </a>
+  </nav>
+
+
+<div id="preview-nudge" class="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-[90] sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-1/2 sm:w-[24rem] sm:-translate-y-1/2" x-data="previewNudge" x-show="enabled && !blockedByDialog" x-cloak data-preview-ui @keydown.escape.window="open && close()">
+  <button id="preview-nudge-toggle" type="button" x-ref="circle" x-show="!open"
+    x-transition:enter="motion-safe:transition motion-safe:duration-200 motion-safe:ease-out"
+    x-transition:enter-start="opacity-0 scale-75"
+    x-transition:enter-end="opacity-100 scale-100"
+    x-transition:leave="motion-safe:transition motion-safe:duration-150 motion-safe:ease-in"
+    x-transition:leave-start="opacity-100 scale-100"
+    x-transition:leave-end="opacity-0 scale-75"
+    class="ml-auto flex h-12 w-12 items-center justify-center rounded-full bg-teal text-paper shadow-lg motion-safe:transition motion-safe:duration-200 hover:bg-teal-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper"
+    :class="{ 'pointer-events-none opacity-0': blocked }"
+    @click="toggle()" :aria-expanded="open ? 'true' : 'false'" aria-controls="preview-nudge-card"
+    aria-label="Admin preview" data-aria-en="Admin preview" data-aria-es="Vista previa del admin">
+    <i data-lucide="layout-dashboard" class="h-5 w-5" aria-hidden="true"></i>
+  </button>
+
+  <section id="preview-nudge-card" x-ref="card" x-show="open" tabindex="-1" role="dialog" aria-modal="false" aria-labelledby="preview-nudge-title" aria-describedby="preview-nudge-body"
+    x-transition:enter="motion-safe:transition motion-safe:origin-bottom-right motion-safe:duration-300 motion-safe:ease-out"
+    x-transition:enter-start="opacity-0 scale-90 translate-y-2"
+    x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+    x-transition:leave="motion-safe:transition motion-safe:origin-bottom-right motion-safe:duration-200 motion-safe:ease-in"
+    x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+    x-transition:leave-end="opacity-0 scale-90 translate-y-2"
+    class="w-full rounded-[20px] border border-line bg-paper p-5 text-ink shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper"
+    @keydown.escape.prevent.stop="close()">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold text-copper" data-en="Preview" data-es="Vista previa">Preview</p>
+        <h2 id="preview-nudge-title" class="mt-1 font-display text-lg font-semibold leading-snug text-ink" data-en="Curious how a shop manages bookings?" data-es="¿Curioso cómo un taller maneja las reservas?">Curious how a shop manages bookings?</h2>
+        <p id="preview-nudge-body" class="mt-1 text-sm leading-relaxed text-ink-soft" data-en="Try the admin preview." data-es="Prueba el panel de ejemplo.">Try the admin preview.</p>
+      </div>
+      <button type="button" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-bone focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" @click="close()"
+        aria-label="Close" data-aria-en="Close" data-aria-es="Cerrar">
+        <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="mt-4 flex flex-col gap-2">
+      <a class="flex min-h-12 w-full items-center justify-center rounded-[10px] bg-teal px-4 text-center text-sm font-medium text-paper transition-colors hover:bg-teal-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" href="/admin/index.html" @click="enterPreview()"
+        data-en="Open admin preview" data-es="Abrir el panel de ejemplo">Open admin preview</a>
+      <button type="button" class="flex min-h-12 w-full items-center justify-center rounded-[10px] px-4 text-sm font-medium text-ink-soft transition-colors hover:bg-bone focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" @click="dismiss()"
+        data-en="Not now" data-es="Ahora no">Not now</button>
+    </div>
+  </section>
+</div>
+
+
+<div data-consent-banner hidden aria-hidden="true"
+  class="fixed z-[80] border border-line bg-paper text-ink rounded-lg p-5 text-sm leading-relaxed
+         left-1/2 -translate-x-1/2 bottom-[calc(140px+env(safe-area-inset-bottom))]
+         max-w-[calc(100%-32px)]
+         lg:left-6 lg:bottom-6 lg:inset-x-auto lg:translate-x-0 lg:max-w-[340px]">
+  <h2 id="consent-title" class="font-display text-lg font-semibold leading-snug text-ink" data-en="We use simple analytics on this site" data-es="Usamos analítica sencilla en este sitio">We use simple analytics on this site</h2>
+  <p id="consent-body" class="mt-2 text-ink-soft" data-en="It helps us see which pages and links are useful, such as calls and WhatsApp messages. Nothing is sold and nothing identifies you." data-es="Nos ayuda a ver qué páginas y enlaces resultan útiles, como llamadas y mensajes de WhatsApp. No se vende nada y nada te identifica.">It helps us see which pages and links are useful, such as calls and WhatsApp messages. Nothing is sold and nothing identifies you.</p>
+  <div class="mt-4 grid grid-cols-2 gap-3">
+    <button type="button" data-consent-accept class="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line-strong px-4 text-sm font-medium text-ink hover:border-teal hover:text-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" data-en="Accept" data-es="Aceptar">Accept</button>
+    <button type="button" data-consent-decline class="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line-strong px-4 text-sm font-medium text-ink hover:border-teal hover:text-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" data-en="Decline" data-es="Rechazar">Decline</button>
+  </div>
+  <p class="mt-3 text-xs text-ink-faint">
+    <a href="privacy.html" class="text-link" data-en="Read our privacy notice" data-es="Leer el aviso de privacidad">Read our privacy notice</a>
+  </p>
+  <p id="consent-gpc-note" data-consent-gpc-note hidden class="mt-3 text-xs text-ink-faint" data-en="Your browser asks us not to track, so analytics stays off." data-es="Tu navegador pide que no te rastree, así que la analítica permanece desactivada.">Your browser asks us not to track, so analytics stays off.</p>
+</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+
+
+
+  <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+  <script src="js/preview-store.js" defer></script>
+  <script src="js/analytics.js" defer></script>
+<script src="js/main.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
+  <script src="js/animations.js" defer></script>
+
+</body>
+</html>
