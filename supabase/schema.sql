@@ -47,6 +47,34 @@ create unique index if not exists bookings_idempotency_key_key on public.booking
 alter table public.bookings add column if not exists visitor_id uuid;
 create index if not exists bookings_visitor_id_idx on public.bookings (visitor_id);
 
+-- Meta Conversions API match data. client_ip/client_user_agent are stored
+-- ONLY when marketing_consent is true (the API enforces this on save); the
+-- daily purge cron nulls client_ip/client_user_agent/fbp/fbc once
+-- fb_sent_at (or created_at) is older than 190 days, and the admin
+-- DELETE /api/admin/facebook/booking/{id}/match-data action clears them
+-- immediately for one booking. The booking row itself is deleted with the
+-- booking. fb_status tracks the server Lead event: not_sent -> sent/failed,
+-- or skipped when the booking is too old (>7 days) for Meta to accept.
+alter table public.bookings add column if not exists marketing_consent boolean not null default false;
+alter table public.bookings add column if not exists consent_at timestamptz;
+alter table public.bookings add column if not exists fb_event_id text;
+alter table public.bookings add column if not exists fbp text;
+alter table public.bookings add column if not exists fbc text;
+alter table public.bookings add column if not exists client_ip text;
+alter table public.bookings add column if not exists client_user_agent text;
+alter table public.bookings add column if not exists fb_status text not null default 'not_sent';
+alter table public.bookings add column if not exists fb_sent_at timestamptz;
+alter table public.bookings add column if not exists fb_last_error text;
+
+alter table public.bookings drop constraint if exists bookings_fb_status_check;
+alter table public.bookings add constraint bookings_fb_status_check
+  check (fb_status in ('not_sent', 'sent', 'failed', 'skipped'));
+
+comment on column public.bookings.client_ip is 'Raw client IP for Meta matching; stored only when marketing_consent is true, nulled after 190 days by the daily cron.';
+comment on column public.bookings.client_user_agent is 'Raw user agent for Meta matching; stored only when marketing_consent is true, nulled after 190 days by the daily cron.';
+comment on column public.bookings.fbp is 'Meta _fbp cookie value when provided; nulled with the other match identifiers after 190 days or via the admin match-data delete.';
+comment on column public.bookings.fb_status is 'Meta Lead send state: not_sent, sent, failed, or skipped (too old to send).';
+
 -- Value checks. Drop-then-add so the script is safe to re-run.
 -- Map the old status set onto the new one before the constraint is replaced.
 update public.bookings set status = 'completed' where status = 'done';
@@ -123,6 +151,22 @@ create table if not exists public.rate_limits (
 comment on table public.rate_limits is 'Fixed-window abuse counters used by the API.';
 
 -- =========================================================================
+-- settings
+-- =========================================================================
+
+-- Key/value admin settings. Facebook keys: fb_pixel_id (Meta pixel id),
+-- fb_mode ('off' | 'manual' | 'auto'), fb_test_event_code (Events Manager
+-- test code). The Conversions API access token is NEVER stored here; it
+-- lives only in the META_CAPI_TOKEN environment variable on the server.
+create table if not exists public.settings (
+  key text primary key,
+  value text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+comment on table public.settings is 'Admin key/value settings (fb_pixel_id, fb_mode off/manual/auto, fb_test_event_code). Never holds secrets; the Meta token lives only in META_CAPI_TOKEN env.';
+
+-- =========================================================================
 -- Admin & booking bookkeeping upgrades
 -- =========================================================================
 
@@ -175,6 +219,42 @@ create index if not exists analytics_events_event_idx on public.analytics_events
 comment on table public.analytics_events is 'Privacy-safe analytics beacon events; masked IP and daily-salted hashes only, purged after 190 days.';
 
 -- =========================================================================
+-- facebook_events
+-- =========================================================================
+
+-- Log of every Meta Conversions API attempt (auto, manual admin send, test
+-- sends, and too-old skips). payload holds HASHED user_data plus event meta
+-- only -- never raw PII -- and response holds events_received/fbtrace_id.
+-- booking_id is uuid because bookings.id is uuid; set null keeps the log
+-- readable after a booking is deleted. Rows older than 190 days are deleted
+-- by the daily purge cron.
+create table if not exists public.facebook_events (
+  id bigserial primary key,
+  ts timestamptz not null default now(),
+  booking_id uuid references public.bookings(id) on delete set null,
+  event_name text not null,
+  event_id text,
+  source text not null,
+  status text not null,
+  payload jsonb not null default '{}'::jsonb,
+  response jsonb not null default '{}'::jsonb,
+  error text
+);
+
+alter table public.facebook_events drop constraint if exists facebook_events_source_check;
+alter table public.facebook_events add constraint facebook_events_source_check
+  check (source in ('browser', 'server', 'simulated'));
+
+alter table public.facebook_events drop constraint if exists facebook_events_status_check;
+alter table public.facebook_events add constraint facebook_events_status_check
+  check (status in ('sent', 'failed', 'skipped', 'simulated'));
+
+create index if not exists facebook_events_ts_idx on public.facebook_events (ts);
+create index if not exists facebook_events_booking_id_idx on public.facebook_events (booking_id);
+
+comment on table public.facebook_events is 'Meta Conversions API attempt log; hashed payload only, purged after 190 days.';
+
+-- =========================================================================
 -- Row Level Security
 -- =========================================================================
 
@@ -183,6 +263,8 @@ alter table public.booking_events enable row level security;
 alter table public.admins enable row level security;
 alter table public.rate_limits enable row level security;
 alter table public.analytics_events enable row level security;
+alter table public.settings enable row level security;
+alter table public.facebook_events enable row level security;
 
 -- No policies are created on purpose: the only writer is the server-side
 -- function in api/index.py, which uses the service role key and bypasses RLS.

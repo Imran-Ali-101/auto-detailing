@@ -9,6 +9,7 @@ Routes (the function sees the full request path):
     POST /api/t             privacy-safe analytics beacon (stage 1: collection)
     GET  /api/cron/analytics-purge  delete analytics older than the retention
     GET  /api/admin/analytics/*     authenticated analytics aggregates (stage 2)
+    */api/admin/facebook/*        admin Meta Conversions API (send/settings/logs)
 
 Environment (read on every request, never cached at import time):
 
@@ -17,6 +18,7 @@ Environment (read on every request, never cached at import time):
     SITE_ORIGIN                               enables CORS for the static site
     ANALYTICS_SALT                            daily salt for analytics IP/UA hashes
     CRON_SECRET                               bearer secret for the purge cron
+    META_CAPI_TOKEN                           Meta Conversions API token (server only)
 
 Missing Supabase settings put the API in demo mode, where nothing is written
 and the seeded sample orders are returned instead. Public docs and the OpenAPI
@@ -175,6 +177,26 @@ ANALYTICS_FUNNEL_STEPS = (
     "booking_submitted",
     "confirmed",
     "completed",
+)
+
+# Meta Conversions API (Graph API v27.0). The access token lives only in the
+# META_CAPI_TOKEN environment variable: it is read on each send and is never
+# logged, returned, or stored in the database.
+META_GRAPH_VERSION = "v27.0"
+META_GRAPH_BASE = "https://graph.facebook.com"
+FB_MODES = ("off", "manual", "auto")
+FB_SETTINGS_KEYS = ("fb_pixel_id", "fb_mode", "fb_test_event_code")
+FB_PIXEL_RE = re.compile(r"^[0-9]{10,20}$")
+FB_TEST_CODE_RE = re.compile(r"^[A-Za-z0-9_-]{4,40}$")
+FB_COOKIE_RE = re.compile(r"^[A-Za-z0-9._-]{1,200}$")
+FB_USER_AGENT_MAX = 512
+FB_MAX_EVENT_AGE = timedelta(days=7)
+FB_HASHED_USER_DATA_KEYS = ("em", "ph", "fn", "ln", "ct", "st", "zp", "country", "external_id")
+FB_MATCH_KEYS = FB_HASHED_USER_DATA_KEYS + (
+    "client_ip_address",
+    "client_user_agent",
+    "fbp",
+    "fbc",
 )
 
 # Substrings that mark a user agent as a bot/crawler/monitor rather than a
@@ -1328,6 +1350,14 @@ def validate_booking(body: dict[str, Any]) -> tuple[dict[str, Any], dict[str, st
         except ValueError:
             fields["visitor_id"] = "invalid"
 
+    # Optional Meta/marketing metadata. Unlike the fields above these never
+    # reject a booking: a malformed value is simply ignored (treated absent).
+    marketing_raw = body.get("marketing_consent", False)
+    marketing_consent = marketing_raw is True
+    fb_event_id = _analytics_uuid(body.get("fb_event_id"))
+    fbp = _fb_clean_cookie(body.get("fbp"))
+    fbc = _fb_clean_cookie(body.get("fbc"))
+
     values = {
         "name": name,
         "phone": phone,
@@ -1342,6 +1372,10 @@ def validate_booking(body: dict[str, Any]) -> tuple[dict[str, Any], dict[str, st
         "notes": notes or None,
         "lang": lang,
         "visitor_id": visitor_id,
+        "marketing_consent": marketing_consent,
+        "fb_event_id": fb_event_id,
+        "fbp": fbp,
+        "fbc": fbc,
     }
     return values, fields
 
@@ -1793,6 +1827,493 @@ _daily_salt = _analytics_daily_salt
 
 
 # ---------------------------------------------------------------------------
+# Facebook / Meta Conversions API
+#
+# Pure normalization and hashing first (unit-tested), then settings access,
+# the raw Graph sender, and one attempt orchestrator shared by the auto
+# booking flow and the manual admin send. The token is read from the
+# environment on each send and never logged or returned; only the hashed
+# payload (plus event meta) is written to the facebook_events log.
+# ---------------------------------------------------------------------------
+
+
+def _fb_clean_cookie(value: Any) -> str | None:
+    """Clean an _fbp/_fbc cookie value, or None when it is not safe to store."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text or len(text) > 200 or not FB_COOKIE_RE.fullmatch(text):
+        return None
+    return text
+
+
+def _fb_norm_email(value: Any) -> str:
+    return _text(value).lower()
+
+
+def _fb_norm_phone(value: Any) -> str:
+    digits = re.sub(r"[^0-9]", "", _text(value))
+    if len(digits) == 10:
+        return "1" + digits
+    return digits
+
+
+def _fb_split_name(full_name: Any) -> tuple[str, str]:
+    """(first, last) lower-cased words with punctuation removed."""
+    cleaned = "".join(ch for ch in _text(full_name).lower() if ch.isalnum() or ch.isspace())
+    words = cleaned.split()
+    if not words:
+        return "", ""
+    if len(words) == 1:
+        return words[0], ""
+    return words[0], words[-1]
+
+
+def _fb_norm_city(value: Any) -> str:
+    return "".join(ch for ch in _text(value).lower() if ch.isalnum())
+
+
+def _fb_norm_state(value: Any) -> str:
+    letters = [ch for ch in _text(value).lower() if ch.isalpha()]
+    return "".join(letters[:2])
+
+
+def _fb_norm_zip(value: Any) -> str:
+    return re.sub(r"[^0-9]", "", _text(value))[:5]
+
+
+def _fb_norm_country(value: Any) -> str:
+    letters = [ch for ch in _text(value).lower() if ch.isalpha()]
+    return "".join(letters[:2]) or "us"
+
+
+def _fb_sha256(value: Any) -> str:
+    """SHA-256 hex of an already-normalized value, or '' when empty."""
+    text = value if isinstance(value, str) else ""
+    if not text:
+        return ""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _fb_build_user_data(
+    booking: dict[str, Any],
+    *,
+    client_ip_address: Any = None,
+    client_user_agent: Any = None,
+    fbp: Any = None,
+    fbc: Any = None,
+) -> dict[str, Any]:
+    """Meta user_data: hashed match fields plus raw ip/ua/fbp/fbc, gaps omitted."""
+    source = booking if isinstance(booking, dict) else {}
+    data: dict[str, Any] = {}
+
+    def _add_hashed(key: str, normalized: str) -> None:
+        hashed = _fb_sha256(normalized)
+        if hashed:
+            data[key] = hashed
+
+    _add_hashed("em", _fb_norm_email(source.get("email")))
+    _add_hashed("ph", _fb_norm_phone(source.get("phone")))
+    first_name, last_name = _fb_split_name(source.get("name"))
+    _add_hashed("fn", first_name)
+    _add_hashed("ln", last_name)
+    _add_hashed("ct", _fb_norm_city(source.get("city")))
+    _add_hashed("st", _fb_norm_state(source.get("state")))
+    _add_hashed("zp", _fb_norm_zip(source.get("zip") or source.get("zip_code") or source.get("postal_code")))
+    _add_hashed("country", _fb_norm_country(source.get("country")))
+    external_raw = source.get("visitor_id") or source.get("tracking_code") or ""
+    _add_hashed("external_id", str(external_raw).strip().lower() if external_raw else "")
+
+    ip_value = client_ip_address if client_ip_address is not None else source.get("client_ip")
+    ip_text = _text(ip_value)
+    if ip_text and ip_text.lower() != "unknown":
+        data["client_ip_address"] = ip_text
+    ua_value = client_user_agent if client_user_agent is not None else source.get("client_user_agent")
+    ua_text = _text(ua_value)[:FB_USER_AGENT_MAX]
+    if ua_text:
+        data["client_user_agent"] = ua_text
+    for key, raw in (("fbp", fbp if fbp is not None else source.get("fbp")), ("fbc", fbc if fbc is not None else source.get("fbc"))):
+        cookie = _fb_clean_cookie(raw)
+        if cookie:
+            data[key] = cookie
+    return data
+
+
+_fb_user_data = _fb_build_user_data
+
+
+def _fb_build_event(
+    event_name: str,
+    booking: dict[str, Any] | None,
+    *,
+    event_time: int,
+    event_id: str,
+    event_source_url: str,
+    client_ip_address: Any = None,
+    client_user_agent: Any = None,
+    fbp: Any = None,
+    fbc: Any = None,
+    custom_data: dict[str, Any] | None = None,
+    user_data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """One Conversions API event (Lead by default via _fb_build_lead_event)."""
+    if user_data is None:
+        user_data = _fb_build_user_data(
+            booking or {},
+            client_ip_address=client_ip_address,
+            client_user_agent=client_user_agent,
+            fbp=fbp,
+            fbc=fbc,
+        )
+    return {
+        "event_name": event_name,
+        "event_time": int(event_time),
+        "event_id": event_id,
+        "action_source": "website",
+        "event_source_url": event_source_url,
+        "user_data": user_data,
+        "custom_data": dict(custom_data or {}),
+    }
+
+
+def _fb_build_lead_event(
+    booking: dict[str, Any],
+    *,
+    event_time: int,
+    event_id: str,
+    event_source_url: str,
+    client_ip_address: Any = None,
+    client_user_agent: Any = None,
+    fbp: Any = None,
+    fbc: Any = None,
+) -> dict[str, Any]:
+    return _fb_build_event(
+        "Lead",
+        booking,
+        event_time=event_time,
+        event_id=event_id,
+        event_source_url=event_source_url,
+        client_ip_address=client_ip_address,
+        client_user_agent=client_user_agent,
+        fbp=fbp,
+        fbc=fbc,
+        custom_data={"content_name": "booking", "currency": "usd"},
+    )
+
+
+def _fb_log_payload(event: dict[str, Any]) -> dict[str, Any]:
+    """Log-safe payload: event meta plus hashed user_data only, never raw PII."""
+    user_data = event.get("user_data") if isinstance(event.get("user_data"), dict) else {}
+    return {
+        "event_name": event.get("event_name", ""),
+        "event_time": event.get("event_time"),
+        "action_source": event.get("action_source", "website"),
+        "event_source_url": event.get("event_source_url", ""),
+        "user_data": {key: user_data[key] for key in FB_HASHED_USER_DATA_KEYS if key in user_data},
+        "custom_data": event.get("custom_data") or {},
+    }
+
+
+def _fb_data_quality(booking: dict[str, Any]) -> int:
+    """0-100 integer: share of Meta match params present for this booking."""
+    user_data = _fb_build_user_data(booking or {})
+    present = sum(1 for key in FB_MATCH_KEYS if key in user_data)
+    return int(round(100 * present / len(FB_MATCH_KEYS)))
+
+
+def _fb_token() -> str:
+    """The Conversions API token from the environment (never logged/returned)."""
+    return _clean_env(os.environ.get("META_CAPI_TOKEN", ""))
+
+
+def _fb_event_source_url(request: Request) -> str:
+    return _admin_origin(request) + "/booking.html"
+
+
+async def _fb_fetch_settings(db: SupabaseClient) -> dict[str, str]:
+    """Read the three fb_* settings keys; unknown modes fall back to 'off'."""
+    rows = await db.select(
+        "settings",
+        {
+            "select": "key,value",
+            "key": "in.(fb_pixel_id,fb_mode,fb_test_event_code)",
+        },
+    )
+    values: dict[str, str] = {}
+    for row in rows:
+        if isinstance(row, dict) and _text(row.get("key")) in FB_SETTINGS_KEYS:
+            values[_text(row.get("key"))] = _text(row.get("value"))
+    mode = values.get("fb_mode", "").lower()
+    return {
+        "pixel_id": values.get("fb_pixel_id", ""),
+        "mode": mode if mode in FB_MODES else "off",
+        "test_event_code": values.get("fb_test_event_code", ""),
+    }
+
+
+async def _fb_public_pixel_id() -> str:
+    """Pixel id for the public site, fail-closed to '' on any problem.
+
+    Demo mode (no Supabase settings) and database errors both return '' so
+    the public page keeps working and simply loads no pixel.
+    """
+    if is_demo():
+        return ""
+    try:
+        async with SupabaseClient.from_env() as db:
+            settings = await _fb_fetch_settings(db)
+    except Exception as exc:
+        logger.warning("facebook public config failed (%s)", type(exc).__name__)
+        return ""
+    return _text(settings.get("pixel_id"))
+
+
+async def _fb_save_settings(db: SupabaseClient, values: dict[str, str]) -> None:
+    """Upsert the three fb_* settings keys by select-then-insert/update."""
+    now = _iso_timestamp(_now_utc())
+    stored = {
+        "fb_pixel_id": values.get("pixel_id", ""),
+        "fb_mode": values.get("mode", "off"),
+        "fb_test_event_code": values.get("test_event_code", ""),
+    }
+    for key, value in stored.items():
+        existing = await db.select(
+            "settings",
+            {"select": "key", "key": f"eq.{key}", "limit": "1"},
+        )
+        if existing:
+            await db.update("settings", {"key": f"eq.{key}"}, {"value": value, "updated_at": now})
+        else:
+            await db.insert(
+                "settings",
+                {"key": key, "value": value, "updated_at": now},
+                returning=False,
+            )
+
+
+def _fb_is_too_old(created_at: Any, *, now: datetime | None = None) -> bool:
+    """True when a booking timestamp is more than 7 days in the past."""
+    parsed = _parse_timestamp(created_at) if isinstance(created_at, str) else None
+    if parsed is None and isinstance(created_at, datetime):
+        parsed = created_at
+    if parsed is None:
+        return False
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed < (now or _now_utc()) - FB_MAX_EVENT_AGE
+
+
+def _fb_meta_response(parsed: Any) -> dict[str, Any]:
+    if not isinstance(parsed, dict):
+        return {}
+    response: dict[str, Any] = {}
+    if "events_received" in parsed:
+        response["events_received"] = _int_or_zero(parsed.get("events_received"))
+    trace = _text(parsed.get("fbtrace_id"))
+    if trace:
+        response["fbtrace_id"] = trace[:200]
+    return response
+
+
+async def _fb_send_event(
+    event: dict[str, Any],
+    pixel_id: Any,
+    token: Any,
+    test_event_code: Any = None,
+) -> tuple[str, dict[str, Any], str]:
+    """Send one event to Meta. Returns (status, response, error_text).
+
+    Status is 'sent' or 'failed'; the error text is short (HTTP status plus
+    Meta's message, token-scrubbed) and the token is never logged or echoed.
+    No retries: callers decide whether a later manual retry is wanted.
+    """
+    pixel = _text(pixel_id)
+    clean_token = _clean_env(token if isinstance(token, str) else "")
+    code = _text(test_event_code)
+    if not pixel or not clean_token:
+        return "failed", {}, "not_configured"
+    body: dict[str, Any] = {"data": [event], "access_token": clean_token}
+    if code:
+        body["test_event_code"] = code
+    url = f"{META_GRAPH_BASE}/{META_GRAPH_VERSION}/{pixel}/events"
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            response = await client.post(url, json=body)
+    except Exception as exc:
+        return "failed", {}, f"network:{type(exc).__name__}"
+
+    try:
+        parsed = response.json()
+    except Exception:
+        parsed = None
+    meta_response = _fb_meta_response(parsed)
+    status_code = int(getattr(response, "status_code", 0) or 0)
+    if 200 <= status_code < 300:
+        received = meta_response.get("events_received")
+        if received is None or received > 0:
+            return "sent", meta_response, ""
+        return "failed", meta_response, f"http_{status_code}:events_received_0"
+    message = ""
+    if isinstance(parsed, dict):
+        error_obj = parsed.get("error")
+        if isinstance(error_obj, dict):
+            message = _text(error_obj.get("message"))
+        elif error_obj is not None:
+            message = _text(error_obj)
+    if clean_token and clean_token in message:
+        message = message.replace(clean_token, "[redacted]")
+    error_text = f"http_{status_code}: {message}" if message else f"http_{status_code}"
+    return "failed", meta_response, error_text.strip()[:300]
+
+
+async def _fb_attempt_booking_event(
+    booking: dict[str, Any],
+    *,
+    pixel_id: str,
+    token: str,
+    test_event_code: str | None = None,
+    event_source_url: str,
+) -> dict[str, Any]:
+    """Send (or skip, when too old) the Lead event for one booking, logging it.
+
+    Persists the event_id before sending and the outcome afterwards, so a
+    manual retry reuses the same dedupe id. Raises only on DB failures; Meta
+    failures are returned as a 'failed' result.
+    """
+    booking_id = str(booking.get("id") or "")
+    created_raw = booking.get("created_at")
+    created = _parse_timestamp(created_raw) if isinstance(created_raw, str) else None
+    event = _fb_build_lead_event(
+        booking,
+        event_time=int((created or _now_utc()).timestamp()),
+        event_id=_text(booking.get("fb_event_id")),
+        event_source_url=event_source_url,
+        client_ip_address=booking.get("client_ip"),
+        client_user_agent=booking.get("client_user_agent"),
+        fbp=booking.get("fbp"),
+        fbc=booking.get("fbc"),
+    )
+    if _fb_is_too_old(created_raw):
+        async with SupabaseClient.from_env() as db:
+            await db.update(
+                "bookings",
+                {"id": f"eq.{booking_id}"},
+                {"fb_status": "skipped", "fb_last_error": "too_old", "fb_sent_at": None},
+            )
+            await db.insert(
+                "facebook_events",
+                {
+                    "booking_id": booking_id or None,
+                    "event_name": "Lead",
+                    "event_id": _text(booking.get("fb_event_id")) or None,
+                    "source": "server",
+                    "status": "skipped",
+                    "payload": _fb_log_payload(event),
+                    "response": {},
+                    "error": "too_old",
+                },
+                returning=False,
+            )
+        return {
+            "booking_id": booking_id,
+            "status": "skipped",
+            "error": "too_old",
+            "event_id": _text(booking.get("fb_event_id")),
+            "response": {},
+        }
+
+    event_id = _text(event.get("event_id"))
+    if not event_id:
+        event_id = str(uuid.uuid4())
+        event["event_id"] = event_id
+        try:
+            async with SupabaseClient.from_env() as db:
+                await db.update(
+                    "bookings",
+                    {"id": f"eq.{booking_id}"},
+                    {"fb_event_id": event_id},
+                )
+        except Exception as exc:
+            # The outcome update below carries the same id; do not lose the send.
+            logger.warning("facebook event_id persist failed (%s)", type(exc).__name__)
+
+    status, meta_response, error = await _fb_send_event(
+        event, pixel_id, token, test_event_code
+    )
+    async with SupabaseClient.from_env() as db:
+        await db.update(
+            "bookings",
+            {"id": f"eq.{booking_id}"},
+            {
+                "fb_event_id": event_id,
+                "fb_status": status,
+                "fb_last_error": error or None,
+                "fb_sent_at": _iso_timestamp(_now_utc()) if status == "sent" else None,
+            },
+        )
+        await db.insert(
+            "facebook_events",
+            {
+                "booking_id": booking_id or None,
+                "event_name": "Lead",
+                "event_id": event_id,
+                "source": "server",
+                "status": status,
+                "payload": _fb_log_payload(event),
+                "response": meta_response,
+                "error": error or None,
+            },
+            returning=False,
+        )
+    return {
+        "booking_id": booking_id,
+        "status": status,
+        "error": error or None,
+        "event_id": event_id,
+        "response": meta_response,
+    }
+
+
+async def _fb_maybe_auto_send(
+    values: dict[str, Any], booking: dict[str, Any], request: Request
+) -> dict[str, Any] | None:
+    """Auto-mode send after a booking save; None when auto-send is not armed."""
+    if is_demo() or not values.get("marketing_consent"):
+        return None
+    async with SupabaseClient.from_env() as db:
+        settings = await _fb_fetch_settings(db)
+    token = _fb_token()
+    if settings["mode"] != "auto" or not settings["pixel_id"] or not token:
+        return None
+    event_booking = {
+        "id": booking.get("id"),
+        "tracking_code": booking.get("tracking_code") or "",
+        "created_at": booking.get("created_at"),
+        "name": values.get("name", ""),
+        "email": values.get("email") or "",
+        "phone": values.get("phone", ""),
+        "city": values.get("city", ""),
+        "state": values.get("state", ""),
+        "zip": values.get("zip", ""),
+        "country": values.get("country", ""),
+        "visitor_id": values.get("visitor_id"),
+        "fb_event_id": values.get("fb_event_id"),
+        "fbp": values.get("fbp"),
+        "fbc": values.get("fbc"),
+        "client_ip": booking.get("client_ip") or client_ip(request),
+        "client_user_agent": booking.get("client_user_agent")
+        or (_text(request.headers.get("user-agent", ""))[:FB_USER_AGENT_MAX] or None),
+    }
+    return await _fb_attempt_booking_event(
+        event_booking,
+        pixel_id=settings["pixel_id"],
+        token=token,
+        test_event_code=settings["test_event_code"] or None,
+        event_source_url=_fb_event_source_url(request),
+    )
+
+
+# ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
 
@@ -1894,6 +2415,21 @@ async def create_booking(request: Request) -> JSONResponse:
         "estimated_ready": None,
         "lang": values["lang"],
         "visitor_id": values["visitor_id"],
+        # Meta match data: IP/UA are stored only with marketing consent.
+        "marketing_consent": values["marketing_consent"],
+        "consent_at": _iso_timestamp(_now_utc()) if values["marketing_consent"] else None,
+        "fb_event_id": values["fb_event_id"],
+        "fbp": values["fbp"],
+        "fbc": values["fbc"],
+        "client_ip": client_ip(request) if values["marketing_consent"] else None,
+        "client_user_agent": (
+            _text(request.headers.get("user-agent", ""))[:FB_USER_AGENT_MAX] or None
+        )
+        if values["marketing_consent"]
+        else None,
+        "fb_status": "not_sent",
+        "fb_sent_at": None,
+        "fb_last_error": None,
     }
 
     try:
@@ -1917,6 +2453,12 @@ async def create_booking(request: Request) -> JSONResponse:
                 },
                 returning=False,
             )
+        # Meta auto-send is best-effort only: a Meta or DB hiccup here must
+        # never fail a booking that has already been saved.
+        try:
+            await _fb_maybe_auto_send(values, booking, request)
+        except Exception as exc:
+            logger.warning("facebook auto-send failed (%s)", type(exc).__name__)
     except DuplicateBooking as dup:
         # Lost the race to an identical submit: return the code that won, and
         # do not write another event row.
@@ -2227,7 +2769,11 @@ async def health() -> JSONResponse:
 
 @app.get("/api/cron/analytics-purge")
 async def purge_analytics(request: Request) -> Response:
-    """Delete analytics events older than ANALYTICS_RETENTION_DAYS.
+    """Retention purge, older than ANALYTICS_RETENTION_DAYS (190 days):
+
+    delete analytics_events and facebook_events rows, and clear the Meta
+    match identifiers (client_ip/client_user_agent/fbp/fbc) on bookings
+    whose fb_sent_at or created_at is older than the window.
 
     Protected by the CRON_SECRET bearer token Vercel Cron sends: unset secret
     is a 503, a missing/wrong token a 403. Demo mode and success both answer
@@ -2248,6 +2794,17 @@ async def purge_analytics(request: Request) -> Response:
     try:
         async with SupabaseClient.from_env() as db:
             await db.delete("analytics_events", {"ts": f"lt.{cutoff}"})
+            await db.update(
+                "bookings",
+                {"or": f"(fb_sent_at.lt.{cutoff},created_at.lt.{cutoff})"},
+                {
+                    "client_ip": None,
+                    "client_user_agent": None,
+                    "fbp": None,
+                    "fbc": None,
+                },
+            )
+            await db.delete("facebook_events", {"ts": f"lt.{cutoff}"})
     except Exception as exc:
         logger.warning("analytics purge failed (%s)", type(exc).__name__)
         return _server_error()
@@ -3203,6 +3760,538 @@ async def admin_analytics_visitor_detail(visitor_id: str, request: Request) -> J
             "events": events,
         }
     )
+
+
+# ---------------------------------------------------------------------------
+# Admin Facebook (Meta Conversions API)
+# ---------------------------------------------------------------------------
+
+
+def _fb_settings_payload(settings: dict[str, Any]) -> dict[str, Any]:
+    """Settings shape shared by GET/PUT: never the token, only whether set."""
+    return {
+        "ok": True,
+        "pixel_id": _text(settings.get("pixel_id")),
+        "mode": settings.get("mode") if settings.get("mode") in FB_MODES else "off",
+        "test_event_code": _text(settings.get("test_event_code")),
+        "token_set": bool(_fb_token()),
+    }
+
+
+def _fb_customer_item(row: dict[str, Any]) -> dict[str, Any]:
+    """Whitelist one booking to the customers shape (no IP/UA hashes)."""
+    return {
+        "booking_id": str(row.get("id") or ""),
+        "tracking_code": _text(row.get("tracking_code")),
+        "name": _text(row.get("name")),
+        "email": _text(row.get("email")),
+        "phone": _text(row.get("phone")),
+        "city": _analytics_text_or_none(row.get("city")),
+        "state": _analytics_text_or_none(row.get("state")),
+        "zip": _analytics_text_or_none(
+            row.get("zip") or row.get("zip_code") or row.get("postal_code")
+        ),
+        "country": _analytics_text_or_none(row.get("country")),
+        "created_at": _analytics_ts_text(row.get("created_at")),
+        "marketing_consent": _analytics_bool(row.get("marketing_consent")),
+        "consent_at": _analytics_ts_text(row.get("consent_at")),
+        "fb_status": _text(row.get("fb_status")) or "not_sent",
+        "fb_sent_at": _analytics_ts_text(row.get("fb_sent_at")),
+        "fb_last_error": _analytics_text_or_none(row.get("fb_last_error")),
+        "data_quality": _fb_data_quality(row),
+        "has_event_id": bool(_text(row.get("fb_event_id"))),
+        "too_old": _fb_is_too_old(row.get("created_at")),
+    }
+
+
+def _fb_event_item(row: dict[str, Any]) -> dict[str, Any]:
+    """Whitelist one facebook_events row; the payload is never returned."""
+    response = row.get("response")
+    booking_id = row.get("booking_id")
+    return {
+        "id": _analytics_int(row.get("id")),
+        "ts": _analytics_ts_text(row.get("ts")),
+        "booking_id": str(booking_id) if booking_id is not None else None,
+        "event_name": _text(row.get("event_name")),
+        "event_id": _analytics_text_or_none(row.get("event_id")),
+        "source": _text(row.get("source")),
+        "status": _text(row.get("status")),
+        "response": response if isinstance(response, dict) else {},
+        "error": _analytics_text_or_none(row.get("error")),
+    }
+
+
+async def _fb_has_test_event(db: SupabaseClient) -> bool:
+    test_rows = await db.select(
+        "facebook_events",
+        {"select": "id", "event_name": "like.Test*", "limit": "1"},
+    )
+    if test_rows:
+        return True
+    sent_rows = await db.select(
+        "facebook_events",
+        {"select": "id", "status": "eq.sent", "limit": "1"},
+    )
+    return bool(sent_rows)
+
+
+@app.get("/api/facebook/config")
+async def public_facebook_config() -> JSONResponse:
+    """Public pixel id for the browser pixel script.
+
+    No auth, Origin or CSRF requirement, and only the pixel id leaves the
+    server (never the mode, test code, or token). Always 200: demo mode and
+    database errors fail closed to an empty pixel id.
+    """
+    return json_response({"ok": True, "pixel_id": await _fb_public_pixel_id()})
+
+
+@app.get("/api/admin/facebook/overview")
+async def admin_facebook_overview(request: Request) -> JSONResponse:
+    """Pixel/mode/token presence, booking send counts and the latest event."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    settings: dict[str, Any] = {"pixel_id": "", "mode": "off", "test_event_code": ""}
+    counts = {"sent": 0, "failed": 0, "skipped": 0, "not_sent": 0}
+    last_event: dict[str, Any] | None = None
+    try:
+        async with SupabaseClient.from_env() as db:
+            settings = await _fb_fetch_settings(db)
+            booking_rows = await db.select("bookings", {"select": "fb_status"})
+            event_rows = await db.select(
+                "facebook_events",
+                {
+                    "select": "ts,event_name,status,event_id",
+                    "order": "ts.desc",
+                    "limit": "1",
+                },
+            )
+    except Exception as exc:
+        logger.warning("facebook overview failed (%s)", type(exc).__name__)
+        return _server_error()
+    for row in booking_rows:
+        status = _text(row.get("fb_status")) or "not_sent"
+        if status in counts:
+            counts[status] += 1
+    if event_rows:
+        latest = event_rows[0]
+        last_event = {
+            "ts": _analytics_ts_text(latest.get("ts")),
+            "event_name": _text(latest.get("event_name")),
+            "status": _text(latest.get("status")),
+            "event_id": _analytics_text_or_none(latest.get("event_id")),
+        }
+    return json_response(
+        {
+            "ok": True,
+            "pixel_id": settings["pixel_id"],
+            "token_set": bool(_fb_token()),
+            "mode": settings["mode"],
+            "counts": counts,
+            "last_event": last_event,
+        }
+    )
+
+
+@app.get("/api/admin/facebook/customers")
+async def admin_facebook_customers(request: Request) -> JSONResponse:
+    """Paginated bookings with match-data quality for the Facebook dashboard."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    paged = _analytics_page_params(request)
+    if isinstance(paged, JSONResponse):
+        return paged
+    page, per_page = paged
+    try:
+        async with SupabaseClient.from_env() as db:
+            rows = await db.select(
+                "bookings",
+                {
+                    "select": "*",
+                    "order": "created_at.desc",
+                    "limit": str(per_page + 1),
+                    "offset": str((page - 1) * per_page),
+                },
+            )
+    except Exception as exc:
+        logger.warning("facebook customers failed (%s)", type(exc).__name__)
+        return _server_error()
+    has_more = len(rows) > per_page
+    return json_response(
+        {
+            "ok": True,
+            "items": [_fb_customer_item(row) for row in rows[:per_page]],
+            "page": page,
+            "perPage": per_page,
+            "hasMore": has_more,
+        }
+    )
+
+
+@app.get("/api/admin/facebook/events")
+async def admin_facebook_events(request: Request) -> JSONResponse:
+    """Paginated facebook_events log (payload deliberately not selected)."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    paged = _analytics_page_params(request)
+    if isinstance(paged, JSONResponse):
+        return paged
+    page, per_page = paged
+    try:
+        async with SupabaseClient.from_env() as db:
+            rows = await db.select(
+                "facebook_events",
+                {
+                    "select": "id,ts,booking_id,event_name,event_id,source,status,response,error",
+                    "order": "ts.desc",
+                    "limit": str(per_page + 1),
+                    "offset": str((page - 1) * per_page),
+                },
+            )
+    except Exception as exc:
+        logger.warning("facebook events list failed (%s)", type(exc).__name__)
+        return _server_error()
+    has_more = len(rows) > per_page
+    return json_response(
+        {
+            "ok": True,
+            "items": [_fb_event_item(row) for row in rows[:per_page]],
+            "page": page,
+            "perPage": per_page,
+            "hasMore": has_more,
+        }
+    )
+
+
+@app.get("/api/admin/facebook/settings")
+async def admin_facebook_settings_get(request: Request) -> JSONResponse:
+    """Current Facebook settings (pixel/mode/test code, token presence only)."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    try:
+        async with SupabaseClient.from_env() as db:
+            settings = await _fb_fetch_settings(db)
+    except Exception as exc:
+        logger.warning("facebook settings load failed (%s)", type(exc).__name__)
+        return _server_error()
+    return json_response(_fb_settings_payload(settings))
+
+
+@app.put("/api/admin/facebook/settings")
+async def admin_facebook_settings_put(request: Request) -> JSONResponse:
+    """Validate and upsert the three fb_* settings keys."""
+    csrf_error = _require_admin_csrf(request)
+    if csrf_error is not None:
+        return csrf_error
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    body, body_error = await _read_json_body(request)
+    if body_error is not None:
+        return body_error
+    assert body is not None
+
+    fields: dict[str, str] = {}
+    pixel_raw = body.get("pixel_id")
+    pixel_id = _text(pixel_raw)
+    if pixel_raw is not None and not isinstance(pixel_raw, str):
+        fields["pixel_id"] = "invalid"
+    elif pixel_id and not FB_PIXEL_RE.fullmatch(pixel_id):
+        fields["pixel_id"] = "invalid"
+    mode_raw = body.get("mode")
+    mode = _text(mode_raw).lower()
+    if not isinstance(mode_raw, str) or mode not in FB_MODES:
+        fields["mode"] = "invalid"
+    test_raw = body.get("test_event_code")
+    test_code = _text(test_raw)
+    if test_raw is not None and not isinstance(test_raw, str):
+        fields["test_event_code"] = "invalid"
+    elif test_code and not FB_TEST_CODE_RE.fullmatch(test_code):
+        fields["test_event_code"] = "invalid"
+    if fields:
+        return _analytics_validation_error(fields)
+
+    settings = {"pixel_id": pixel_id, "mode": mode, "test_event_code": test_code}
+    try:
+        async with SupabaseClient.from_env() as db:
+            await _fb_save_settings(db, settings)
+    except Exception as exc:
+        logger.warning("facebook settings save failed (%s)", type(exc).__name__)
+        return _server_error()
+    return json_response(_fb_settings_payload(settings))
+
+
+@app.get("/api/admin/facebook/checklist")
+async def admin_facebook_checklist(request: Request) -> JSONResponse:
+    """Setup checklist steps with done flags and short, non-secret notes."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    settings: dict[str, Any] = {"pixel_id": "", "mode": "off", "test_event_code": ""}
+    has_test_event = False
+    try:
+        async with SupabaseClient.from_env() as db:
+            settings = await _fb_fetch_settings(db)
+            has_test_event = await _fb_has_test_event(db)
+    except Exception as exc:
+        logger.warning("facebook checklist failed (%s)", type(exc).__name__)
+        return _server_error()
+    pixel_done = bool(settings["pixel_id"])
+    token_done = bool(_fb_token())
+    steps = [
+        {
+            "id": "pixel_created",
+            "done": pixel_done,
+            "note": "" if pixel_done else "pixel_id is not set",
+        },
+        {
+            "id": "pixel_id_copied",
+            "done": pixel_done,
+            "note": "" if pixel_done else "pixel_id is not set",
+        },
+        {
+            "id": "token_added",
+            "done": token_done,
+            "note": "" if token_done else "META_CAPI_TOKEN is not set",
+        },
+        {
+            "id": "test_code",
+            "done": bool(settings["test_event_code"]),
+            "note": "" if settings["test_event_code"] else "test_event_code is not set",
+        },
+        {
+            "id": "test_event_sent",
+            "done": has_test_event,
+            "note": "" if has_test_event else "no test event sent yet",
+        },
+        {
+            "id": "domain_verified",
+            "done": False,
+            "note": "needs a domain the shop owns; a vercel.app subdomain cannot be verified",
+        },
+        {
+            "id": "consent_banner_live",
+            "done": bool(_clean_env(os.environ.get("SITE_ORIGIN", ""))),
+            "note": "Verify on the live site",
+        },
+    ]
+    return json_response({"ok": True, "steps": steps})
+
+
+@app.post("/api/admin/facebook/send")
+async def admin_facebook_send(request: Request) -> JSONResponse:
+    """Manually send Lead events for the given bookings, sequentially.
+
+    Per-item guard failures come back as skipped/not_found results with a
+    reason; only bookings that pass every guard produce a Meta attempt (and
+    a facebook_events log row). A booking already marked sent is never
+    re-sent; a failed one may be retried.
+    """
+    csrf_error = _require_admin_csrf(request)
+    if csrf_error is not None:
+        return csrf_error
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    if is_demo():
+        return _admin_not_configured()
+    body, body_error = await _read_json_body(request)
+    if body_error is not None:
+        return body_error
+    assert body is not None
+    ids_raw = body.get("booking_ids")
+    if not isinstance(ids_raw, list) or not (1 <= len(ids_raw) <= 100):
+        return _analytics_validation_error({"booking_ids": "invalid"})
+
+    try:
+        async with SupabaseClient.from_env() as db:
+            settings = await _fb_fetch_settings(db)
+    except Exception as exc:
+        logger.warning("facebook send settings load failed (%s)", type(exc).__name__)
+        return _server_error()
+    pixel_id = settings["pixel_id"]
+    token = _fb_token()
+
+    results: list[dict[str, Any]] = []
+    for raw_id in ids_raw:
+        booking_uuid = _analytics_uuid(raw_id) if isinstance(raw_id, str) else None
+        if booking_uuid is None:
+            results.append({"booking_id": raw_id, "status": "not_found", "error": "not_found"})
+            continue
+        try:
+            async with SupabaseClient.from_env() as db:
+                rows = await db.select(
+                    "bookings",
+                    {"select": "*", "id": f"eq.{booking_uuid}", "limit": "1"},
+                )
+        except Exception as exc:
+            logger.warning("facebook send booking load failed (%s)", type(exc).__name__)
+            return _server_error()
+        if not rows:
+            results.append(
+                {"booking_id": booking_uuid, "status": "not_found", "error": "not_found"}
+            )
+            continue
+        booking = rows[0]
+        if not _analytics_bool(booking.get("marketing_consent")):
+            results.append(
+                {"booking_id": booking_uuid, "status": "skipped", "error": "no_consent"}
+            )
+            continue
+        if not pixel_id:
+            results.append(
+                {"booking_id": booking_uuid, "status": "skipped", "error": "no_pixel"}
+            )
+            continue
+        if not token:
+            results.append(
+                {"booking_id": booking_uuid, "status": "skipped", "error": "no_token"}
+            )
+            continue
+        if _text(booking.get("fb_status")) == "sent":
+            results.append(
+                {"booking_id": booking_uuid, "status": "skipped", "error": "already_sent"}
+            )
+            continue
+        try:
+            outcome = await _fb_attempt_booking_event(
+                booking,
+                pixel_id=pixel_id,
+                token=token,
+                test_event_code=settings["test_event_code"] or None,
+                event_source_url=_fb_event_source_url(request),
+            )
+        except Exception as exc:
+            logger.warning("facebook manual send failed (%s)", type(exc).__name__)
+            results.append(
+                {"booking_id": booking_uuid, "status": "failed", "error": "send_failed"}
+            )
+            continue
+        item: dict[str, Any] = {"booking_id": booking_uuid, "status": outcome["status"]}
+        if outcome.get("error"):
+            item["error"] = outcome["error"]
+        results.append(item)
+    return json_response({"ok": True, "results": results})
+
+
+@app.post("/api/admin/facebook/test")
+async def admin_facebook_test(request: Request) -> JSONResponse:
+    """Send one sample Lead event with the configured test code, and log it."""
+    csrf_error = _require_admin_csrf(request)
+    if csrf_error is not None:
+        return csrf_error
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    if is_demo():
+        return _admin_not_configured()
+    body, body_error = await _read_json_body(request)
+    if body_error is not None:
+        return body_error
+    try:
+        async with SupabaseClient.from_env() as db:
+            settings = await _fb_fetch_settings(db)
+    except Exception as exc:
+        logger.warning("facebook test settings load failed (%s)", type(exc).__name__)
+        return _server_error()
+    token = _fb_token()
+    if not settings["pixel_id"] or not token:
+        return _admin_not_configured()
+
+    sample_booking = {
+        "name": "Test User",
+        "email": "test@example.com",
+        "phone": "813-555-0100",
+        "city": "Tampa",
+        "state": "FL",
+        "zip": "33601",
+        "country": "us",
+        "tracking_code": "TEST-EVENT",
+    }
+    event = _fb_build_lead_event(
+        sample_booking,
+        event_time=int(_now_utc().timestamp()),
+        event_id=str(uuid.uuid4()),
+        event_source_url=_fb_event_source_url(request),
+    )
+    status, meta_response, error = await _fb_send_event(
+        event,
+        settings["pixel_id"],
+        token,
+        settings["test_event_code"] or None,
+    )
+    try:
+        async with SupabaseClient.from_env() as db:
+            await db.insert(
+                "facebook_events",
+                {
+                    "booking_id": None,
+                    "event_name": event["event_name"],
+                    "event_id": event["event_id"],
+                    "source": "server",
+                    "status": status,
+                    "payload": _fb_log_payload(event),
+                    "response": meta_response,
+                    "error": error or None,
+                },
+                returning=False,
+            )
+    except Exception as exc:
+        logger.warning("facebook test log failed (%s)", type(exc).__name__)
+        return _server_error()
+    if status != "sent":
+        return json_response(
+            {"ok": False, "error": "meta_send_failed", "detail": error}, 502
+        )
+    return json_response(
+        {
+            "ok": True,
+            "events_received": _analytics_int(meta_response.get("events_received")),
+            "fbtrace_id": _analytics_text_or_none(meta_response.get("fbtrace_id")),
+        }
+    )
+
+
+@app.delete("/api/admin/facebook/booking/{booking_id}/match-data")
+async def admin_facebook_delete_match_data(
+    booking_id: str, request: Request
+) -> JSONResponse:
+    """Clear the stored Meta match identifiers for one booking (admin action)."""
+    csrf_error = _require_admin_csrf(request)
+    if csrf_error is not None:
+        return csrf_error
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    booking_uuid = _analytics_uuid(booking_id)
+    if booking_uuid is None:
+        return _not_found()
+    try:
+        async with SupabaseClient.from_env() as db:
+            rows = await db.select(
+                "bookings",
+                {"select": "id", "id": f"eq.{booking_uuid}", "limit": "1"},
+            )
+            if not rows:
+                return _not_found()
+            await db.update(
+                "bookings",
+                {"id": f"eq.{booking_uuid}"},
+                {
+                    "client_ip": None,
+                    "client_user_agent": None,
+                    "fbp": None,
+                    "fbc": None,
+                },
+            )
+    except Exception as exc:
+        logger.warning("facebook match-data delete failed (%s)", type(exc).__name__)
+        return _server_error()
+    return json_response({"ok": True})
 
 
 # ---------------------------------------------------------------------------
