@@ -8,6 +8,7 @@ Routes (the function sees the full request path):
     GET  /api/health        demo/live mode and a boolean per database table
     POST /api/t             privacy-safe analytics beacon (stage 1: collection)
     GET  /api/cron/analytics-purge  delete analytics older than the retention
+    GET  /api/admin/analytics/*     authenticated analytics aggregates (stage 2)
 
 Environment (read on every request, never cached at import time):
 
@@ -156,6 +157,25 @@ ANALYTICS_RATE_WINDOW_SECONDS = 60
 ANALYTICS_EXTRA_MAX_BYTES = 1024
 ANALYTICS_PATH_MAX = 300
 ANALYTICS_TEXT_MAX = 200
+
+# Admin analytics ranges (stage 2). Rolling ranges are inclusive UTC calendar
+# days ending today (UTC): 7d/30d are exact day counts and 6m is a rolling
+# 183-day window (~6 months, and inside the 190-day retention). Custom ranges
+# are validated against the retention span in _analytics_range_params.
+ANALYTICS_RANGES = ("7d", "30d", "6m", "custom")
+ANALYTICS_DEFAULT_RANGE = "30d"
+ANALYTICS_RANGE_DAYS = {"7d": 7, "30d": 30, "6m": 183}
+ANALYTICS_AGGREGATE_LIMIT = 100
+ANALYTICS_VISITOR_EVENTS_LIMIT = 500
+ANALYTICS_FUNNEL_STEPS = (
+    "visit",
+    "quote_started",
+    "quote_result",
+    "booking_opened",
+    "booking_submitted",
+    "confirmed",
+    "completed",
+)
 
 # Substrings that mark a user agent as a bot/crawler/monitor rather than a
 # person. Intentionally small and maintained here; "bot" alone catches most.
@@ -1097,6 +1117,21 @@ class SupabaseClient:
     async def delete(self, table: str, params: dict[str, str]) -> None:
         """DELETE rows matching params."""
         await self._request("DELETE", table, params=params, prefer="return=minimal")
+
+    async def rpc(self, name: str, params: dict[str, Any] | None = None) -> Any:
+        """POST /rest/v1/rpc/<name> with a JSON body of named arguments.
+
+        Same auth and error handling as every other call (see _request): the
+        service role key travels in headers only, and a failure raises
+        SupabaseError carrying the status/code, never the response body. The
+        function name is interpolated into the path, so it is restricted to a
+        plain SQL identifier; callers pass internal constants, never user
+        input. Parameter values go in the JSON body (parameterized by
+        PostgREST), never string-built into SQL.
+        """
+        if not re.fullmatch(r"[a-z_][a-z0-9_]*", name or ""):
+            raise SupabaseError(400)
+        return await self._request("POST", f"rpc/{name}", body=params or {})
 
 
 # ---------------------------------------------------------------------------
@@ -2602,6 +2637,572 @@ async def admin_summary(request: Request) -> JSONResponse:
             today_new += 1
 
     return json_response({"ok": True, "counts": counts, "todayNew": today_new})
+
+
+# ---------------------------------------------------------------------------
+# Admin analytics (stage 2): authenticated aggregates via SQL RPC only
+#
+# The dashboard never downloads raw analytics rows here. Every endpoint calls
+# a parameterized Postgres function (supabase/schema.sql) through
+# SupabaseClient.rpc and then whitelists/normalizes the returned fields, so
+# hashes or anything else unexpected in a row can never reach the response
+# (ip_masked is the only IP-derived field exposed). Ranges are inclusive UTC
+# calendar days: rolling ranges end today (UTC) and custom ranges must end by
+# today and span at most the retention window.
+# ---------------------------------------------------------------------------
+
+
+def _analytics_validation_error(fields: dict[str, str]) -> JSONResponse:
+    return json_response({"ok": False, "error": "validation", "fields": fields}, 400)
+
+
+def _analytics_range_params(request: Request) -> tuple[str, date, date] | JSONResponse:
+    """Resolve ?range=&start=&end= to (range, start, end) in UTC days, or a 400."""
+    fields: dict[str, str] = {}
+    range_name = _text(request.query_params.get("range", "")).lower() or ANALYTICS_DEFAULT_RANGE
+    if range_name not in ANALYTICS_RANGES:
+        return _analytics_validation_error({"range": "invalid"})
+
+    today = _now_utc().date()
+    if range_name != "custom":
+        days = ANALYTICS_RANGE_DAYS[range_name]
+        return range_name, today - timedelta(days=days - 1), today
+
+    start_raw = _text(request.query_params.get("start", ""))
+    end_raw = _text(request.query_params.get("end", ""))
+    start = _parse_iso_date(start_raw) if start_raw else None
+    end = _parse_iso_date(end_raw) if end_raw else None
+    if not start_raw:
+        fields["start"] = "required"
+    elif start is None:
+        fields["start"] = "invalid"
+    if not end_raw:
+        fields["end"] = "required"
+    elif end is None:
+        fields["end"] = "invalid"
+    if fields:
+        return _analytics_validation_error(fields)
+    assert start is not None and end is not None
+    if end < start:
+        fields["end"] = "before_start"
+    elif end > today:
+        fields["end"] = "future"
+    elif (end - start).days + 1 > ANALYTICS_RETENTION_DAYS:
+        fields["end"] = "too_long"
+    if fields:
+        return _analytics_validation_error(fields)
+    return range_name, start, end
+
+
+def _analytics_page_params(request: Request) -> tuple[int, int] | JSONResponse:
+    """Resolve ?page=&perPage= (defaults 1/20, perPage capped at 100), or a 400."""
+    fields: dict[str, str] = {}
+    page_raw = _text(request.query_params.get("page", "")) or "1"
+    per_page_raw = _text(request.query_params.get("perPage", "")) or "20"
+    try:
+        page = int(page_raw)
+    except ValueError:
+        page = 0
+    if page < 1:
+        fields["page"] = "invalid"
+        page = 1
+    try:
+        per_page = int(per_page_raw)
+    except ValueError:
+        per_page = 0
+    if per_page < 1 or per_page > 100:
+        fields["perPage"] = "invalid"
+        per_page = 20
+    if fields:
+        return _analytics_validation_error(fields)
+    return page, per_page
+
+
+async def _analytics_rpc_rows(name: str, params: dict[str, Any]) -> list[dict[str, Any]] | JSONResponse:
+    """Call one analytics RPC function and normalize its result to row dicts."""
+    try:
+        async with SupabaseClient.from_env() as db:
+            result = await db.rpc(name, params)
+    except Exception as exc:
+        logger.warning("admin analytics rpc failed (%s)", type(exc).__name__)
+        return _server_error()
+    if isinstance(result, dict):
+        return [result]
+    if isinstance(result, list):
+        return [row for row in result if isinstance(row, dict)]
+    return []
+
+
+def _analytics_int(value: Any) -> int:
+    """Int from a PostgREST number/string, or 0 when it is not numeric."""
+    if isinstance(value, bool):
+        return int(value)
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        try:
+            return int(float(value))
+        except (TypeError, ValueError):
+            return 0
+
+
+def _analytics_float_or_none(value: Any, low: float, high: float) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not (low <= number <= high):
+        return None
+    return round(number, 2)
+
+
+def _analytics_text_or_none(value: Any) -> str | None:
+    text = value.strip() if isinstance(value, str) else ""
+    return text[:ANALYTICS_TEXT_MAX] or None
+
+
+def _analytics_bool(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "1", "yes")
+    return False
+
+
+def _analytics_ts_text(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = value if isinstance(value, str) else str(value)
+    return text.strip() or None
+
+
+def _normalize_analytics_visitor(row: dict[str, Any]) -> dict[str, Any]:
+    """Whitelist one visitor row to the exact dashboard shape."""
+    return {
+        "visitor_id": _analytics_text_or_none(row.get("visitor_id")) or "",
+        "ip_masked": _text(row.get("ip_masked")),
+        "country": _analytics_text_or_none(row.get("country")),
+        "region": _analytics_text_or_none(row.get("region")),
+        "city": _analytics_text_or_none(row.get("city")),
+        "first_seen": _analytics_ts_text(row.get("first_seen")),
+        "last_seen": _analytics_ts_text(row.get("last_seen")),
+        "pages_viewed": _analytics_int(row.get("pages_viewed")),
+        "source": _text(row.get("source")) or "direct",
+        "device": _text(row.get("device")) or "other",
+        "booked": _analytics_bool(row.get("booked")),
+    }
+
+
+def _analytics_totals_from(row: dict[str, Any], prefix: str) -> dict[str, Any]:
+    visits = _analytics_int(row.get(f"{prefix}visits"))
+    visitors = _analytics_int(row.get(f"{prefix}visitors"))
+    sessions = _analytics_int(row.get(f"{prefix}sessions"))
+    bookings = _analytics_int(row.get(f"{prefix}bookings"))
+    conversion = round(bookings / visitors, 6) if visitors > 0 else 0.0
+    return {
+        "visits": visits,
+        "visitors": visitors,
+        "sessions": sessions,
+        "bookings": bookings,
+        "conversion": conversion,
+    }
+
+
+def _analytics_change(current: dict[str, Any], previous: dict[str, Any]) -> dict[str, Any]:
+    change: dict[str, Any] = {}
+    for key in ("visits", "visitors", "sessions", "bookings", "conversion"):
+        prior = float(previous.get(key) or 0)
+        change[key] = round((float(current.get(key) or 0) - prior) / prior, 6) if prior > 0 else 0.0
+    return change
+
+
+@app.get("/api/admin/analytics/summary")
+async def admin_analytics_summary(request: Request) -> JSONResponse:
+    """Totals for the range plus the equal-length previous range, with change."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    parsed = _analytics_range_params(request)
+    if isinstance(parsed, JSONResponse):
+        return parsed
+    range_name, start, end = parsed
+
+    rows = await _analytics_rpc_rows(
+        "analytics_summary_range",
+        {"p_start": start.isoformat(), "p_end": end.isoformat()},
+    )
+    if isinstance(rows, JSONResponse):
+        return rows
+    row = rows[0] if rows else {}
+    totals = _analytics_totals_from(row, "")
+    previous = _analytics_totals_from(row, "previous_")
+    return json_response(
+        {
+            "ok": True,
+            "range": range_name,
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "totals": totals,
+            "previous": previous,
+            "change": _analytics_change(totals, previous),
+        }
+    )
+
+
+@app.get("/api/admin/analytics/timeseries")
+async def admin_analytics_timeseries(request: Request) -> JSONResponse:
+    """Per-day visits/uniques for every day in the range (zero-filled)."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    parsed = _analytics_range_params(request)
+    if isinstance(parsed, JSONResponse):
+        return parsed
+    _range_name, start, end = parsed
+
+    rows = await _analytics_rpc_rows(
+        "analytics_timeseries_range",
+        {"p_start": start.isoformat(), "p_end": end.isoformat()},
+    )
+    if isinstance(rows, JSONResponse):
+        return rows
+
+    by_day: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        day = _text(row.get("day"))[:10]
+        if day:
+            by_day[day] = row
+    items: list[dict[str, Any]] = []
+    cursor = start
+    while cursor <= end:
+        row = by_day.get(cursor.isoformat(), {})
+        items.append(
+            {
+                "day": cursor.isoformat(),
+                "visits": _analytics_int(row.get("visits")),
+                "uniques": _analytics_int(row.get("uniques")),
+            }
+        )
+        cursor += timedelta(days=1)
+    return json_response({"ok": True, "items": items})
+
+
+@app.get("/api/admin/analytics/geo")
+async def admin_analytics_geo(request: Request) -> JSONResponse:
+    """Top country/region/city combinations by visits in the range."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    parsed = _analytics_range_params(request)
+    if isinstance(parsed, JSONResponse):
+        return parsed
+    _range_name, start, end = parsed
+
+    rows = await _analytics_rpc_rows(
+        "analytics_geo_range",
+        {
+            "p_start": start.isoformat(),
+            "p_end": end.isoformat(),
+            "p_limit": ANALYTICS_AGGREGATE_LIMIT,
+        },
+    )
+    if isinstance(rows, JSONResponse):
+        return rows
+    items = [
+        {
+            "country": _analytics_text_or_none(row.get("country")),
+            "region": _analytics_text_or_none(row.get("region")),
+            "city": _analytics_text_or_none(row.get("city")),
+            "lat": _analytics_float_or_none(row.get("lat"), -90.0, 90.0),
+            "lng": _analytics_float_or_none(row.get("lng"), -180.0, 180.0),
+            "visits": _analytics_int(row.get("visits")),
+            "uniques": _analytics_int(row.get("uniques")),
+        }
+        for row in rows[:ANALYTICS_AGGREGATE_LIMIT]
+    ]
+    return json_response({"ok": True, "items": items})
+
+
+@app.get("/api/admin/analytics/sources")
+async def admin_analytics_sources(request: Request) -> JSONResponse:
+    """Top UTM sources by visits in the range."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    parsed = _analytics_range_params(request)
+    if isinstance(parsed, JSONResponse):
+        return parsed
+    _range_name, start, end = parsed
+
+    rows = await _analytics_rpc_rows(
+        "analytics_sources_range",
+        {
+            "p_start": start.isoformat(),
+            "p_end": end.isoformat(),
+            "p_limit": ANALYTICS_AGGREGATE_LIMIT,
+        },
+    )
+    if isinstance(rows, JSONResponse):
+        return rows
+    items = [
+        {
+            "source": _analytics_text_or_none(row.get("source") or row.get("utm_source")),
+            "medium": _analytics_text_or_none(row.get("medium") or row.get("utm_medium")),
+            "campaign": _analytics_text_or_none(row.get("campaign") or row.get("utm_campaign")),
+            "visits": _analytics_int(row.get("visits")),
+            "uniques": _analytics_int(row.get("uniques")),
+        }
+        for row in rows[:ANALYTICS_AGGREGATE_LIMIT]
+    ]
+    return json_response({"ok": True, "items": items})
+
+
+@app.get("/api/admin/analytics/pages")
+async def admin_analytics_pages(request: Request) -> JSONResponse:
+    """Top paths by visits in the range."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    parsed = _analytics_range_params(request)
+    if isinstance(parsed, JSONResponse):
+        return parsed
+    _range_name, start, end = parsed
+
+    rows = await _analytics_rpc_rows(
+        "analytics_pages_range",
+        {
+            "p_start": start.isoformat(),
+            "p_end": end.isoformat(),
+            "p_limit": ANALYTICS_AGGREGATE_LIMIT,
+        },
+    )
+    if isinstance(rows, JSONResponse):
+        return rows
+    items = [
+        {
+            "path": _text(row.get("path")),
+            "visits": _analytics_int(row.get("visits")),
+            "uniques": _analytics_int(row.get("uniques")),
+        }
+        for row in rows[:ANALYTICS_AGGREGATE_LIMIT]
+    ]
+    return json_response({"ok": True, "items": items})
+
+
+@app.get("/api/admin/analytics/devices")
+async def admin_analytics_devices(request: Request) -> JSONResponse:
+    """Top browser/OS/device combinations by visits in the range."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    parsed = _analytics_range_params(request)
+    if isinstance(parsed, JSONResponse):
+        return parsed
+    _range_name, start, end = parsed
+
+    rows = await _analytics_rpc_rows(
+        "analytics_devices_range",
+        {
+            "p_start": start.isoformat(),
+            "p_end": end.isoformat(),
+            "p_limit": ANALYTICS_AGGREGATE_LIMIT,
+        },
+    )
+    if isinstance(rows, JSONResponse):
+        return rows
+    items = [
+        {
+            "browser": _analytics_text_or_none(row.get("browser")),
+            "os": _analytics_text_or_none(row.get("os")),
+            "device": _analytics_text_or_none(row.get("device")),
+            "visits": _analytics_int(row.get("visits")),
+            "uniques": _analytics_int(row.get("uniques")),
+        }
+        for row in rows[:ANALYTICS_AGGREGATE_LIMIT]
+    ]
+    return json_response({"ok": True, "items": items})
+
+
+@app.get("/api/admin/analytics/funnel")
+async def admin_analytics_funnel(request: Request) -> JSONResponse:
+    """Fixed funnel steps for the range, with per-step dropoff rates.
+
+    Event steps count distinct visitors; confirmed/completed count bookings
+    in those statuses. Dropoff rate is the share lost between consecutive
+    steps (1 - next/current, clamped to 0..1, 0 when the step is empty).
+    """
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    parsed = _analytics_range_params(request)
+    if isinstance(parsed, JSONResponse):
+        return parsed
+    _range_name, start, end = parsed
+
+    rows = await _analytics_rpc_rows(
+        "analytics_funnel_range",
+        {"p_start": start.isoformat(), "p_end": end.isoformat()},
+    )
+    if isinstance(rows, JSONResponse):
+        return rows
+
+    counts: dict[str, int] = {step: 0 for step in ANALYTICS_FUNNEL_STEPS}
+    for row in rows:
+        step = _text(row.get("id") or row.get("step"))
+        if step in counts:
+            counts[step] = _analytics_int(row.get("count", row.get("step_count")))
+    steps = [{"id": step, "count": counts[step]} for step in ANALYTICS_FUNNEL_STEPS]
+    dropoff: list[dict[str, Any]] = []
+    for current, following in zip(steps, steps[1:]):
+        from_count = int(current["count"])
+        to_count = int(following["count"])
+        if from_count > 0:
+            rate = max(0.0, min(1.0, 1.0 - (to_count / from_count)))
+        else:
+            rate = 0.0
+        dropoff.append(
+            {"from": current["id"], "to": following["id"], "rate": round(rate, 6)}
+        )
+    return json_response({"ok": True, "steps": steps, "dropoff": dropoff})
+
+
+@app.get("/api/admin/analytics/heatmap")
+async def admin_analytics_heatmap(request: Request) -> JSONResponse:
+    """Full day-of-week × hour visit grid (UTC) for the range, zero-filled."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    parsed = _analytics_range_params(request)
+    if isinstance(parsed, JSONResponse):
+        return parsed
+    _range_name, start, end = parsed
+
+    rows = await _analytics_rpc_rows(
+        "analytics_heatmap_range",
+        {"p_start": start.isoformat(), "p_end": end.isoformat()},
+    )
+    if isinstance(rows, JSONResponse):
+        return rows
+
+    by_slot: dict[tuple[int, int], int] = {}
+    for row in rows:
+        dow = _analytics_int(row.get("dow"))
+        hour = _analytics_int(row.get("hour"))
+        if 0 <= dow <= 6 and 0 <= hour <= 23:
+            by_slot[(dow, hour)] = _analytics_int(row.get("visits"))
+    items = [
+        {"dow": dow, "hour": hour, "visits": by_slot.get((dow, hour), 0)}
+        for dow in range(7)
+        for hour in range(24)
+    ]
+    return json_response({"ok": True, "items": items})
+
+
+@app.get("/api/admin/analytics/visitors")
+async def admin_analytics_visitors(request: Request) -> JSONResponse:
+    """Paginated visitor aggregates for the range, most recent activity first."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    parsed = _analytics_range_params(request)
+    if isinstance(parsed, JSONResponse):
+        return parsed
+    _range_name, start, end = parsed
+    paged = _analytics_page_params(request)
+    if isinstance(paged, JSONResponse):
+        return paged
+    page, per_page = paged
+
+    rows = await _analytics_rpc_rows(
+        "analytics_visitors_range",
+        {
+            "p_start": start.isoformat(),
+            "p_end": end.isoformat(),
+            "p_limit": per_page + 1,
+            "p_offset": (page - 1) * per_page,
+        },
+    )
+    if isinstance(rows, JSONResponse):
+        return rows
+    has_more = len(rows) > per_page
+    items = [_normalize_analytics_visitor(row) for row in rows[:per_page]]
+    return json_response(
+        {"ok": True, "items": items, "page": page, "perPage": per_page, "hasMore": has_more}
+    )
+
+
+@app.get("/api/admin/analytics/visitors/{visitor_id}")
+async def admin_analytics_visitor_detail(visitor_id: str, request: Request) -> JSONResponse:
+    """One visitor's aggregate plus their bounded event timeline in the range.
+
+    Raw rows are exposed only for this single, explicitly requested visitor.
+    """
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    parsed = _analytics_range_params(request)
+    if isinstance(parsed, JSONResponse):
+        return parsed
+    _range_name, start, end = parsed
+    visitor_uuid = _analytics_uuid(visitor_id)
+    if visitor_uuid is None:
+        return _analytics_validation_error({"visitor_id": "invalid"})
+
+    visitor_rows = await _analytics_rpc_rows(
+        "analytics_visitor_range",
+        {
+            "p_visitor_id": visitor_uuid,
+            "p_start": start.isoformat(),
+            "p_end": end.isoformat(),
+        },
+    )
+    if isinstance(visitor_rows, JSONResponse):
+        return visitor_rows
+    if not visitor_rows:
+        return _not_found()
+
+    event_rows = await _analytics_rpc_rows(
+        "analytics_visitor_events_range",
+        {
+            "p_visitor_id": visitor_uuid,
+            "p_start": start.isoformat(),
+            "p_end": end.isoformat(),
+            "p_limit": ANALYTICS_VISITOR_EVENTS_LIMIT,
+        },
+    )
+    if isinstance(event_rows, JSONResponse):
+        return event_rows
+
+    events: list[dict[str, Any]] = []
+    for row in event_rows:
+        extra_raw = row.get("extra")
+        extra: dict[str, Any] = extra_raw if isinstance(extra_raw, dict) else {}
+        events.append(
+            {
+                "ts": _analytics_ts_text(row.get("ts")),
+                "event": _text(row.get("event")),
+                "path": _text(row.get("path")),
+                "browser": _analytics_text_or_none(row.get("browser")),
+                "os": _analytics_text_or_none(row.get("os")),
+                "device": _analytics_text_or_none(row.get("device")),
+                "country": _analytics_text_or_none(row.get("country")),
+                "region": _analytics_text_or_none(row.get("region")),
+                "city": _analytics_text_or_none(row.get("city")),
+                "ip_masked": _text(row.get("ip_masked")),
+                "extra": extra,
+            }
+        )
+    return json_response(
+        {
+            "ok": True,
+            "visitor": _normalize_analytics_visitor(visitor_rows[0]),
+            "events": events,
+        }
+    )
 
 
 # ---------------------------------------------------------------------------

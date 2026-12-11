@@ -78,6 +78,7 @@ def make_fake_db(
     insert: Callable[[str, Any], Any] | None = None,
     update: Callable[[str, Any], Any] | None = None,
     delete: Callable[[str, Any], Any] | None = None,
+    rpc: Callable[[str, Any], Any] | None = None,
 ) -> tuple[type, list[tuple[str, str, Any]]]:
     calls: list[tuple[str, str, Any]] = []
     handlers: dict[str, Callable[[str, Any], Any] | None] = {
@@ -85,6 +86,7 @@ def make_fake_db(
         "insert": insert,
         "update": update,
         "delete": delete,
+        "rpc": rpc,
     }
 
     async def dispatch(method: str, table: str, payload: Any) -> Any:
@@ -116,6 +118,9 @@ def make_fake_db(
 
         async def delete(self, table: str, params: dict) -> None:
             await dispatch("delete", table, params)
+
+        async def rpc(self, name: str, params: dict | None = None) -> Any:
+            return await dispatch("rpc", name, params)
 
     return FakeSupabase, calls
 
@@ -187,6 +192,69 @@ def booking_body(**overrides: Any) -> dict[str, Any]:
     }
     body.update(overrides)
     return body
+
+
+# ---------------------------------------------------------------------------
+# Admin analytics helpers (stage 2)
+# ---------------------------------------------------------------------------
+
+ADMIN_ROW: dict[str, Any] = {
+    "id": "admin-1",
+    "email": "owner@example.com",
+    "password_hash": "unused-in-these-tests",
+    "token_version": 0,
+    "must_change_password": False,
+}
+
+FIXED_NOW = datetime(2026, 12, 11, 12, 0, tzinfo=timezone.utc)
+
+
+@pytest.fixture()
+def admin_env(db_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JWT_SECRET", "test-jwt-secret-for-admin-analytics")
+
+
+@pytest.fixture()
+def admin_headers(admin_env: None) -> dict[str, str]:
+    token = index._issue_admin_token({"id": "admin-1", "token_version": 0})
+    assert token
+    return {"Cookie": f"{index.ADMIN_COOKIE}={token}"}
+
+
+def make_admin_fake(
+    rpc: Callable[[str, Any], Any] | None = None,
+) -> tuple[type, list[tuple[str, str, Any]]]:
+    """Fake DB where the admins lookup succeeds and rpc is scripted per test."""
+
+    def select(table: str, params: Any) -> list[dict[str, Any]]:
+        if table == "admins":
+            return [dict(ADMIN_ROW)]
+        return []
+
+    return make_fake_db(select=select, rpc=rpc)
+
+
+def check_admin(response: Any, status: int) -> Any:
+    """Admin analytics responses are no-store + noindex + DENY framed."""
+    check_json(response, status)
+    assert response.headers.get("x-robots-tag") == "noindex"
+    assert response.headers.get("x-frame-options") == "DENY"
+    return response
+
+
+def fix_today_utc(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin 'today' (UTC) so rolling-range params are deterministic."""
+    monkeypatch.setattr(index, "_now_utc", lambda: FIXED_NOW)
+
+
+def assert_no_secrets(response: Any) -> None:
+    text = response.text
+    for needle in ("ip_hash", "ua_hash", "secret-hash-value", FULL_IP):
+        assert needle not in text, needle
+
+
+def admin_get(client: TestClient, url: str, headers: dict[str, str]) -> Any:
+    return client.get(url, headers=headers)
 
 
 # ---------------------------------------------------------------------------
@@ -803,3 +871,680 @@ def test_booking_invalid_visitor_id_is_400(
     assert body["error"] == "validation"
     assert body["fields"] == {"visitor_id": "invalid"}
     assert calls_of(calls, "insert", "bookings") == []
+
+
+# ---------------------------------------------------------------------------
+# Admin analytics endpoints (stage 2)
+# ---------------------------------------------------------------------------
+
+ADMIN_ANALYTICS_URLS = [
+    "/api/admin/analytics/summary?range=7d",
+    "/api/admin/analytics/timeseries?range=7d",
+    "/api/admin/analytics/geo?range=7d",
+    "/api/admin/analytics/sources?range=7d",
+    "/api/admin/analytics/pages?range=7d",
+    "/api/admin/analytics/devices?range=7d",
+    "/api/admin/analytics/funnel?range=7d",
+    "/api/admin/analytics/heatmap?range=7d",
+    "/api/admin/analytics/visitors?range=7d&page=1&perPage=20",
+    f"/api/admin/analytics/visitors/{VISITOR_ID}?range=7d",
+]
+
+
+@pytest.mark.parametrize("url", ADMIN_ANALYTICS_URLS)
+def test_admin_analytics_without_cookie_is_401(
+    client: TestClient, admin_env: None, monkeypatch: pytest.MonkeyPatch, url: str
+) -> None:
+    fake, calls = make_admin_fake(rpc=lambda name, params: [])
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    response = check_admin(client.get(url), 401)
+    assert response.json() == {"ok": False, "error": "unauthorized"}
+    assert calls == []
+
+
+def test_admin_analytics_bad_range_is_400(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake, calls = make_admin_fake(rpc=lambda name, params: [])
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    response = check_admin(admin_get(client, "/api/admin/analytics/summary?range=bogus", admin_headers), 400)
+    assert response.json() == {"ok": False, "error": "validation", "fields": {"range": "invalid"}}
+    assert calls_of(calls, "rpc") == []
+
+
+@pytest.mark.parametrize(
+    "query,expected_fields",
+    [
+        ("", {"start": "required", "end": "required"}),
+        ("&start=2026-12-01", {"end": "required"}),
+        ("&end=2026-12-01", {"start": "required"}),
+        ("&start=2026-13-01&end=2026-12-01", {"start": "invalid"}),
+        ("&start=not-a-date&end=2026-12-01", {"start": "invalid"}),
+        ("&start=2026-12-01&end=not-a-date", {"end": "invalid"}),
+        ("&start=2026-12-10&end=2026-12-01", {"end": "before_start"}),
+        ("&start=2026-12-01&end=2026-12-12", {"end": "future"}),
+        ("&start=2026-05-24&end=2026-12-11", {"end": "too_long"}),
+    ],
+)
+def test_admin_analytics_bad_custom_range_is_400(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    query: str,
+    expected_fields: dict[str, str],
+) -> None:
+    fake, calls = make_admin_fake(rpc=lambda name, params: [])
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    url = f"/api/admin/analytics/summary?range=custom{query}"
+    response = check_admin(admin_get(client, url, admin_headers), 400)
+    assert response.json() == {"ok": False, "error": "validation", "fields": expected_fields}
+    assert calls_of(calls, "rpc") == []
+
+
+@pytest.mark.parametrize(
+    "query,field",
+    [
+        ("page=0", "page"),
+        ("page=abc", "page"),
+        ("page=-1", "page"),
+        ("perPage=0", "perPage"),
+        ("perPage=101", "perPage"),
+        ("perPage=xyz", "perPage"),
+    ],
+)
+def test_admin_analytics_bad_pagination_is_400(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    query: str,
+    field: str,
+) -> None:
+    fake, calls = make_admin_fake(rpc=lambda name, params: [])
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    url = f"/api/admin/analytics/visitors?range=7d&{query}"
+    response = check_admin(admin_get(client, url, admin_headers), 400)
+    body = response.json()
+    assert body["error"] == "validation"
+    assert body["fields"][field] == "invalid"
+    assert calls_of(calls, "rpc") == []
+
+
+def test_admin_analytics_bad_visitor_uuid_is_400(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake, calls = make_admin_fake(rpc=lambda name, params: [])
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    response = check_admin(
+        admin_get(client, "/api/admin/analytics/visitors/not-a-uuid?range=7d", admin_headers),
+        400,
+    )
+    assert response.json() == {
+        "ok": False,
+        "error": "validation",
+        "fields": {"visitor_id": "invalid"},
+    }
+    assert calls_of(calls, "rpc") == []
+
+
+def test_admin_analytics_summary_happy_path_and_custom_range(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [
+        {
+            "visits": 10,
+            "visitors": 4,
+            "sessions": 5,
+            "bookings": 1,
+            "previous_visits": 5,
+            "previous_visitors": 2,
+            "previous_sessions": 3,
+            "previous_bookings": 0,
+            "ip_hash": "secret-hash-value",
+            "ua_hash": "secret-hash-value",
+        }
+    ]
+    fake, calls = make_admin_fake(rpc=lambda name, params: rows)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    response = check_admin(
+        admin_get(client, "/api/admin/analytics/summary?range=7d", admin_headers), 200
+    )
+    assert_no_secrets(response)
+    assert response.json() == {
+        "ok": True,
+        "range": "7d",
+        "start": "2026-12-05",
+        "end": "2026-12-11",
+        "totals": {"visits": 10, "visitors": 4, "sessions": 5, "bookings": 1, "conversion": 0.25},
+        "previous": {"visits": 5, "visitors": 2, "sessions": 3, "bookings": 0, "conversion": 0.0},
+        "change": {
+            "visits": 1.0,
+            "visitors": 1.0,
+            "sessions": 0.666667,
+            "bookings": 0.0,
+            "conversion": 0.0,
+        },
+    }
+    rpc_calls = calls_of(calls, "rpc", "analytics_summary_range")
+    assert len(rpc_calls) == 1
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11"}
+
+    custom = check_admin(
+        admin_get(
+            client,
+            "/api/admin/analytics/summary?range=custom&start=2026-12-01&end=2026-12-07",
+            admin_headers,
+        ),
+        200,
+    )
+    assert custom.json()["range"] == "custom"
+    assert custom.json()["start"] == "2026-12-01"
+    assert custom.json()["end"] == "2026-12-07"
+    rpc_calls = calls_of(calls, "rpc", "analytics_summary_range")
+    assert rpc_calls[1][2] == {"p_start": "2026-12-01", "p_end": "2026-12-07"}
+
+
+def test_admin_analytics_default_range_is_30d_utc(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake, calls = make_admin_fake(rpc=lambda name, params: [])
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    response = check_admin(admin_get(client, "/api/admin/analytics/timeseries", admin_headers), 200)
+    items = response.json()["items"]
+    assert len(items) == 30
+    assert items[0]["day"] == "2026-11-12"
+    assert items[-1]["day"] == "2026-12-11"
+    rpc_calls = calls_of(calls, "rpc", "analytics_timeseries_range")
+    assert rpc_calls[0][2] == {"p_start": "2026-11-12", "p_end": "2026-12-11"}
+
+
+def test_admin_analytics_timeseries_happy_path_fills_zero_days(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [
+        {"day": "2026-12-05", "visits": "3", "uniques": 2, "ip_hash": "secret-hash-value"},
+        {"day": "2026-12-07", "visits": 1, "uniques": 1},
+    ]
+    fake, calls = make_admin_fake(rpc=lambda name, params: rows)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    response = check_admin(
+        admin_get(client, "/api/admin/analytics/timeseries?range=7d", admin_headers), 200
+    )
+    assert_no_secrets(response)
+    assert response.json() == {
+        "ok": True,
+        "items": [
+            {"day": "2026-12-05", "visits": 3, "uniques": 2},
+            {"day": "2026-12-06", "visits": 0, "uniques": 0},
+            {"day": "2026-12-07", "visits": 1, "uniques": 1},
+            {"day": "2026-12-08", "visits": 0, "uniques": 0},
+            {"day": "2026-12-09", "visits": 0, "uniques": 0},
+            {"day": "2026-12-10", "visits": 0, "uniques": 0},
+            {"day": "2026-12-11", "visits": 0, "uniques": 0},
+        ],
+    }
+    rpc_calls = calls_of(calls, "rpc", "analytics_timeseries_range")
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11"}
+
+
+def test_admin_analytics_geo_happy_path(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [
+        {
+            "country": "US",
+            "region": "FL",
+            "city": "Tampa",
+            "lat": "27.99",
+            "lng": -82.44,
+            "visits": "12",
+            "uniques": 7,
+            "ip_hash": "secret-hash-value",
+            "ua_hash": "secret-hash-value",
+            "ip": FULL_IP,
+        }
+    ]
+    fake, calls = make_admin_fake(rpc=lambda name, params: rows)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    response = check_admin(admin_get(client, "/api/admin/analytics/geo?range=7d", admin_headers), 200)
+    assert_no_secrets(response)
+    assert response.json() == {
+        "ok": True,
+        "items": [
+            {
+                "country": "US",
+                "region": "FL",
+                "city": "Tampa",
+                "lat": 27.99,
+                "lng": -82.44,
+                "visits": 12,
+                "uniques": 7,
+            }
+        ],
+    }
+    rpc_calls = calls_of(calls, "rpc", "analytics_geo_range")
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_limit": 100}
+
+
+def test_admin_analytics_sources_happy_path(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [
+        {"source": "news", "medium": "email", "campaign": "spring", "visits": 9, "uniques": 6},
+        {"utm_source": "google", "utm_medium": "cpc", "utm_campaign": None, "visits": 4, "uniques": 3},
+    ]
+    fake, calls = make_admin_fake(rpc=lambda name, params: rows)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    response = check_admin(
+        admin_get(client, "/api/admin/analytics/sources?range=7d", admin_headers), 200
+    )
+    assert response.json() == {
+        "ok": True,
+        "items": [
+            {"source": "news", "medium": "email", "campaign": "spring", "visits": 9, "uniques": 6},
+            {"source": "google", "medium": "cpc", "campaign": None, "visits": 4, "uniques": 3},
+        ],
+    }
+    rpc_calls = calls_of(calls, "rpc", "analytics_sources_range")
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_limit": 100}
+
+
+def test_admin_analytics_pages_happy_path(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [
+        {"path": "/", "visits": 20, "uniques": 11, "ip_hash": "secret-hash-value"},
+        {"path": "/booking.html", "visits": "6", "uniques": 5},
+    ]
+    fake, calls = make_admin_fake(rpc=lambda name, params: rows)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    response = check_admin(admin_get(client, "/api/admin/analytics/pages?range=7d", admin_headers), 200)
+    assert_no_secrets(response)
+    assert response.json() == {
+        "ok": True,
+        "items": [
+            {"path": "/", "visits": 20, "uniques": 11},
+            {"path": "/booking.html", "visits": 6, "uniques": 5},
+        ],
+    }
+    rpc_calls = calls_of(calls, "rpc", "analytics_pages_range")
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_limit": 100}
+
+
+def test_admin_analytics_devices_happy_path(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [
+        {
+            "browser": "Chrome",
+            "os": "Windows",
+            "device": "desktop",
+            "visits": 15,
+            "uniques": 9,
+            "ua_hash": "secret-hash-value",
+        }
+    ]
+    fake, calls = make_admin_fake(rpc=lambda name, params: rows)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    response = check_admin(
+        admin_get(client, "/api/admin/analytics/devices?range=7d", admin_headers), 200
+    )
+    assert_no_secrets(response)
+    assert response.json() == {
+        "ok": True,
+        "items": [
+            {"browser": "Chrome", "os": "Windows", "device": "desktop", "visits": 15, "uniques": 9}
+        ],
+    }
+    rpc_calls = calls_of(calls, "rpc", "analytics_devices_range")
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_limit": 100}
+
+
+def test_admin_analytics_funnel_happy_path(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [
+        {"id": "visit", "step_count": 10},
+        {"id": "quote_started", "count": 4},
+        {"id": "quote_result", "count": 2},
+        {"id": "booking_opened", "count": 3},
+        {"id": "booking_submitted", "count": 1},
+        {"id": "confirmed", "count": 1},
+        {"id": "completed", "count": 0},
+        {"id": "bogus_step", "count": 99},
+    ]
+    fake, calls = make_admin_fake(rpc=lambda name, params: rows)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    response = check_admin(
+        admin_get(client, "/api/admin/analytics/funnel?range=7d", admin_headers), 200
+    )
+    body = response.json()
+    assert body["ok"] is True
+    assert body["steps"] == [
+        {"id": "visit", "count": 10},
+        {"id": "quote_started", "count": 4},
+        {"id": "quote_result", "count": 2},
+        {"id": "booking_opened", "count": 3},
+        {"id": "booking_submitted", "count": 1},
+        {"id": "confirmed", "count": 1},
+        {"id": "completed", "count": 0},
+    ]
+    assert [(d["from"], d["to"]) for d in body["dropoff"]] == [
+        ("visit", "quote_started"),
+        ("quote_started", "quote_result"),
+        ("quote_result", "booking_opened"),
+        ("booking_opened", "booking_submitted"),
+        ("booking_submitted", "confirmed"),
+        ("confirmed", "completed"),
+    ]
+    assert [d["rate"] for d in body["dropoff"]] == pytest.approx(
+        [0.6, 0.5, 0.0, 0.666667, 0.0, 1.0]
+    )
+    rpc_calls = calls_of(calls, "rpc", "analytics_funnel_range")
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11"}
+
+
+def test_admin_analytics_heatmap_happy_path(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [{"dow": 1, "hour": 9, "visits": "5", "ip_hash": "secret-hash-value"}]
+    fake, calls = make_admin_fake(rpc=lambda name, params: rows)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    response = check_admin(
+        admin_get(client, "/api/admin/analytics/heatmap?range=7d", admin_headers), 200
+    )
+    assert_no_secrets(response)
+    items = response.json()["items"]
+    assert len(items) == 168
+    assert items[0] == {"dow": 0, "hour": 0, "visits": 0}
+    assert items[1 * 24 + 9] == {"dow": 1, "hour": 9, "visits": 5}
+    assert items[-1] == {"dow": 6, "hour": 23, "visits": 0}
+    rpc_calls = calls_of(calls, "rpc", "analytics_heatmap_range")
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11"}
+
+
+def _visitor_row(number: int, **overrides: Any) -> dict[str, Any]:
+    row: dict[str, Any] = {
+        "visitor_id": f"00000000-0000-4000-8000-{number:012d}",
+        "ip_masked": "203.0.113.0",
+        "country": "US",
+        "region": "FL",
+        "city": "Tampa",
+        "first_seen": "2026-12-05T10:00:00Z",
+        "last_seen": "2026-12-11T10:00:00Z",
+        "pages_viewed": "3",
+        "source": "news",
+        "device": "desktop",
+        "booked": False,
+        "ip_hash": "secret-hash-value",
+        "ua_hash": "secret-hash-value",
+        "ip": FULL_IP,
+    }
+    row.update(overrides)
+    return row
+
+
+def test_admin_analytics_visitors_happy_path_paginates(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [
+        _visitor_row(1, booked="true"),
+        _visitor_row(2),
+        _visitor_row(3, source=None, device=None, pages_viewed=1),
+    ]
+
+    def rpc(name: str, params: Any) -> list[dict[str, Any]]:
+        return rows if params.get("p_offset") == 0 else rows[2:]
+
+    fake, calls = make_admin_fake(rpc=rpc)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    first = check_admin(
+        admin_get(client, "/api/admin/analytics/visitors?range=7d&page=1&perPage=2", admin_headers),
+        200,
+    )
+    assert_no_secrets(first)
+    body = first.json()
+    assert body["page"] == 1 and body["perPage"] == 2 and body["hasMore"] is True
+    assert body["items"] == [
+        {
+            "visitor_id": "00000000-0000-4000-8000-000000000001",
+            "ip_masked": "203.0.113.0",
+            "country": "US",
+            "region": "FL",
+            "city": "Tampa",
+            "first_seen": "2026-12-05T10:00:00Z",
+            "last_seen": "2026-12-11T10:00:00Z",
+            "pages_viewed": 3,
+            "source": "news",
+            "device": "desktop",
+            "booked": True,
+        },
+        {
+            "visitor_id": "00000000-0000-4000-8000-000000000002",
+            "ip_masked": "203.0.113.0",
+            "country": "US",
+            "region": "FL",
+            "city": "Tampa",
+            "first_seen": "2026-12-05T10:00:00Z",
+            "last_seen": "2026-12-11T10:00:00Z",
+            "pages_viewed": 3,
+            "source": "news",
+            "device": "desktop",
+            "booked": False,
+        },
+    ]
+    rpc_calls = calls_of(calls, "rpc", "analytics_visitors_range")
+    assert rpc_calls[0][2] == {
+        "p_start": "2026-12-05",
+        "p_end": "2026-12-11",
+        "p_limit": 3,
+        "p_offset": 0,
+    }
+
+    second = check_admin(
+        admin_get(client, "/api/admin/analytics/visitors?range=7d&page=2&perPage=2", admin_headers),
+        200,
+    )
+    second_body = second.json()
+    assert second_body["page"] == 2 and second_body["hasMore"] is False
+    assert len(second_body["items"]) == 1
+    assert second_body["items"][0]["source"] == "direct"
+    assert second_body["items"][0]["device"] == "other"
+    rpc_calls = calls_of(calls, "rpc", "analytics_visitors_range")
+    assert rpc_calls[1][2]["p_limit"] == 3
+    assert rpc_calls[1][2]["p_offset"] == 2
+
+
+def test_admin_analytics_visitor_detail_happy_path(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    visitor = _visitor_row(1, visitor_id=VISITOR_ID, booked=True)
+    events = [
+        {
+            "ts": "2026-12-10T09:00:00Z",
+            "event": "pageview",
+            "path": "/",
+            "browser": "Chrome",
+            "os": "Windows",
+            "device": "desktop",
+            "country": "US",
+            "region": "FL",
+            "city": "Tampa",
+            "ip_masked": "203.0.113.0",
+            "extra": {},
+            "ip_hash": "secret-hash-value",
+            "ua_hash": "secret-hash-value",
+            "ip": FULL_IP,
+        },
+        {
+            "ts": "2026-12-10T09:05:00Z",
+            "event": "quote_result",
+            "path": "/booking.html",
+            "browser": "Chrome",
+            "os": "Windows",
+            "device": "desktop",
+            "country": "US",
+            "region": "FL",
+            "city": "Tampa",
+            "ip_masked": "203.0.113.0",
+            "extra": {"vehicle": "suv", "service": "wash"},
+            "lat": 27.99,
+            "lng": -82.44,
+        },
+    ]
+
+    def rpc(name: str, params: Any) -> list[dict[str, Any]]:
+        return {"analytics_visitor_range": [visitor], "analytics_visitor_events_range": events}.get(
+            name, []
+        )
+
+    fake, calls = make_admin_fake(rpc=rpc)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    response = check_admin(
+        admin_get(client, f"/api/admin/analytics/visitors/{VISITOR_ID}?range=7d", admin_headers),
+        200,
+    )
+    assert_no_secrets(response)
+    body = response.json()
+    assert body["ok"] is True
+    assert body["visitor"] == {
+        "visitor_id": VISITOR_ID,
+        "ip_masked": "203.0.113.0",
+        "country": "US",
+        "region": "FL",
+        "city": "Tampa",
+        "first_seen": "2026-12-05T10:00:00Z",
+        "last_seen": "2026-12-11T10:00:00Z",
+        "pages_viewed": 3,
+        "source": "news",
+        "device": "desktop",
+        "booked": True,
+    }
+    assert body["events"] == [
+        {
+            "ts": "2026-12-10T09:00:00Z",
+            "event": "pageview",
+            "path": "/",
+            "browser": "Chrome",
+            "os": "Windows",
+            "device": "desktop",
+            "country": "US",
+            "region": "FL",
+            "city": "Tampa",
+            "ip_masked": "203.0.113.0",
+            "extra": {},
+        },
+        {
+            "ts": "2026-12-10T09:05:00Z",
+            "event": "quote_result",
+            "path": "/booking.html",
+            "browser": "Chrome",
+            "os": "Windows",
+            "device": "desktop",
+            "country": "US",
+            "region": "FL",
+            "city": "Tampa",
+            "ip_masked": "203.0.113.0",
+            "extra": {"vehicle": "suv", "service": "wash"},
+        },
+    ]
+
+    visitor_calls = calls_of(calls, "rpc", "analytics_visitor_range")
+    assert visitor_calls[0][2] == {
+        "p_visitor_id": VISITOR_ID,
+        "p_start": "2026-12-05",
+        "p_end": "2026-12-11",
+    }
+    event_calls = calls_of(calls, "rpc", "analytics_visitor_events_range")
+    assert event_calls[0][2] == {
+        "p_visitor_id": VISITOR_ID,
+        "p_start": "2026-12-05",
+        "p_end": "2026-12-11",
+        "p_limit": 500,
+    }
+
+
+def test_admin_analytics_visitor_detail_not_found(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake, calls = make_admin_fake(rpc=lambda name, params: [])
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    response = check_admin(
+        admin_get(client, f"/api/admin/analytics/visitors/{VISITOR_ID}?range=7d", admin_headers),
+        404,
+    )
+    assert response.json() == {"ok": False, "error": "not_found"}
+    assert calls_of(calls, "rpc", "analytics_visitor_events_range") == []
