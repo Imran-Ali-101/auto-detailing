@@ -5,9 +5,9 @@
   <input id="admin-drawer" type="checkbox" class="drawer-toggle" x-model="navOpen">
 
   <div class="drawer-content flex min-h-svh min-w-0 flex-col">
-    <header class="navbar sticky top-0 z-40 min-h-16 gap-2 border-b border-base-300 bg-base-100/95 px-3 backdrop-blur sm:px-4 lg:px-6">
+    <header class="navbar z-40 min-h-16 gap-2 border-b border-base-300 bg-base-100/95 px-3 backdrop-blur sm:px-4 lg:px-6" :class="preview ? 'relative' : 'sticky top-0'">
       <button class="btn btn-square btn-ghost lg:hidden" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
-        <i data-lucide="menu" class="icon" aria-hidden="true"></i>
+        <i data-lucide="menu" class="h-[18px] w-[18px]" aria-hidden="true"></i>
         <span class="sr-only" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}">{{pages.admin.app.menu.en}}</span>
       </button>
 
@@ -15,7 +15,7 @@
         <h1 class="truncate font-display text-lg font-semibold tracking-tight sm:text-xl" data-en="{{pages.admin.settings.heading.en}}" data-es="{{pages.admin.settings.heading.es}}">{{pages.admin.settings.heading.en}}</h1>
       </div>
 
-      <span class="admin-mode-badge badge gap-1.5 border-base-300" x-show="preview || health.loaded" x-cloak :class="preview ? 'badge-secondary' : (health.mode === 'demo' ? 'badge-warning' : 'badge-success')" :aria-label="preview ? (lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}') : (health.mode === 'demo' ? (lang === 'es' ? '{{pages.admin.app.modeDemo.es}}' : '{{pages.admin.app.modeDemo.en}}') : (lang === 'es' ? '{{pages.admin.app.modeLive.es}}' : '{{pages.admin.app.modeLive.en}}'))">
+      <span class="admin-mode-badge badge gap-1.5" x-show="preview || health.loaded" x-cloak :class="preview ? 'border-secondary/40 bg-secondary/10 text-secondary' : (health.mode === 'demo' ? 'border-base-300 bg-base-200 text-base-content/70' : 'border-primary/30 bg-primary/10 text-primary')" :aria-label="preview ? (lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}') : (health.mode === 'demo' ? (lang === 'es' ? '{{pages.admin.app.modeDemo.es}}' : '{{pages.admin.app.modeDemo.en}}') : (lang === 'es' ? '{{pages.admin.app.modeLive.es}}' : '{{pages.admin.app.modeLive.en}}'))">
         <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
         <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
       </span>
@@ -23,7 +23,7 @@
 
     <main class="mx-auto w-full max-w-3xl flex-1 p-3 sm:p-5 lg:p-8">
       <div class="admin-session-error alert alert-error mb-4" x-show="sessionError.message" x-cloak role="alert">
-        <i data-lucide="alert-circle" class="icon" aria-hidden="true"></i>
+        <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
         <p class="flex-1" x-text="sessionError.message"></p>
         <button type="button" class="btn btn-sm" @click="retrySession()" data-en="{{pages.admin.app.retry.en}}" data-es="{{pages.admin.app.retry.es}}">{{pages.admin.app.retry.en}}</button>
         <a class="link" href="/admin/login.html" data-en="{{pages.admin.login.submit.en}}" data-es="{{pages.admin.login.submit.es}}">{{pages.admin.login.submit.en}}</a>
@@ -40,7 +40,7 @@
           </div>
 
           <div class="alert alert-warning items-start text-sm" x-show="session.mustChange" x-cloak>
-            <i data-lucide="key-round" class="icon mt-0.5" aria-hidden="true"></i>
+            <i data-lucide="key-round" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
             <div>
               <p class="font-semibold" data-en="{{pages.admin.settings.requiredHeading.en}}" data-es="{{pages.admin.settings.requiredHeading.es}}">{{pages.admin.settings.requiredHeading.en}}</p>
               <p data-en="{{pages.admin.settings.requiredBody.en}}" data-es="{{pages.admin.settings.requiredBody.es}}">{{pages.admin.settings.requiredBody.en}}</p>
@@ -85,7 +85,7 @@
     </main>
   </div>
 
-  <div class="drawer-side z-50">
+  <div class="drawer-side z-50" :class="navOpen ? 'visible' : 'invisible lg:visible'">
     <label for="admin-drawer" class="drawer-overlay" aria-label="Close menu"></label>
     <aside class="admin-side min-h-full w-72 border-r border-base-300 bg-base-200" id="admin-nav">
       <div class="flex h-full flex-col">
@@ -95,47 +95,47 @@
             <span>{{shop.name}}</span>
           </a>
           <button type="button" class="btn btn-square btn-ghost btn-sm lg:hidden" @click="toggleNav()" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
-            <i data-lucide="x" class="icon" aria-hidden="true"></i>
+            <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
           </button>
         </div>
 
         <ul class="menu w-full flex-1 gap-1 p-3">
           <li>
             <a class="min-h-12" href="/admin/index.html" @click="navOpen = false">
-              <i data-lucide="clipboard-list" class="icon" aria-hidden="true"></i>
+              <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</span>
             </a>
           </li>
           <li>
             <span class="menu-disabled">
-              <i data-lucide="chart-line" class="icon" aria-hidden="true"></i>
+              <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="{{pages.admin.app.nav.analytics.en}}" data-es="{{pages.admin.app.nav.analytics.es}}">{{pages.admin.app.nav.analytics.en}}</span>
               <span class="badge badge-ghost badge-sm" data-en="{{pages.admin.app.comingNext.en}}" data-es="{{pages.admin.app.comingNext.es}}">{{pages.admin.app.comingNext.en}}</span>
             </span>
           </li>
           <li>
             <span class="menu-disabled">
-              <i data-lucide="share-2" class="icon" aria-hidden="true"></i>
+              <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="{{pages.admin.app.nav.facebook.en}}" data-es="{{pages.admin.app.nav.facebook.es}}">{{pages.admin.app.nav.facebook.en}}</span>
               <span class="badge badge-ghost badge-sm" data-en="{{pages.admin.app.comingNext.en}}" data-es="{{pages.admin.app.comingNext.es}}">{{pages.admin.app.comingNext.en}}</span>
             </span>
           </li>
           <li>
             <a class="menu-active min-h-12" href="/admin/settings.html" aria-current="page" @click="navOpen = false">
-              <i data-lucide="settings" class="icon" aria-hidden="true"></i>
+              <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="{{pages.admin.app.nav.settings.en}}" data-es="{{pages.admin.app.nav.settings.es}}">{{pages.admin.app.nav.settings.en}}</span>
             </a>
           </li>
           <li>
             <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false">
-              <i data-lucide="external-link" class="icon" aria-hidden="true"></i>
+              <i data-lucide="external-link" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="{{pages.admin.app.nav.viewSite.en}}" data-es="{{pages.admin.app.nav.viewSite.es}}">{{pages.admin.app.nav.viewSite.en}}</span>
             </a>
           </li>
           {{#if preview.enabled}}
           <li x-show="preview" x-cloak data-preview-ui>
             <a class="min-h-12" href="{{preview.portfolioUrl}}" target="_blank" rel="noopener">
-              <i data-lucide="palette" class="icon" aria-hidden="true"></i>
+              <i data-lucide="palette" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="{{preview.sidebarPortfolio.en}}" data-es="{{preview.sidebarPortfolio.es}}">{{preview.sidebarPortfolio.en}}</span>
             </a>
           </li>
@@ -149,7 +149,7 @@
           </div>
           <p class="truncate px-1 text-xs text-base-content/60" x-show="!preview" x-text="session.email"></p>
           <button class="btn btn-ghost btn-sm w-full justify-start" type="button" @click="adminLogout()">
-            <i data-lucide="log-out" class="icon" aria-hidden="true"></i>
+            <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
             <span data-en="{{pages.admin.app.logout.en}}" data-es="{{pages.admin.app.logout.es}}">{{pages.admin.app.logout.en}}</span>
           </button>
         </div>
@@ -160,7 +160,7 @@
 
 <div class="toast toast-end toast-bottom z-[120]">
   <div class="alert alert-success" x-show="settings.success" x-cloak>
-    <i data-lucide="check" class="icon" aria-hidden="true"></i>
+    <i data-lucide="check" class="h-[18px] w-[18px]" aria-hidden="true"></i>
     <span x-text="settings.success"></span>
   </div>
 </div>

@@ -917,15 +917,15 @@
         /* daisyUI badge variants keep the eight statuses visually distinct. */
         statusBadge: function (id) {
           switch (safeText(id)) {
-            case 'new': return 'badge-info';
-            case 'confirmed': return 'badge-primary';
-            case 'checked_in': return 'badge-accent';
-            case 'in_progress': return 'badge-warning';
-            case 'quality_check': return 'badge-secondary';
-            case 'ready': return 'badge-success';
-            case 'completed': return 'badge-neutral';
-            case 'cancelled': return 'badge-error';
-            default: return 'badge-ghost';
+            case 'new':
+            case 'confirmed': return 'border-base-300 bg-base-100 text-base-content/70';
+            case 'checked_in':
+            case 'quality_check': return 'border-primary/25 bg-primary/5 text-primary';
+            case 'in_progress': return 'border-primary/30 bg-primary/10 text-primary';
+            case 'ready': return 'border-secondary/40 bg-secondary/10 text-secondary';
+            case 'completed': return 'border-base-300 bg-base-200 text-base-content/60';
+            case 'cancelled': return 'border-error/30 bg-error/5 text-error';
+            default: return 'border-base-300 bg-base-100 text-base-content/60';
           }
         },
 

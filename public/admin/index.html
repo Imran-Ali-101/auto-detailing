@@ -32,16 +32,49 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <!-- daisyUI 4.12.24 is the Tailwind 3 line; pinned and frozen on jsDelivr.
+       It loads before the Tailwind runtime so generated utilities can win. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@4.12.24/dist/styled.css">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="/js/tailwind.config.js"></script>
-  <!-- daisyUI 4.12.24 is the Tailwind 3 line; pinned and frozen on jsDelivr. -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@4.12.24/dist/styled.css">
+  <script>
+    /* The public reset in css/base.css is not loaded here, so the admin turns
+       Tailwind preflight back on and gives every bare border our hairline. */
+    tailwind.config.corePlugins.preflight = true;
+    tailwind.config.theme.extend.borderColor = Object.assign(
+      { DEFAULT: '#daddd3' },
+      tailwind.config.theme.extend.borderColor || {}
+    );
+    /* daisyUI's component classes need matching colour utilities. The values
+       stay CSS variables, so the one theme block is still the only palette. */
+    tailwind.config.theme.extend.colors = Object.assign({
+      primary: 'oklch(var(--p) / <alpha-value>)',
+      'primary-content': 'oklch(var(--pc) / <alpha-value>)',
+      secondary: 'oklch(var(--s) / <alpha-value>)',
+      'secondary-content': 'oklch(var(--sc) / <alpha-value>)',
+      accent: 'oklch(var(--a) / <alpha-value>)',
+      'accent-content': 'oklch(var(--ac) / <alpha-value>)',
+      neutral: 'oklch(var(--n) / <alpha-value>)',
+      'neutral-content': 'oklch(var(--nc) / <alpha-value>)',
+      'base-100': 'oklch(var(--b1) / <alpha-value>)',
+      'base-200': 'oklch(var(--b2) / <alpha-value>)',
+      'base-300': 'oklch(var(--b3) / <alpha-value>)',
+      'base-content': 'oklch(var(--bc) / <alpha-value>)',
+      info: 'oklch(var(--in) / <alpha-value>)',
+      'info-content': 'oklch(var(--inc) / <alpha-value>)',
+      success: 'oklch(var(--su) / <alpha-value>)',
+      'success-content': 'oklch(var(--suc) / <alpha-value>)',
+      warning: 'oklch(var(--wa) / <alpha-value>)',
+      'warning-content': 'oklch(var(--wac) / <alpha-value>)',
+      error: 'oklch(var(--er) / <alpha-value>)',
+      'error-content': 'oklch(var(--erc) / <alpha-value>)'
+    }, tailwind.config.theme.extend.colors || {});
+  </script>
   <link rel="stylesheet" href="/css/brand.css">
   <link rel="stylesheet" href="/css/tokens.css">
-  <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
-<body class="min-h-svh bg-base-100 text-base-content antialiased" x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" data-preview-enabled="true" :class="{ 'overflow-hidden': navOpen || dialogOpen }">
+<body class="min-h-svh bg-base-100 font-body text-base-content antialiased" x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" data-preview-enabled="true" :class="{ 'overflow-hidden': navOpen || dialogOpen }" @keydown.escape.window="navOpen = false">
 <!-- Admin pages use absolute /css and /js paths because they live under /admin/. -->
 
 <div id="admin-preview-banner" class="border-b border-warning/40 bg-warning/15 px-3 py-2 sm:px-4 lg:px-6" x-show="preview" x-cloak data-preview-ui>
@@ -79,9 +112,9 @@
   <input id="admin-drawer" type="checkbox" class="drawer-toggle" x-model="navOpen">
 
   <div class="drawer-content flex min-h-svh min-w-0 flex-col">
-    <header class="navbar sticky top-0 z-40 min-h-16 gap-2 border-b border-base-300 bg-base-100/95 px-3 backdrop-blur sm:px-4 lg:px-6">
+    <header class="navbar z-40 min-h-16 gap-2 border-b border-base-300 bg-base-100/95 px-3 backdrop-blur sm:px-4 lg:px-6" :class="preview ? 'relative' : 'sticky top-0'">
       <button class="btn btn-square btn-ghost lg:hidden" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
-        <i data-lucide="menu" class="icon" aria-hidden="true"></i>
+        <i data-lucide="menu" class="h-[18px] w-[18px]" aria-hidden="true"></i>
         <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
       </button>
 
@@ -90,14 +123,14 @@
       </div>
 
       <div class="flex items-center gap-1 sm:gap-2">
-        <span class="admin-mode-badge badge gap-1.5 border-base-300" x-show="preview || health.loaded" x-cloak :class="preview ? 'badge-secondary' : (health.mode === 'demo' ? 'badge-warning' : 'badge-success')" :aria-label="preview ? (lang === 'es' ? 'Datos de ejemplo' : 'Preview data') : (health.mode === 'demo' ? (lang === 'es' ? 'Datos de demostración' : 'Demo data') : (lang === 'es' ? 'Datos en vivo' : 'Live data'))">
+        <span class="admin-mode-badge badge gap-1.5" x-show="preview || health.loaded" x-cloak :class="preview ? 'border-secondary/40 bg-secondary/10 text-secondary' : (health.mode === 'demo' ? 'border-base-300 bg-base-200 text-base-content/70' : 'border-primary/30 bg-primary/10 text-primary')" :aria-label="preview ? (lang === 'es' ? 'Datos de ejemplo' : 'Preview data') : (health.mode === 'demo' ? (lang === 'es' ? 'Datos de demostración' : 'Demo data') : (lang === 'es' ? 'Datos en vivo' : 'Live data'))">
           <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
           <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
         </span>
 
         <button class="btn btn-square btn-ghost" type="button" @click="refreshOrders()" :disabled="orders.loading" :aria-label="lang === 'es' ? 'Actualizar' : 'Refresh'">
           <span class="inline-flex" :class="orders.loading ? 'animate-spin' : ''">
-            <i data-lucide="refresh-cw" class="icon" aria-hidden="true"></i>
+            <i data-lucide="refresh-cw" class="h-[18px] w-[18px]" aria-hidden="true"></i>
           </span>
           <span class="sr-only" data-en="Refresh" data-es="Actualizar">Refresh</span>
         </button>
@@ -130,7 +163,7 @@
           <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div class="join w-full lg:max-w-md">
               <div class="relative flex-1">
-                <i data-lucide="search" class="icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base-content/50" aria-hidden="true"></i>
+                <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-base-content/50" aria-hidden="true"></i>
                 <label class="sr-only" for="admin-search" data-en="Search" data-es="Buscar">Search</label>
                 <input id="admin-search" class="input input-bordered join-item min-h-12 w-full pl-10" type="search" autocomplete="off" spellcheck="false"
                   :placeholder="lang === 'es' ? 'Código, nombre o teléfono' : 'Code, name or phone'"
@@ -138,7 +171,7 @@
                   x-model="orders.filters.q" @input.debounce.350ms="loadOrders()">
               </div>
               <button class="btn btn-primary join-item min-h-12" type="button" @click="loadOrders()" :aria-label="lang === 'es' ? 'Buscar' : 'Search'">
-                <i data-lucide="search" class="icon" aria-hidden="true"></i>
+                <i data-lucide="search" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               </button>
             </div>
 
@@ -193,7 +226,7 @@
       </section>
 
       <div class="alert alert-error" x-show="orders.error" x-cloak role="alert">
-        <i data-lucide="alert-circle" class="icon" aria-hidden="true"></i>
+        <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
         <span class="flex-1" x-text="orders.error"></span>
         <button type="button" class="btn btn-sm" @click="loadOrders()" data-en="Try again" data-es="Inténtalo otra vez">Try again</button>
       </div>
@@ -216,11 +249,12 @@
               <button type="button" class="admin-order-card card border bg-base-100 text-left shadow-sm transition hover:border-primary" :class="orderIsNew(b.id) ? 'is-new border-warning ring-1 ring-warning/30' : 'border-base-300'" @click="openOrder(b.id)">
                 <span class="card-body gap-2 p-4">
                   <span class="flex items-center justify-between gap-2">
-                    <span class="admin-order-code font-display text-base font-semibold" x-text="b.tracking_code"></span>
-                    <span class="flex items-center gap-1.5">
-                      <span class="admin-order-new badge badge-warning badge-sm" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
-                      <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
+                    <span class="flex min-w-0 items-center gap-1.5">
+                      <span class="admin-order-new inline-block size-2 shrink-0 rounded-full bg-secondary" x-show="orderIsNew(b.id)" x-cloak aria-hidden="true"></span>
+                      <span class="admin-order-code truncate font-display text-base font-semibold" x-text="b.tracking_code"></span>
+                      <span class="sr-only" x-show="orderIsNew(b.id)" data-en="" data-es=""></span>
                     </span>
+                    <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
                   </span>
                   <span class="text-base font-medium" x-text="b.name"></span>
                   <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/60">
@@ -229,7 +263,7 @@
                     <span x-text="serviceLabel(b.service)"></span>
                   </span>
                   <span class="mt-1 flex items-center gap-2 border-t border-base-300 pt-2 text-xs text-base-content/60">
-                    <i data-lucide="calendar" class="icon h-3.5 w-3.5" aria-hidden="true"></i>
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     <span x-text="dateLabel(b.preferred_date)"></span>
                   </span>
                 </span>
@@ -249,11 +283,12 @@
               <button type="button" class="admin-order-card card border bg-base-100 text-left shadow-sm transition hover:border-primary" :class="orderIsNew(b.id) ? 'is-new border-warning ring-1 ring-warning/30' : 'border-base-300'" @click="openOrder(b.id)">
                 <span class="card-body gap-2 p-4">
                   <span class="flex items-center justify-between gap-2">
-                    <span class="admin-order-code font-display text-base font-semibold" x-text="b.tracking_code"></span>
-                    <span class="flex items-center gap-1.5">
-                      <span class="admin-order-new badge badge-warning badge-sm" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
-                      <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
+                    <span class="flex min-w-0 items-center gap-1.5">
+                      <span class="admin-order-new inline-block size-2 shrink-0 rounded-full bg-secondary" x-show="orderIsNew(b.id)" x-cloak aria-hidden="true"></span>
+                      <span class="admin-order-code truncate font-display text-base font-semibold" x-text="b.tracking_code"></span>
+                      <span class="sr-only" x-show="orderIsNew(b.id)" data-en="" data-es=""></span>
                     </span>
+                    <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
                   </span>
                   <span class="text-base font-medium" x-text="b.name"></span>
                   <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/60">
@@ -262,7 +297,7 @@
                     <span x-text="serviceLabel(b.service)"></span>
                   </span>
                   <span class="mt-1 flex items-center gap-2 border-t border-base-300 pt-2 text-xs text-base-content/60">
-                    <i data-lucide="calendar" class="icon h-3.5 w-3.5" aria-hidden="true"></i>
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     <span x-text="dateLabel(b.preferred_date)"></span>
                   </span>
                 </span>
@@ -282,11 +317,12 @@
               <button type="button" class="admin-order-card card border bg-base-100 text-left shadow-sm transition hover:border-primary" :class="orderIsNew(b.id) ? 'is-new border-warning ring-1 ring-warning/30' : 'border-base-300'" @click="openOrder(b.id)">
                 <span class="card-body gap-2 p-4">
                   <span class="flex items-center justify-between gap-2">
-                    <span class="admin-order-code font-display text-base font-semibold" x-text="b.tracking_code"></span>
-                    <span class="flex items-center gap-1.5">
-                      <span class="admin-order-new badge badge-warning badge-sm" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
-                      <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
+                    <span class="flex min-w-0 items-center gap-1.5">
+                      <span class="admin-order-new inline-block size-2 shrink-0 rounded-full bg-secondary" x-show="orderIsNew(b.id)" x-cloak aria-hidden="true"></span>
+                      <span class="admin-order-code truncate font-display text-base font-semibold" x-text="b.tracking_code"></span>
+                      <span class="sr-only" x-show="orderIsNew(b.id)" data-en="" data-es=""></span>
                     </span>
+                    <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
                   </span>
                   <span class="text-base font-medium" x-text="b.name"></span>
                   <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/60">
@@ -295,7 +331,7 @@
                     <span x-text="serviceLabel(b.service)"></span>
                   </span>
                   <span class="mt-1 flex items-center gap-2 border-t border-base-300 pt-2 text-xs text-base-content/60">
-                    <i data-lucide="calendar" class="icon h-3.5 w-3.5" aria-hidden="true"></i>
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     <span x-text="dateLabel(b.preferred_date)"></span>
                   </span>
                 </span>
@@ -315,11 +351,12 @@
               <button type="button" class="admin-order-card card border bg-base-100 text-left shadow-sm transition hover:border-primary" :class="orderIsNew(b.id) ? 'is-new border-warning ring-1 ring-warning/30' : 'border-base-300'" @click="openOrder(b.id)">
                 <span class="card-body gap-2 p-4">
                   <span class="flex items-center justify-between gap-2">
-                    <span class="admin-order-code font-display text-base font-semibold" x-text="b.tracking_code"></span>
-                    <span class="flex items-center gap-1.5">
-                      <span class="admin-order-new badge badge-warning badge-sm" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
-                      <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
+                    <span class="flex min-w-0 items-center gap-1.5">
+                      <span class="admin-order-new inline-block size-2 shrink-0 rounded-full bg-secondary" x-show="orderIsNew(b.id)" x-cloak aria-hidden="true"></span>
+                      <span class="admin-order-code truncate font-display text-base font-semibold" x-text="b.tracking_code"></span>
+                      <span class="sr-only" x-show="orderIsNew(b.id)" data-en="" data-es=""></span>
                     </span>
+                    <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
                   </span>
                   <span class="text-base font-medium" x-text="b.name"></span>
                   <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/60">
@@ -328,7 +365,7 @@
                     <span x-text="serviceLabel(b.service)"></span>
                   </span>
                   <span class="mt-1 flex items-center gap-2 border-t border-base-300 pt-2 text-xs text-base-content/60">
-                    <i data-lucide="calendar" class="icon h-3.5 w-3.5" aria-hidden="true"></i>
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     <span x-text="dateLabel(b.preferred_date)"></span>
                   </span>
                 </span>
@@ -348,11 +385,12 @@
               <button type="button" class="admin-order-card card border bg-base-100 text-left shadow-sm transition hover:border-primary" :class="orderIsNew(b.id) ? 'is-new border-warning ring-1 ring-warning/30' : 'border-base-300'" @click="openOrder(b.id)">
                 <span class="card-body gap-2 p-4">
                   <span class="flex items-center justify-between gap-2">
-                    <span class="admin-order-code font-display text-base font-semibold" x-text="b.tracking_code"></span>
-                    <span class="flex items-center gap-1.5">
-                      <span class="admin-order-new badge badge-warning badge-sm" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
-                      <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
+                    <span class="flex min-w-0 items-center gap-1.5">
+                      <span class="admin-order-new inline-block size-2 shrink-0 rounded-full bg-secondary" x-show="orderIsNew(b.id)" x-cloak aria-hidden="true"></span>
+                      <span class="admin-order-code truncate font-display text-base font-semibold" x-text="b.tracking_code"></span>
+                      <span class="sr-only" x-show="orderIsNew(b.id)" data-en="" data-es=""></span>
                     </span>
+                    <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
                   </span>
                   <span class="text-base font-medium" x-text="b.name"></span>
                   <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/60">
@@ -361,7 +399,7 @@
                     <span x-text="serviceLabel(b.service)"></span>
                   </span>
                   <span class="mt-1 flex items-center gap-2 border-t border-base-300 pt-2 text-xs text-base-content/60">
-                    <i data-lucide="calendar" class="icon h-3.5 w-3.5" aria-hidden="true"></i>
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     <span x-text="dateLabel(b.preferred_date)"></span>
                   </span>
                 </span>
@@ -381,11 +419,12 @@
               <button type="button" class="admin-order-card card border bg-base-100 text-left shadow-sm transition hover:border-primary" :class="orderIsNew(b.id) ? 'is-new border-warning ring-1 ring-warning/30' : 'border-base-300'" @click="openOrder(b.id)">
                 <span class="card-body gap-2 p-4">
                   <span class="flex items-center justify-between gap-2">
-                    <span class="admin-order-code font-display text-base font-semibold" x-text="b.tracking_code"></span>
-                    <span class="flex items-center gap-1.5">
-                      <span class="admin-order-new badge badge-warning badge-sm" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
-                      <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
+                    <span class="flex min-w-0 items-center gap-1.5">
+                      <span class="admin-order-new inline-block size-2 shrink-0 rounded-full bg-secondary" x-show="orderIsNew(b.id)" x-cloak aria-hidden="true"></span>
+                      <span class="admin-order-code truncate font-display text-base font-semibold" x-text="b.tracking_code"></span>
+                      <span class="sr-only" x-show="orderIsNew(b.id)" data-en="" data-es=""></span>
                     </span>
+                    <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
                   </span>
                   <span class="text-base font-medium" x-text="b.name"></span>
                   <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/60">
@@ -394,7 +433,7 @@
                     <span x-text="serviceLabel(b.service)"></span>
                   </span>
                   <span class="mt-1 flex items-center gap-2 border-t border-base-300 pt-2 text-xs text-base-content/60">
-                    <i data-lucide="calendar" class="icon h-3.5 w-3.5" aria-hidden="true"></i>
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     <span x-text="dateLabel(b.preferred_date)"></span>
                   </span>
                 </span>
@@ -414,11 +453,12 @@
               <button type="button" class="admin-order-card card border bg-base-100 text-left shadow-sm transition hover:border-primary" :class="orderIsNew(b.id) ? 'is-new border-warning ring-1 ring-warning/30' : 'border-base-300'" @click="openOrder(b.id)">
                 <span class="card-body gap-2 p-4">
                   <span class="flex items-center justify-between gap-2">
-                    <span class="admin-order-code font-display text-base font-semibold" x-text="b.tracking_code"></span>
-                    <span class="flex items-center gap-1.5">
-                      <span class="admin-order-new badge badge-warning badge-sm" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
-                      <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
+                    <span class="flex min-w-0 items-center gap-1.5">
+                      <span class="admin-order-new inline-block size-2 shrink-0 rounded-full bg-secondary" x-show="orderIsNew(b.id)" x-cloak aria-hidden="true"></span>
+                      <span class="admin-order-code truncate font-display text-base font-semibold" x-text="b.tracking_code"></span>
+                      <span class="sr-only" x-show="orderIsNew(b.id)" data-en="" data-es=""></span>
                     </span>
+                    <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
                   </span>
                   <span class="text-base font-medium" x-text="b.name"></span>
                   <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/60">
@@ -427,7 +467,7 @@
                     <span x-text="serviceLabel(b.service)"></span>
                   </span>
                   <span class="mt-1 flex items-center gap-2 border-t border-base-300 pt-2 text-xs text-base-content/60">
-                    <i data-lucide="calendar" class="icon h-3.5 w-3.5" aria-hidden="true"></i>
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     <span x-text="dateLabel(b.preferred_date)"></span>
                   </span>
                 </span>
@@ -447,11 +487,12 @@
               <button type="button" class="admin-order-card card border bg-base-100 text-left shadow-sm transition hover:border-primary" :class="orderIsNew(b.id) ? 'is-new border-warning ring-1 ring-warning/30' : 'border-base-300'" @click="openOrder(b.id)">
                 <span class="card-body gap-2 p-4">
                   <span class="flex items-center justify-between gap-2">
-                    <span class="admin-order-code font-display text-base font-semibold" x-text="b.tracking_code"></span>
-                    <span class="flex items-center gap-1.5">
-                      <span class="admin-order-new badge badge-warning badge-sm" x-show="orderIsNew(b.id)" x-cloak data-en="" data-es=""></span>
-                      <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
+                    <span class="flex min-w-0 items-center gap-1.5">
+                      <span class="admin-order-new inline-block size-2 shrink-0 rounded-full bg-secondary" x-show="orderIsNew(b.id)" x-cloak aria-hidden="true"></span>
+                      <span class="admin-order-code truncate font-display text-base font-semibold" x-text="b.tracking_code"></span>
+                      <span class="sr-only" x-show="orderIsNew(b.id)" data-en="" data-es=""></span>
                     </span>
+                    <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
                   </span>
                   <span class="text-base font-medium" x-text="b.name"></span>
                   <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/60">
@@ -460,7 +501,7 @@
                     <span x-text="serviceLabel(b.service)"></span>
                   </span>
                   <span class="mt-1 flex items-center gap-2 border-t border-base-300 pt-2 text-xs text-base-content/60">
-                    <i data-lucide="calendar" class="icon h-3.5 w-3.5" aria-hidden="true"></i>
+                    <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     <span x-text="dateLabel(b.preferred_date)"></span>
                   </span>
                 </span>
@@ -477,11 +518,12 @@
           <button type="button" class="admin-order-card card border bg-base-100 text-left shadow-sm transition hover:border-primary" :class="orderIsNew(b.id) ? 'is-new border-warning ring-1 ring-warning/30' : 'border-base-300'" @click="openOrder(b.id)">
             <span class="card-body gap-2 p-4">
               <span class="flex items-center justify-between gap-2">
-                <span class="admin-order-code font-display text-base font-semibold" x-text="b.tracking_code"></span>
-                <span class="flex items-center gap-1.5">
-                  <span class="admin-order-new badge badge-warning badge-sm" x-show="orderIsNew(b.id)" x-cloak data-en="New" data-es="Nuevo">New</span>
-                  <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
+                <span class="flex min-w-0 items-center gap-1.5">
+                  <span class="admin-order-new inline-block size-2 shrink-0 rounded-full bg-secondary" x-show="orderIsNew(b.id)" x-cloak aria-hidden="true"></span>
+                  <span class="admin-order-code truncate font-display text-base font-semibold" x-text="b.tracking_code"></span>
+                  <span class="sr-only" x-show="orderIsNew(b.id)" data-en="New" data-es="Nuevo">New</span>
                 </span>
+                <span class="badge badge-sm" :class="statusBadge(b.status)" x-text="statusLabel(b.status)"></span>
               </span>
               <span class="text-base font-medium" x-text="b.name"></span>
               <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/60">
@@ -490,7 +532,7 @@
                 <span x-text="serviceLabel(b.service)"></span>
               </span>
               <span class="mt-1 flex items-center gap-2 border-t border-base-300 pt-2 text-xs text-base-content/60">
-                <i data-lucide="calendar" class="icon h-3.5 w-3.5" aria-hidden="true"></i>
+                <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
                 <span x-text="dateLabel(b.preferred_date)"></span>
               </span>
             </span>
@@ -500,14 +542,14 @@
 
       <div class="card border border-dashed border-base-300 bg-base-200" x-show="!orders.loading && !orders.items.length" x-cloak>
         <div class="card-body items-center gap-3 py-12 text-center">
-          <i data-lucide="inbox" class="icon size-8 text-base-content/40" aria-hidden="true"></i>
+          <i data-lucide="inbox" class="size-8 text-base-content/40" aria-hidden="true"></i>
           <p class="text-sm text-base-content/60" data-en="No requests match." data-es="Ninguna solicitud coincide.">No requests match.</p>
         </div>
       </div>
     </main>
   </div>
 
-  <div class="drawer-side z-50">
+  <div class="drawer-side z-50" :class="navOpen ? 'visible' : 'invisible lg:visible'">
     <label for="admin-drawer" class="drawer-overlay" aria-label="Close menu"></label>
     <aside class="admin-side min-h-full w-72 border-r border-base-300 bg-base-200" id="admin-nav">
       <div class="flex h-full flex-col">
@@ -521,48 +563,48 @@
             <span>Gulf Standard</span>
           </a>
           <button type="button" class="btn btn-square btn-ghost btn-sm lg:hidden" @click="toggleNav()" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
-            <i data-lucide="x" class="icon" aria-hidden="true"></i>
+            <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
           </button>
         </div>
 
         <ul class="menu w-full flex-1 gap-1 p-3">
           <li>
             <a class="menu-active min-h-12" href="/admin/index.html" aria-current="page" @click="navOpen = false">
-              <i data-lucide="clipboard-list" class="icon" aria-hidden="true"></i>
+              <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="Orders" data-es="Órdenes">Orders</span>
               <span class="badge badge-primary badge-sm" x-text="orders.summary.counts.new || 0"></span>
             </a>
           </li>
           <li>
             <span class="menu-disabled">
-              <i data-lucide="chart-line" class="icon" aria-hidden="true"></i>
+              <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="Analytics" data-es="Analítica">Analytics</span>
               <span class="badge badge-ghost badge-sm" data-en="Coming next" data-es="Próximamente">Coming next</span>
             </span>
           </li>
           <li>
             <span class="menu-disabled">
-              <i data-lucide="share-2" class="icon" aria-hidden="true"></i>
+              <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="Facebook" data-es="Facebook">Facebook</span>
               <span class="badge badge-ghost badge-sm" data-en="Coming next" data-es="Próximamente">Coming next</span>
             </span>
           </li>
           <li>
             <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false">
-              <i data-lucide="settings" class="icon" aria-hidden="true"></i>
+              <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="Settings" data-es="Ajustes">Settings</span>
             </a>
           </li>
           <li>
             <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false">
-              <i data-lucide="external-link" class="icon" aria-hidden="true"></i>
+              <i data-lucide="external-link" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="View the site" data-es="Ver el sitio">View the site</span>
             </a>
           </li>
 
           <li x-show="preview" x-cloak data-preview-ui>
             <a class="min-h-12" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener">
-              <i data-lucide="palette" class="icon" aria-hidden="true"></i>
+              <i data-lucide="palette" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="Want this design for your shop? See my portfolio" data-es="¿Quieres este diseño para tu taller? Mira mi portafolio">Want this design for your shop? See my portfolio</span>
             </a>
           </li>
@@ -576,7 +618,7 @@
           </div>
           <p class="truncate px-1 text-xs text-base-content/60" x-show="!preview" x-text="session.email"></p>
           <button class="btn btn-ghost btn-sm w-full justify-start" type="button" @click="adminLogout()">
-            <i data-lucide="log-out" class="icon" aria-hidden="true"></i>
+            <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
             <span data-en="Sign out" data-es="Salir">Sign out</span>
           </button>
         </div>
@@ -595,7 +637,7 @@
         </h2>
       </div>
       <button type="button" class="btn btn-square btn-ghost btn-sm" @click="closeOrder()" :aria-label="lang === 'es' ? 'Cerrar' : 'Close'">
-        <i data-lucide="x" class="icon" aria-hidden="true"></i>
+        <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
       </button>
     </header>
 
@@ -607,7 +649,7 @@
       </div>
 
       <div class="alert alert-error" role="alert" x-show="orders.detailError" x-cloak>
-        <i data-lucide="alert-circle" class="icon" aria-hidden="true"></i>
+        <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
         <span x-text="orders.detailError"></span>
       </div>
 
@@ -618,15 +660,15 @@
             <p class="font-display text-xl font-semibold" x-text="orders.selected && orders.selected.name"></p>
             <div class="flex flex-wrap gap-2 pt-1">
               <a class="btn btn-sm btn-outline gap-2" :href="'tel:' + ((orders.selected && orders.selected.phone) || '')" :aria-label="lang === 'es' ? 'Llamar' : 'Call'">
-                <i data-lucide="phone" class="icon" aria-hidden="true"></i>
+                <i data-lucide="phone" class="h-[18px] w-[18px]" aria-hidden="true"></i>
                 <span x-text="orders.selected && orders.selected.phone"></span>
               </a>
               <a class="btn btn-sm btn-outline gap-2" :href="whatsappHref()" target="_blank" rel="noopener">
-                <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
+                <i data-lucide="message-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
                 <span>WhatsApp</span>
               </a>
               <a class="btn btn-sm btn-outline gap-2" x-show="orders.selected && orders.selected.email" :href="'mailto:' + ((orders.selected && orders.selected.email) || '')" :aria-label="lang === 'es' ? 'Enviar correo' : 'Email'">
-                <i data-lucide="mail" class="icon" aria-hidden="true"></i>
+                <i data-lucide="mail" class="h-[18px] w-[18px]" aria-hidden="true"></i>
                 <span x-text="orders.selected && orders.selected.email"></span>
               </a>
             </div>
@@ -722,7 +764,7 @@
                 <span x-show="orders.saving" x-cloak data-en="Saving..." data-es="Guardando...">Saving...</span>
               </button>
               <p class="flex items-center gap-1 text-sm text-success" x-show="orders.saved" x-cloak>
-                <i data-lucide="check" class="icon" aria-hidden="true"></i>
+                <i data-lucide="check" class="h-[18px] w-[18px]" aria-hidden="true"></i>
                 <span data-en="Saved." data-es="Guardado.">Saved.</span>
               </p>
             </div>
@@ -732,7 +774,7 @@
         <section class="card border border-error/30 bg-base-100">
           <div class="card-body gap-3 p-4">
             <button type="button" class="btn btn-outline btn-error min-h-12 justify-start" @click="requestCancel()" x-show="!orders.cancelConfirm">
-              <i data-lucide="x-circle" class="icon" aria-hidden="true"></i>
+              <i data-lucide="x-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="Cancel request" data-es="Cancelar solicitud">Cancel request</span>
             </button>
             <div class="space-y-3" x-show="orders.cancelConfirm" x-cloak>
@@ -756,7 +798,7 @@
                     <p class="text-xs text-base-content/60" x-text="timeLabel(ev.created_at)"></p>
                     <p class="admin-event-note mt-1 text-sm" x-show="ev.note" x-text="ev.note"></p>
                     <p class="mt-1 inline-flex items-center gap-1 text-xs text-base-content/50" x-show="ev.customer_visible === false">
-                      <i data-lucide="eye-off" class="icon h-3.5 w-3.5" aria-hidden="true"></i>
+                      <i data-lucide="eye-off" class="h-3.5 w-3.5" aria-hidden="true"></i>
                       <span data-en="Hidden from the customer" data-es="Oculto para el cliente">Hidden from the customer</span>
                     </p>
                   </div>
@@ -776,11 +818,11 @@
 
 <div class="toast toast-end toast-bottom z-[130]">
   <div class="alert alert-success" x-show="orders.saved" x-cloak>
-    <i data-lucide="check" class="icon" aria-hidden="true"></i>
+    <i data-lucide="check" class="h-[18px] w-[18px]" aria-hidden="true"></i>
     <span data-en="Saved." data-es="Guardado.">Saved.</span>
   </div>
   <div class="alert alert-error" x-show="orders.saveError" x-cloak>
-    <i data-lucide="alert-circle" class="icon" aria-hidden="true"></i>
+    <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
     <span x-text="orders.saveError"></span>
   </div>
 </div>

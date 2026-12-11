@@ -166,9 +166,11 @@ returns a sample tracking code with `demo: true`, nothing is written, and the tr
 sample codes as chips.
 
 The admin pages use daisyUI 4.12.24 (pinned from jsDelivr, the Tailwind 3 line) plus Tailwind
-utilities. The only admin CSS is the `[data-theme="gulf"]` palette map in `public/css/admin.css`;
+utilities, with preflight enabled in an admin-only inline config. The admin CSS is the
+`[data-theme="gulf"]` palette map in `public/css/admin.css` and the single `[x-cloak]` rule;
 restyle by changing that map or the daisyUI markup in `src/admin/*.html`, not by adding a second
-admin stylesheet.
+admin stylesheet. The admin pages do not load the public `base.css`, `components.css` or
+`animations.css`.
 
 The admin preview is client-only. It keeps its mode flag in `sessionStorage` and
 its sample data in `localStorage` (`gs_preview_v1`); nothing is sent to the server

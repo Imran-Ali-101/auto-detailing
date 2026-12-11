@@ -32,16 +32,49 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <!-- daisyUI 4.12.24 is the Tailwind 3 line; pinned and frozen on jsDelivr.
+       It loads before the Tailwind runtime so generated utilities can win. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@4.12.24/dist/styled.css">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="/js/tailwind.config.js"></script>
-  <!-- daisyUI 4.12.24 is the Tailwind 3 line; pinned and frozen on jsDelivr. -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@4.12.24/dist/styled.css">
+  <script>
+    /* The public reset in css/base.css is not loaded here, so the admin turns
+       Tailwind preflight back on and gives every bare border our hairline. */
+    tailwind.config.corePlugins.preflight = true;
+    tailwind.config.theme.extend.borderColor = Object.assign(
+      { DEFAULT: '#daddd3' },
+      tailwind.config.theme.extend.borderColor || {}
+    );
+    /* daisyUI's component classes need matching colour utilities. The values
+       stay CSS variables, so the one theme block is still the only palette. */
+    tailwind.config.theme.extend.colors = Object.assign({
+      primary: 'oklch(var(--p) / <alpha-value>)',
+      'primary-content': 'oklch(var(--pc) / <alpha-value>)',
+      secondary: 'oklch(var(--s) / <alpha-value>)',
+      'secondary-content': 'oklch(var(--sc) / <alpha-value>)',
+      accent: 'oklch(var(--a) / <alpha-value>)',
+      'accent-content': 'oklch(var(--ac) / <alpha-value>)',
+      neutral: 'oklch(var(--n) / <alpha-value>)',
+      'neutral-content': 'oklch(var(--nc) / <alpha-value>)',
+      'base-100': 'oklch(var(--b1) / <alpha-value>)',
+      'base-200': 'oklch(var(--b2) / <alpha-value>)',
+      'base-300': 'oklch(var(--b3) / <alpha-value>)',
+      'base-content': 'oklch(var(--bc) / <alpha-value>)',
+      info: 'oklch(var(--in) / <alpha-value>)',
+      'info-content': 'oklch(var(--inc) / <alpha-value>)',
+      success: 'oklch(var(--su) / <alpha-value>)',
+      'success-content': 'oklch(var(--suc) / <alpha-value>)',
+      warning: 'oklch(var(--wa) / <alpha-value>)',
+      'warning-content': 'oklch(var(--wac) / <alpha-value>)',
+      error: 'oklch(var(--er) / <alpha-value>)',
+      'error-content': 'oklch(var(--erc) / <alpha-value>)'
+    }, tailwind.config.theme.extend.colors || {});
+  </script>
   <link rel="stylesheet" href="/css/brand.css">
   <link rel="stylesheet" href="/css/tokens.css">
-  <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
-<body class="min-h-svh bg-base-100 text-base-content antialiased" x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" data-preview-enabled="true" :class="{ 'overflow-hidden': navOpen || dialogOpen }">
+<body class="min-h-svh bg-base-100 font-body text-base-content antialiased" x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" data-preview-enabled="true" :class="{ 'overflow-hidden': navOpen || dialogOpen }" @keydown.escape.window="navOpen = false">
 <!-- Admin pages use absolute /css and /js paths because they live under /admin/. -->
 
 <div id="admin-preview-banner" class="border-b border-warning/40 bg-warning/15 px-3 py-2 sm:px-4 lg:px-6" x-show="preview" x-cloak data-preview-ui>
@@ -98,7 +131,7 @@
       </div>
 
       <div class="admin-login-note alert alert-warning items-start text-sm" x-show="login.notConfigured" x-cloak role="status">
-        <i data-lucide="alert-triangle" class="icon mt-0.5" aria-hidden="true"></i>
+        <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
         <span data-en="Admin is not configured on this deployment." data-es="El admin no está configurado en esta instalación.">Admin is not configured on this deployment.</span>
       </div>
 

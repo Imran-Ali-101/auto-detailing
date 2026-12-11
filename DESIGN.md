@@ -349,13 +349,20 @@ daisyUI 4.12.24 (pinned from jsDelivr, the Tailwind 3 line) plus Tailwind utilit
 sidebar (fixed from 1024px), navbar, menu, stats, tabs, cards, badges, a modal order detail, a
 vertical steps timeline, toast, alert, inputs, selects and textareas. Lucide icons and Alpine keep
 the existing behaviour: login, the Orders board, search, status moves, notes, password change,
-EN/ES, the LIVE or DEMO badge and the 30-second refresh.
+EN/ES, the PREVIEW, LIVE or DEMO badge and the 30-second refresh.
 
-`public/css/admin.css` holds one thing only: the `[data-theme="gulf"]` block that maps the brand
-palette to daisyUI theme variables. Everything else is a daisyUI component or a Tailwind utility,
-and the admin pages do not load `components.css`. The Orders board is columns of cards from
-1024px and a card list with a scrolling status tab row below that. The header badge reads
-`/api/health`, and the login card says plainly when admin is not configured.
+The admin stack is isolated. Its pages load the Tailwind Play CDN with an admin-only inline config
+(preflight on, the brand hairline as the default border colour, and the daisyUI colour names mapped
+to CSS variables), daisyUI, the brand tokens and the admin script. They do not load the public
+`base.css`, `components.css` or `animations.css`.
+
+`public/css/admin.css` holds the `[data-theme="gulf"]` block that maps the brand palette to daisyUI
+theme variables, plus the one `[x-cloak]` rule Alpine needs. Everything else is a daisyUI component
+or a Tailwind utility. Status chips stay calm: neutral for early and late states, teal for active
+work, copper for ready, and a muted red only for cancelled; a small copper dot marks a new card.
+The Orders board is columns of cards from 1024px and a card list with a scrolling status tab row
+below that. The header badge reads `/api/health`, and the login card says plainly when admin is not
+configured.
 
 ## Quick quote
 
