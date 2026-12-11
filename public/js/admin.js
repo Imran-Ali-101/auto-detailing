@@ -22,6 +22,7 @@
      from the site into /admin and back. */
   var LANG_KEY = 'lang';
   var SEEN_KEY = 'admin_seen_orders';
+  var NAV_COLLAPSED_KEY = 'gs_admin_nav_collapsed';
 
   function queryLang() {
     try {
@@ -196,6 +197,7 @@
       return {
         lang: 'en',
         navOpen: false,
+        navCollapsed: false,
         dialogOpen: false,
         session: { email: '', mustChange: false, role: 'admin' },
         sessionError: { kind: '', message: '' },
@@ -260,6 +262,11 @@
           this._previewMessages = this._readPreviewMessages();
           this.previewEnabled = !!(window.AdminData && window.AdminData.previewEnabled);
           this.preview = !!(window.AdminData && window.AdminData.isPreview());
+          try {
+            this.navCollapsed = window.localStorage.getItem(NAV_COLLAPSED_KEY) === '1';
+          } catch (e) {
+            this.navCollapsed = false;
+          }
           if (!this.previewEnabled) {
             document.querySelectorAll('[data-preview-ui]').forEach(function (el) { el.remove(); });
           }
@@ -529,6 +536,17 @@
 
         toggleNav: function () {
           this.navOpen = !this.navOpen;
+        },
+
+        toggleNavCollapse: function () {
+          this.navCollapsed = !this.navCollapsed;
+          try {
+            window.localStorage.setItem(NAV_COLLAPSED_KEY, this.navCollapsed ? '1' : '0');
+          } catch (e) {
+            /* Private mode or blocked storage: the rail lasts this visit only. */
+          }
+          var self = this;
+          this.$nextTick(function () { self.refreshIcons(); });
         },
 
         _setSessionFromPayload: function (data) {

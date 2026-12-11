@@ -19,8 +19,8 @@
         <p class="text-sm leading-relaxed text-base-content/70" data-en="{{pages.admin.login.lede.en}}" data-es="{{pages.admin.login.lede.es}}">{{pages.admin.login.lede.en}}</p>
       </div>
 
-      <div class="admin-login-note alert alert-warning items-start text-sm" x-show="login.notConfigured" x-cloak role="status">
-        <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+      <div class="admin-login-note alert alert flex flex-wrap items-start gap-3 border border-warning/40 bg-warning/10 text-left text-base-content items-start text-sm" x-show="login.notConfigured" x-cloak role="status">
+        <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
         <span data-en="{{pages.admin.login.notConfigured.en}}" data-es="{{pages.admin.login.notConfigured.es}}">{{pages.admin.login.notConfigured.en}}</span>
       </div>
 
@@ -39,7 +39,7 @@
           <input id="admin-password" class="input input-bordered min-h-12 w-full" name="password" type="password" autocomplete="current-password" required x-model="login.password" :aria-invalid="login.error ? 'true' : 'false'" aria-describedby="admin-login-error">
         </label>
 
-        <p class="alert alert-error text-sm" id="admin-login-error" x-show="login.error" x-text="login.error" x-cloak role="alert"></p>
+        <p class="alert alert flex flex-wrap items-start gap-3 border border-error/40 bg-error/10 text-left text-base-content text-sm" id="admin-login-error" x-show="login.error" x-text="login.error" x-cloak role="alert"></p>
 
         <button class="btn btn-primary min-h-12 w-full" type="submit" :disabled="login.busy">
           <span class="loading loading-spinner loading-sm" x-show="login.busy" x-cloak aria-hidden="true"></span>

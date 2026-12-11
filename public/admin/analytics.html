@@ -80,15 +80,32 @@
 <body class="min-h-svh bg-base-100 font-body text-base-content antialiased" x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" data-preview-enabled="true" :class="{ 'overflow-hidden': navOpen || dialogOpen }" @keydown.escape.window="navOpen = false">
 <!-- Admin pages use absolute /css and /js paths because they live under /admin/. -->
 
-<div id="admin-preview-banner" class="border-b border-warning/40 bg-warning/15 px-3 py-2 sm:px-4 lg:px-6" x-show="preview" x-cloak data-preview-ui>
-  <div class="mx-auto flex max-w-[1400px] flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-    <p class="flex-1 text-sm leading-snug">
-      <span class="badge badge-secondary badge-sm mr-1 align-middle" :aria-label="lang === 'es' ? 'Datos de ejemplo' : 'Preview data'">PREVIEW</span>
-      <span data-en="Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database." data-es="Panel de ejemplo. Todo aquí son datos de ejemplo. Los cambios se guardan solo en este navegador. Entra como admin para ver tu base de datos real.">Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database.</span>
+<div id="admin-preview-banner" class="relative border-b border-warning/40 bg-warning/10 px-2 py-1.5 sm:px-4 lg:px-6" x-show="preview" x-cloak data-preview-ui>
+  <div class="mx-auto flex max-w-[1400px] items-center gap-2">
+    <span class="badge badge-secondary badge-xs shrink-0 sm:badge-sm" :aria-label="lang === 'es' ? 'Datos de ejemplo' : 'Preview data'">PREVIEW</span>
+    <p class="min-w-0 flex-1 text-xs leading-snug sm:text-sm">
+      <span data-en="Sample data, saved only in this browser" data-es="Datos de ejemplo, guardados solo en este navegador">Sample data, saved only in this browser</span>
     </p>
-    <div class="flex shrink-0 gap-2">
-      <button type="button" class="btn sm:btn-sm" @click="resetPreview()" data-en="Reset sample data" data-es="Reiniciar datos de ejemplo">Reset sample data</button>
-      <button type="button" class="btn btn-primary sm:btn-sm" @click="previewSignIn()" data-en="Sign in" data-es="Entrar">Sign in</button>
+    <details class="relative shrink-0">
+      <summary class="btn btn-ghost btn-square btn-xs min-h-8 min-w-8 list-none [&::-webkit-details-marker]:hidden" :aria-label="lang === 'es' ? 'Datos de ejemplo' : 'Preview data'" aria-label="Preview data">
+        <i data-lucide="info" class="h-4 w-4" aria-hidden="true"></i>
+      </summary>
+      <div class="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-80 max-w-[calc(100vw-1.5rem)] rounded-box border border-warning/40 bg-base-100 p-3 text-sm leading-relaxed text-base-content shadow-lg">
+        <p data-en="Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database." data-es="Panel de ejemplo. Todo aquí son datos de ejemplo. Los cambios se guardan solo en este navegador. Entra como admin para ver tu base de datos real.">Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database.</p>
+      </div>
+    </details>
+    <div class="hidden shrink-0 items-center gap-1 sm:flex">
+      <button type="button" class="btn btn-ghost btn-xs min-h-8 px-2" @click="resetPreview()"><span data-en="Reset sample data" data-es="Reiniciar datos de ejemplo">Reset sample data</span></button>
+      <button type="button" class="btn btn-primary btn-xs min-h-8 px-2" @click="previewSignIn()"><span data-en="Sign in" data-es="Entrar">Sign in</span></button>
+    </div>
+    <div class="dropdown dropdown-end shrink-0 sm:hidden">
+      <div tabindex="0" role="button" class="btn btn-ghost btn-square btn-xs min-h-11 min-w-11" :aria-label="lang === 'es' ? 'Más acciones' : 'More actions'" aria-label="More actions">
+        <i data-lucide="more-horizontal" class="h-5 w-5" aria-hidden="true"></i>
+      </div>
+      <ul tabindex="0" class="dropdown-content menu z-50 w-52 gap-1 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+        <li><button type="button" class="min-h-11 w-full justify-start text-left" @click="resetPreview()" data-en="Reset sample data" data-es="Reiniciar datos de ejemplo">Reset sample data</button></li>
+        <li><button type="button" class="min-h-11 w-full justify-start text-left" @click="previewSignIn()" data-en="Sign in" data-es="Entrar">Sign in</button></li>
+      </ul>
     </div>
   </div>
 </div>
@@ -111,12 +128,12 @@
 
 
 
-<div class="drawer lg:drawer-open" data-admin-page="analytics" x-data="analyticsPage">
+<div class="drawer md:drawer-open md:!flex" data-admin-page="analytics" x-data="analyticsPage">
   <input id="admin-drawer" type="checkbox" class="drawer-toggle" x-model="navOpen">
 
-  <div class="drawer-content flex min-h-svh min-w-0 flex-col">
+  <div class="drawer-content flex min-h-svh min-w-0 flex-col md:order-2 md:flex-1">
     <header class="navbar z-40 min-h-16 gap-2 border-b border-base-300 bg-base-100/95 px-3 backdrop-blur sm:px-4 lg:px-6" :class="preview ? 'relative' : 'sticky top-0'">
-      <button class="btn btn-square btn-ghost lg:hidden" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
+      <button class="btn btn-square btn-ghost md:hidden" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
         <i data-lucide="menu" class="h-[18px] w-[18px]" aria-hidden="true"></i>
         <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
       </button>
@@ -184,13 +201,13 @@
         </div>
       </section>
 
-      <div class="alert alert-info items-start text-sm" x-show="isPreview" x-cloak role="note">
-        <i data-lucide="info" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+      <div class="alert alert flex flex-wrap items-start gap-3 border border-info/40 bg-info/10 text-left text-base-content items-start text-sm" x-show="isPreview" x-cloak role="note">
+        <i data-lucide="info" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
         <span class="flex-1" data-en="Sample analytics data. Nothing is sent to a server." data-es="Datos de analítica de ejemplo. Nada se envía a un servidor.">Sample analytics data. Nothing is sent to a server.</span>
       </div>
 
-      <div class="alert alert-error" x-show="error && !loading" x-cloak role="alert">
-        <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+      <div class="alert alert flex flex-wrap items-start gap-3 border border-error/40 bg-error/10 text-left text-base-content" x-show="error && !loading" x-cloak role="alert">
+        <i data-lucide="alert-circle" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
         <span class="flex-1" data-en="Analytics did not load. Check your connection and try again." data-es="La analítica no cargó. Revisa tu conexión e inténtalo otra vez.">Analytics did not load. Check your connection and try again.</span>
         <button type="button" class="btn btn-sm min-h-11" @click="loadAll()" data-en="Try again" data-es="Inténtalo otra vez">Try again</button>
       </div>
@@ -591,80 +608,96 @@
     </main>
   </div>
 
-  <div class="drawer-side z-50" :class="navOpen ? 'visible' : 'invisible lg:visible'">
-    <label for="admin-drawer" class="drawer-overlay" aria-label="Close menu"></label>
-    <aside class="admin-side min-h-full w-72 border-r border-base-300 bg-base-200" id="admin-nav">
+  <div class="drawer-side z-50 md:!sticky md:top-0 md:h-svh md:w-auto md:order-1 md:shrink-0 md:self-start" :class="navOpen ? 'visible' : 'invisible md:visible'">
+    <label for="admin-drawer" class="drawer-overlay md:!hidden" aria-label="Close menu"></label>
+    <aside class="admin-side h-full w-72 overflow-y-auto border-r border-base-300 bg-base-200 transition-[width] duration-200 md:!transform-none md:w-[72px]" :class="navCollapsed ? 'lg:w-[72px]' : 'lg:w-64'" id="admin-nav">
       <div class="flex h-full flex-col">
-        <div class="flex items-center justify-between gap-3 border-b border-base-300 p-4">
+        <div class="flex items-center justify-between gap-3 border-b border-base-300 p-4 md:justify-center lg:justify-between" :class="navCollapsed ? 'lg:!justify-center' : ''">
           <a class="inline-flex items-center gap-2 font-display text-lg font-semibold" href="/index.html" aria-label="Gulf Standard">
             <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
   <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
   <path class="mark-line" d="M2.6 15.1h18.8"/>
 </svg>
 
-            <span>Gulf Standard</span>
+            <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''">Gulf Standard</span>
           </a>
-          <button type="button" class="btn btn-square btn-ghost btn-sm lg:hidden" @click="toggleNav()" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
+          <button type="button" class="btn btn-square btn-ghost btn-sm md:hidden" @click="toggleNav()" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
             <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="btn btn-square btn-ghost btn-sm hidden lg:inline-flex" @click="toggleNavCollapse()" :aria-expanded="!navCollapsed" :aria-label="navCollapsed ? (lang === 'es' ? 'Expandir barra lateral' : 'Expand sidebar') : (lang === 'es' ? 'Contraer barra lateral' : 'Collapse sidebar')" aria-label="Collapse sidebar">
+            <span x-show="!navCollapsed"><i data-lucide="chevrons-left" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
+            <span x-show="navCollapsed" x-cloak><i data-lucide="chevrons-right" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
           </button>
         </div>
 
         <ul class="menu w-full flex-1 gap-1 p-3">
           <li>
-            <a class="min-h-12" href="/admin/index.html" @click="navOpen = false">
+            <a class="min-h-12" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? 'Órdenes' : 'Orders'" title="Orders">
               <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="Orders" data-es="Órdenes">Orders</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Orders" data-es="Órdenes">Orders</span>
             </a>
           </li>
           <li>
-            <a class="menu-active min-h-12" href="/admin/analytics.html" aria-current="page" @click="navOpen = false">
+            <a class="menu-active min-h-12" href="/admin/analytics.html" aria-current="page" @click="navOpen = false" :title="lang === 'es' ? 'Analítica' : 'Analytics'" title="Analytics">
               <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="Analytics" data-es="Analítica">Analytics</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Analytics" data-es="Analítica">Analytics</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/facebook.html" @click="navOpen = false">
+            <a class="min-h-12" href="/admin/facebook.html" @click="navOpen = false" :title="lang === 'es' ? 'Facebook Pixel' : 'Facebook Pixel'" title="Facebook Pixel">
               <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="Facebook Pixel" data-es="Facebook Pixel">Facebook Pixel</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Facebook Pixel" data-es="Facebook Pixel">Facebook Pixel</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/gtm.html" @click="navOpen = false">
+            <a class="min-h-12" href="/admin/gtm.html" @click="navOpen = false" :title="lang === 'es' ? 'Google Tag Manager' : 'Google Tag Manager'" title="Google Tag Manager">
               <i data-lucide="tag" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="Google Tag Manager" data-es="Google Tag Manager">Google Tag Manager</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Google Tag Manager" data-es="Google Tag Manager">Google Tag Manager</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false">
+            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false" :title="lang === 'es' ? 'Ajustes' : 'Settings'" title="Settings">
               <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="Settings" data-es="Ajustes">Settings</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Settings" data-es="Ajustes">Settings</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false">
+            <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false" :title="lang === 'es' ? 'Ver el sitio' : 'View the site'" title="View the site">
               <i data-lucide="external-link" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="View the site" data-es="Ver el sitio">View the site</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="View the site" data-es="Ver el sitio">View the site</span>
             </a>
           </li>
 
           <li x-show="preview" x-cloak data-preview-ui>
-            <a class="min-h-12" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener">
+            <a class="min-h-12" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener" :title="lang === 'es' ? '¿Quieres este diseño para tu taller? Mira mi portafolio' : 'Want this design for your shop? See my portfolio'" title="Want this design for your shop? See my portfolio">
               <i data-lucide="palette" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="Want this design for your shop? See my portfolio" data-es="¿Quieres este diseño para tu taller? Mira mi portafolio">Want this design for your shop? See my portfolio</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Want this design for your shop? See my portfolio" data-es="¿Quieres este diseño para tu taller? Mira mi portafolio">Want this design for your shop? See my portfolio</span>
             </a>
           </li>
 
         </ul>
 
         <div class="space-y-3 border-t border-base-300 p-3">
-          <div class="join" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
-            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
-            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+          <div class="join md:hidden lg:flex" :class="navCollapsed ? 'lg:!hidden' : ''" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
           </div>
-          <p class="truncate px-1 text-xs text-base-content/60" x-show="!preview" x-text="session.email"></p>
-          <button class="btn btn-ghost btn-sm w-full justify-start" type="button" @click="adminLogout()">
+          <button type="button" class="btn btn-square btn-ghost hidden w-full md:flex lg:hidden" :class="navCollapsed ? 'lg:!flex' : ''" @click="setLang(lang === 'es' ? 'en' : 'es')" :aria-label="lang === 'es' ? 'Idioma' : 'Language'" aria-label="Language" title="Language">
+            <i data-lucide="globe" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+          <p class="truncate px-1 text-xs text-base-content/60 md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" x-show="!preview" x-text="session.email"></p>
+          <p class="hidden px-1 lg:flex" :class="navCollapsed ? 'lg:!hidden' : ''" x-show="preview || health.loaded" x-cloak>
+            <span class="admin-mode-badge badge gap-1.5" :class="preview ? 'border-secondary/40 bg-secondary/10 text-secondary' : (health.mode === 'demo' ? 'border-base-300 bg-base-200 text-base-content/70' : 'border-primary/30 bg-primary/10 text-primary')" :aria-label="preview ? (lang === 'es' ? 'Datos de ejemplo' : 'Preview data') : (health.mode === 'demo' ? (lang === 'es' ? 'Datos de demostración' : 'Demo data') : (lang === 'es' ? 'Datos en vivo' : 'Live data'))">
+              <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
+              <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
+            </span>
+          </p>
+          <button class="btn btn-ghost btn-sm w-full justify-start md:hidden lg:flex" :class="navCollapsed ? 'lg:!hidden' : ''" type="button" @click="adminLogout()">
             <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-            <span data-en="Sign out" data-es="Salir">Sign out</span>
+            <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Sign out" data-es="Salir">Sign out</span>
+          </button>
+          <button type="button" class="btn btn-square btn-ghost hidden w-full md:flex lg:hidden" :class="navCollapsed ? 'lg:!flex' : ''" @click="adminLogout()" :aria-label="lang === 'es' ? 'Salir' : 'Sign out'" aria-label="Sign out" title="Sign out">
+            <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -693,8 +726,8 @@
           <div class="skeleton h-20 w-full"></div>
         </div>
 
-        <div class="alert alert-error" role="alert" x-show="visitorError && !visitorLoading" x-cloak>
-          <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <div class="alert alert flex flex-wrap items-start gap-3 border border-error/40 bg-error/10 text-left text-base-content" role="alert" x-show="visitorError && !visitorLoading" x-cloak>
+          <i data-lucide="alert-circle" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
           <span class="flex-1" data-en="Analytics did not load. Check your connection and try again." data-es="La analítica no cargó. Revisa tu conexión e inténtalo otra vez.">Analytics did not load. Check your connection and try again.</span>
           <button type="button" class="btn btn-sm min-h-11" @click="openVisitor(selectedVisitor)" data-en="Try again" data-es="Inténtalo otra vez">Try again</button>
         </div>

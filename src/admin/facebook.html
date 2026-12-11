@@ -1,12 +1,12 @@
 {{> admin-head}}
 {{> admin-preview}}
 
-<div class="drawer lg:drawer-open" data-admin-page="facebook" x-data="facebookPage">
+<div class="drawer md:drawer-open md:!flex" data-admin-page="facebook" x-data="facebookPage">
   <input id="admin-drawer" type="checkbox" class="drawer-toggle" x-model="navOpen">
 
-  <div class="drawer-content flex min-h-svh min-w-0 flex-col">
+  <div class="drawer-content flex min-h-svh min-w-0 flex-col md:order-2 md:flex-1">
     <header class="navbar z-40 min-h-16 gap-2 border-b border-base-300 bg-base-100/95 px-3 backdrop-blur sm:px-4 lg:px-6" :class="preview ? 'relative' : 'sticky top-0'">
-      <button class="btn btn-square btn-ghost lg:hidden" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
+      <button class="btn btn-square btn-ghost md:hidden" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
         <i data-lucide="menu" class="h-[18px] w-[18px]" aria-hidden="true"></i>
         <span class="sr-only" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}">{{pages.admin.app.menu.en}}</span>
       </button>
@@ -33,19 +33,19 @@
     <main class="flex-1 space-y-4 p-3 sm:p-4 lg:p-6">
       <p class="text-sm text-base-content/60" data-en="{{pages.admin.facebook.intro.en}}" data-es="{{pages.admin.facebook.intro.es}}">{{pages.admin.facebook.intro.en}}</p>
 
-      <div class="alert alert-info items-start text-sm" x-show="isPreview" x-cloak role="note">
-        <i data-lucide="info" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+      <div class="alert alert flex flex-wrap items-start gap-3 border border-info/40 bg-info/10 text-left text-base-content items-start text-sm" x-show="isPreview" x-cloak role="note">
+        <i data-lucide="info" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
         <span class="flex-1" data-en="{{pages.admin.facebook.sample.en}}" data-es="{{pages.admin.facebook.sample.es}}">{{pages.admin.facebook.sample.en}}</span>
       </div>
 
-      <div class="alert text-sm" :class="sendNoticeError ? 'alert-error' : 'alert-success'" x-show="sendNotice" x-cloak role="status">
-        <span x-show="!sendNoticeError"><i data-lucide="check" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
-        <span x-show="sendNoticeError" x-cloak><i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
-        <span class="flex-1" x-text="sendNotice"></span>
+      <div class="alert flex flex-wrap items-start gap-3 border text-left text-base-content text-sm" :class="sendNoticeError ? 'border-error/40 bg-error/10' : 'border-success/40 bg-success/10'" x-show="sendNotice" x-cloak role="status">
+        <span class="mt-0.5 shrink-0" x-show="!sendNoticeError"><i data-lucide="check" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
+        <span class="mt-0.5 shrink-0" x-show="sendNoticeError" x-cloak><i data-lucide="alert-circle" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i></span>
+        <span class="min-w-0 flex-1" x-text="sendNotice"></span>
       </div>
 
-      <div class="alert alert-error" x-show="error && !loading" x-cloak role="alert">
-        <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+      <div class="alert alert flex flex-wrap items-start gap-3 border border-error/40 bg-error/10 text-left text-base-content" x-show="error && !loading" x-cloak role="alert">
+        <i data-lucide="alert-circle" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
         <span class="flex-1" data-en="{{pages.admin.facebook.error.en}}" data-es="{{pages.admin.facebook.error.es}}">{{pages.admin.facebook.error.en}}</span>
         <button type="button" class="btn btn-sm min-h-11" @click="loadAll()" data-en="{{pages.admin.facebook.retry.en}}" data-es="{{pages.admin.facebook.retry.es}}">{{pages.admin.facebook.retry.en}}</button>
       </div>
@@ -101,16 +101,16 @@
               </dl>
 
               <div class="space-y-2">
-                <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="overview && !overview.pixel_id" x-cloak>
-                  <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                <p class="alert alert flex flex-wrap items-start gap-3 border border-warning/40 bg-warning/10 text-left text-base-content items-start px-3 py-2 text-sm" x-show="overview && !overview.pixel_id" x-cloak>
+                  <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
                   <span data-en="{{pages.admin.facebook.overview.hintPixel.en}}" data-es="{{pages.admin.facebook.overview.hintPixel.es}}">{{pages.admin.facebook.overview.hintPixel.en}}</span>
                 </p>
-                <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="overview && overview.token_set === false" x-cloak>
-                  <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                <p class="alert alert flex flex-wrap items-start gap-3 border border-warning/40 bg-warning/10 text-left text-base-content items-start px-3 py-2 text-sm" x-show="overview && overview.token_set === false" x-cloak>
+                  <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
                   <span data-en="{{pages.admin.facebook.overview.hintToken.en}}" data-es="{{pages.admin.facebook.overview.hintToken.es}}">{{pages.admin.facebook.overview.hintToken.en}}</span>
                 </p>
-                <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="overview && effectiveMode() === 'off'" x-cloak>
-                  <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                <p class="alert alert flex flex-wrap items-start gap-3 border border-warning/40 bg-warning/10 text-left text-base-content items-start px-3 py-2 text-sm" x-show="overview && effectiveMode() === 'off'" x-cloak>
+                  <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
                   <span data-en="{{pages.admin.facebook.overview.hintMode.en}}" data-es="{{pages.admin.facebook.overview.hintMode.es}}">{{pages.admin.facebook.overview.hintMode.en}}</span>
                 </p>
               </div>
@@ -513,7 +513,7 @@
 
               <p class="text-sm"><span class="font-mono">META_CAPI_TOKEN:</span> <span class="font-medium" x-text="tokenIsSet() ? label('set') : label('notSet')"></span></p>
 
-              <p class="alert text-sm" :class="settingsMessageError ? 'alert-error' : 'alert-success'" x-show="settingsMessage" x-cloak role="status" x-text="settingsMessage"></p>
+              <p class="alert flex flex-wrap items-start gap-3 border text-left text-base-content text-sm" :class="settingsMessageError ? 'border-error/40 bg-error/10' : 'border-success/40 bg-success/10'" x-show="settingsMessage" x-cloak role="status" x-text="settingsMessage"></p>
 
               <button type="submit" class="btn btn-primary min-h-12 sm:self-start sm:px-8" :disabled="savingSettings">
                 <span class="loading loading-spinner loading-sm" x-show="savingSettings" x-cloak aria-hidden="true"></span>
@@ -528,7 +528,7 @@
                 <span x-show="!testSending" data-en="{{pages.admin.facebook.setup.sendTest.en}}" data-es="{{pages.admin.facebook.setup.sendTest.es}}">{{pages.admin.facebook.setup.sendTest.en}}</span>
                 <span x-show="testSending" x-cloak data-en="{{pages.admin.facebook.setup.testSending.en}}" data-es="{{pages.admin.facebook.setup.testSending.es}}">{{pages.admin.facebook.setup.testSending.en}}</span>
               </button>
-              <p class="alert text-sm" :class="testResultError ? 'alert-error' : 'alert-success'" x-show="testResult" x-cloak role="status" x-text="testResult"></p>
+              <p class="alert flex flex-wrap items-start gap-3 border text-left text-base-content text-sm" :class="testResultError ? 'border-error/40 bg-error/10' : 'border-success/40 bg-success/10'" x-show="testResult" x-cloak role="status" x-text="testResult"></p>
             </div>
           </div>
         </section>
@@ -565,76 +565,92 @@
     </main>
   </div>
 
-  <div class="drawer-side z-50" :class="navOpen ? 'visible' : 'invisible lg:visible'">
-    <label for="admin-drawer" class="drawer-overlay" aria-label="Close menu"></label>
-    <aside class="admin-side min-h-full w-72 border-r border-base-300 bg-base-200" id="admin-nav">
+  <div class="drawer-side z-50 md:!sticky md:top-0 md:h-svh md:w-auto md:order-1 md:shrink-0 md:self-start" :class="navOpen ? 'visible' : 'invisible md:visible'">
+    <label for="admin-drawer" class="drawer-overlay md:!hidden" aria-label="Close menu"></label>
+    <aside class="admin-side h-full w-72 overflow-y-auto border-r border-base-300 bg-base-200 transition-[width] duration-200 md:!transform-none md:w-[72px]" :class="navCollapsed ? 'lg:w-[72px]' : 'lg:w-64'" id="admin-nav">
       <div class="flex h-full flex-col">
-        <div class="flex items-center justify-between gap-3 border-b border-base-300 p-4">
+        <div class="flex items-center justify-between gap-3 border-b border-base-300 p-4 md:justify-center lg:justify-between" :class="navCollapsed ? 'lg:!justify-center' : ''">
           <a class="inline-flex items-center gap-2 font-display text-lg font-semibold" href="/index.html" aria-label="{{shop.name}}">
             {{> brand-mark}}
-            <span>{{shop.name}}</span>
+            <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''">{{shop.name}}</span>
           </a>
-          <button type="button" class="btn btn-square btn-ghost btn-sm lg:hidden" @click="toggleNav()" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
+          <button type="button" class="btn btn-square btn-ghost btn-sm md:hidden" @click="toggleNav()" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
             <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="btn btn-square btn-ghost btn-sm hidden lg:inline-flex" @click="toggleNavCollapse()" :aria-expanded="!navCollapsed" :aria-label="navCollapsed ? (lang === 'es' ? '{{pages.admin.app.expandSidebar.es}}' : '{{pages.admin.app.expandSidebar.en}}') : (lang === 'es' ? '{{pages.admin.app.collapseSidebar.es}}' : '{{pages.admin.app.collapseSidebar.en}}')" aria-label="{{pages.admin.app.collapseSidebar.en}}">
+            <span x-show="!navCollapsed"><i data-lucide="chevrons-left" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
+            <span x-show="navCollapsed" x-cloak><i data-lucide="chevrons-right" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
           </button>
         </div>
 
         <ul class="menu w-full flex-1 gap-1 p-3">
           <li>
-            <a class="min-h-12" href="/admin/index.html" @click="navOpen = false">
+            <a class="min-h-12" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.orders.es}}' : '{{pages.admin.app.nav.orders.en}}'" title="{{pages.admin.app.nav.orders.en}}">
               <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/analytics.html" @click="navOpen = false">
+            <a class="min-h-12" href="/admin/analytics.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.analytics.es}}' : '{{pages.admin.app.nav.analytics.en}}'" title="{{pages.admin.app.nav.analytics.en}}">
               <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="{{pages.admin.app.nav.analytics.en}}" data-es="{{pages.admin.app.nav.analytics.es}}">{{pages.admin.app.nav.analytics.en}}</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.analytics.en}}" data-es="{{pages.admin.app.nav.analytics.es}}">{{pages.admin.app.nav.analytics.en}}</span>
             </a>
           </li>
           <li>
-            <a class="menu-active min-h-12" href="/admin/facebook.html" aria-current="page" @click="navOpen = false">
+            <a class="menu-active min-h-12" href="/admin/facebook.html" aria-current="page" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.facebook.es}}' : '{{pages.admin.app.nav.facebook.en}}'" title="{{pages.admin.app.nav.facebook.en}}">
               <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="{{pages.admin.app.nav.facebook.en}}" data-es="{{pages.admin.app.nav.facebook.es}}">{{pages.admin.app.nav.facebook.en}}</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.facebook.en}}" data-es="{{pages.admin.app.nav.facebook.es}}">{{pages.admin.app.nav.facebook.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/gtm.html" @click="navOpen = false">
+            <a class="min-h-12" href="/admin/gtm.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.gtm.es}}' : '{{pages.admin.app.nav.gtm.en}}'" title="{{pages.admin.app.nav.gtm.en}}">
               <i data-lucide="tag" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="{{pages.admin.app.nav.gtm.en}}" data-es="{{pages.admin.app.nav.gtm.es}}">{{pages.admin.app.nav.gtm.en}}</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.gtm.en}}" data-es="{{pages.admin.app.nav.gtm.es}}">{{pages.admin.app.nav.gtm.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false">
+            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.settings.es}}' : '{{pages.admin.app.nav.settings.en}}'" title="{{pages.admin.app.nav.settings.en}}">
               <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="{{pages.admin.app.nav.settings.en}}" data-es="{{pages.admin.app.nav.settings.es}}">{{pages.admin.app.nav.settings.en}}</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.settings.en}}" data-es="{{pages.admin.app.nav.settings.es}}">{{pages.admin.app.nav.settings.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false">
+            <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.viewSite.es}}' : '{{pages.admin.app.nav.viewSite.en}}'" title="{{pages.admin.app.nav.viewSite.en}}">
               <i data-lucide="external-link" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="{{pages.admin.app.nav.viewSite.en}}" data-es="{{pages.admin.app.nav.viewSite.es}}">{{pages.admin.app.nav.viewSite.en}}</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.viewSite.en}}" data-es="{{pages.admin.app.nav.viewSite.es}}">{{pages.admin.app.nav.viewSite.en}}</span>
             </a>
           </li>
           {{#if preview.enabled}}
           <li x-show="preview" x-cloak data-preview-ui>
-            <a class="min-h-12" href="{{preview.portfolioUrl}}" target="_blank" rel="noopener">
+            <a class="min-h-12" href="{{preview.portfolioUrl}}" target="_blank" rel="noopener" :title="lang === 'es' ? '{{preview.sidebarPortfolio.es}}' : '{{preview.sidebarPortfolio.en}}'" title="{{preview.sidebarPortfolio.en}}">
               <i data-lucide="palette" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="{{preview.sidebarPortfolio.en}}" data-es="{{preview.sidebarPortfolio.es}}">{{preview.sidebarPortfolio.en}}</span>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{preview.sidebarPortfolio.en}}" data-es="{{preview.sidebarPortfolio.es}}">{{preview.sidebarPortfolio.en}}</span>
             </a>
           </li>
           {{/if}}
         </ul>
 
         <div class="space-y-3 border-t border-base-300 p-3">
-          <div class="join" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
-            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
-            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+          <div class="join md:hidden lg:flex" :class="navCollapsed ? 'lg:!hidden' : ''" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
           </div>
-          <p class="truncate px-1 text-xs text-base-content/60" x-show="!preview" x-text="session.email"></p>
-          <button class="btn btn-ghost btn-sm w-full justify-start" type="button" @click="adminLogout()">
+          <button type="button" class="btn btn-square btn-ghost hidden w-full md:flex lg:hidden" :class="navCollapsed ? 'lg:!flex' : ''" @click="setLang(lang === 'es' ? 'en' : 'es')" :aria-label="lang === 'es' ? 'Idioma' : 'Language'" aria-label="Language" title="Language">
+            <i data-lucide="globe" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+          <p class="truncate px-1 text-xs text-base-content/60 md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" x-show="!preview" x-text="session.email"></p>
+          <p class="hidden px-1 lg:flex" :class="navCollapsed ? 'lg:!hidden' : ''" x-show="preview || health.loaded" x-cloak>
+            <span class="admin-mode-badge badge gap-1.5" :class="preview ? 'border-secondary/40 bg-secondary/10 text-secondary' : (health.mode === 'demo' ? 'border-base-300 bg-base-200 text-base-content/70' : 'border-primary/30 bg-primary/10 text-primary')" :aria-label="preview ? (lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}') : (health.mode === 'demo' ? (lang === 'es' ? '{{pages.admin.app.modeDemo.es}}' : '{{pages.admin.app.modeDemo.en}}') : (lang === 'es' ? '{{pages.admin.app.modeLive.es}}' : '{{pages.admin.app.modeLive.en}}'))">
+              <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
+              <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
+            </span>
+          </p>
+          <button class="btn btn-ghost btn-sm w-full justify-start md:hidden lg:flex" :class="navCollapsed ? 'lg:!hidden' : ''" type="button" @click="adminLogout()">
             <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-            <span data-en="{{pages.admin.app.logout.en}}" data-es="{{pages.admin.app.logout.es}}">{{pages.admin.app.logout.en}}</span>
+            <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.logout.en}}" data-es="{{pages.admin.app.logout.es}}">{{pages.admin.app.logout.en}}</span>
+          </button>
+          <button type="button" class="btn btn-square btn-ghost hidden w-full md:flex lg:hidden" :class="navCollapsed ? 'lg:!flex' : ''" @click="adminLogout()" :aria-label="lang === 'es' ? '{{pages.admin.app.logout.es}}' : '{{pages.admin.app.logout.en}}'" aria-label="{{pages.admin.app.logout.en}}" title="{{pages.admin.app.logout.en}}">
+            <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -666,16 +682,16 @@
           <p class="text-sm text-base-content/60" data-en="{{pages.admin.facebook.payload.loading.en}}" data-es="{{pages.admin.facebook.payload.loading.es}}">{{pages.admin.facebook.payload.loading.en}}</p>
         </div>
 
-        <div class="alert alert-error" role="alert" x-show="payloadError && !payloadLoading" x-cloak>
-          <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <div class="alert alert flex flex-wrap items-start gap-3 border border-error/40 bg-error/10 text-left text-base-content" role="alert" x-show="payloadError && !payloadLoading" x-cloak>
+          <i data-lucide="alert-circle" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
           <span class="flex-1" data-en="{{pages.admin.facebook.payload.error.en}}" data-es="{{pages.admin.facebook.payload.error.es}}">{{pages.admin.facebook.payload.error.en}}</span>
         </div>
 
         <pre class="whitespace-pre-wrap break-all rounded-box bg-base-300/40 p-3 text-xs" x-show="!payloadLoading && payloadText" x-cloak x-text="payloadText"></pre>
       </div>
 
-      <footer class="flex items-center justify-end gap-2 border-t border-base-300 bg-base-200 p-4 sm:p-5">
-        <button type="button" class="btn btn-outline min-h-12" @click="closePayload()" data-en="{{pages.admin.facebook.payload.close.en}}" data-es="{{pages.admin.facebook.payload.close.es}}">{{pages.admin.facebook.payload.close.en}}</button>
+      <footer class="flex flex-col-reverse gap-2 border-t border-base-300 bg-base-200 p-4 sm:flex-row sm:items-center sm:justify-end sm:p-5">
+        <button type="button" class="btn btn-outline min-h-12 w-full sm:w-auto" @click="closePayload()" data-en="{{pages.admin.facebook.payload.close.en}}" data-es="{{pages.admin.facebook.payload.close.es}}">{{pages.admin.facebook.payload.close.en}}</button>
       </footer>
     </div>
     <form method="dialog" class="modal-backdrop">

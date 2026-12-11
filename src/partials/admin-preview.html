@@ -1,13 +1,30 @@
 {{#if preview.enabled}}
-<div id="admin-preview-banner" class="border-b border-warning/40 bg-warning/15 px-3 py-2 sm:px-4 lg:px-6" x-show="preview" x-cloak data-preview-ui>
-  <div class="mx-auto flex max-w-[1400px] flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-    <p class="flex-1 text-sm leading-snug">
-      <span class="badge badge-secondary badge-sm mr-1 align-middle" :aria-label="lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}'">PREVIEW</span>
-      <span data-en="{{preview.banner.en}}" data-es="{{preview.banner.es}}">{{preview.banner.en}}</span>
+<div id="admin-preview-banner" class="relative border-b border-warning/40 bg-warning/10 px-2 py-1.5 sm:px-4 lg:px-6" x-show="preview" x-cloak data-preview-ui>
+  <div class="mx-auto flex max-w-[1400px] items-center gap-2">
+    <span class="badge badge-secondary badge-xs shrink-0 sm:badge-sm" :aria-label="lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}'">PREVIEW</span>
+    <p class="min-w-0 flex-1 text-xs leading-snug sm:text-sm">
+      <span data-en="{{preview.bannerShort.en}}" data-es="{{preview.bannerShort.es}}">{{preview.bannerShort.en}}</span>
     </p>
-    <div class="flex shrink-0 gap-2">
-      <button type="button" class="btn sm:btn-sm" @click="resetPreview()" data-en="{{preview.reset.en}}" data-es="{{preview.reset.es}}">{{preview.reset.en}}</button>
-      <button type="button" class="btn btn-primary sm:btn-sm" @click="previewSignIn()" data-en="{{preview.signIn.en}}" data-es="{{preview.signIn.es}}">{{preview.signIn.en}}</button>
+    <details class="relative shrink-0">
+      <summary class="btn btn-ghost btn-square btn-xs min-h-8 min-w-8 list-none [&::-webkit-details-marker]:hidden" :aria-label="lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}'" aria-label="{{preview.badgeLabel.en}}">
+        <i data-lucide="info" class="h-4 w-4" aria-hidden="true"></i>
+      </summary>
+      <div class="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-80 max-w-[calc(100vw-1.5rem)] rounded-box border border-warning/40 bg-base-100 p-3 text-sm leading-relaxed text-base-content shadow-lg">
+        <p data-en="{{preview.banner.en}}" data-es="{{preview.banner.es}}">{{preview.banner.en}}</p>
+      </div>
+    </details>
+    <div class="hidden shrink-0 items-center gap-1 sm:flex">
+      <button type="button" class="btn btn-ghost btn-xs min-h-8 px-2" @click="resetPreview()"><span data-en="{{preview.reset.en}}" data-es="{{preview.reset.es}}">{{preview.reset.en}}</span></button>
+      <button type="button" class="btn btn-primary btn-xs min-h-8 px-2" @click="previewSignIn()"><span data-en="{{preview.signIn.en}}" data-es="{{preview.signIn.es}}">{{preview.signIn.en}}</span></button>
+    </div>
+    <div class="dropdown dropdown-end shrink-0 sm:hidden">
+      <div tabindex="0" role="button" class="btn btn-ghost btn-square btn-xs min-h-11 min-w-11" :aria-label="lang === 'es' ? 'Más acciones' : 'More actions'" aria-label="More actions">
+        <i data-lucide="more-horizontal" class="h-5 w-5" aria-hidden="true"></i>
+      </div>
+      <ul tabindex="0" class="dropdown-content menu z-50 w-52 gap-1 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+        <li><button type="button" class="min-h-11 w-full justify-start text-left" @click="resetPreview()" data-en="{{preview.reset.en}}" data-es="{{preview.reset.es}}">{{preview.reset.en}}</button></li>
+        <li><button type="button" class="min-h-11 w-full justify-start text-left" @click="previewSignIn()" data-en="{{preview.signIn.en}}" data-es="{{preview.signIn.es}}">{{preview.signIn.en}}</button></li>
+      </ul>
     </div>
   </div>
 </div>

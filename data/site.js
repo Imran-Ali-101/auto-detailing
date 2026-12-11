@@ -771,6 +771,8 @@ const site = {
         },
         "comingNext": { "en": "Coming next", "es": "Próximamente" },
         "menu": { "en": "Menu", "es": "Menú" },
+        "collapseSidebar": { "en": "Collapse sidebar", "es": "Contraer barra lateral" },
+        "expandSidebar": { "en": "Expand sidebar", "es": "Expandir barra lateral" },
         "searchLabel": { "en": "Search", "es": "Buscar" },
         "searchPlaceholder": { "en": "Code, name or phone", "es": "Código, nombre o teléfono" },
         "refresh": { "en": "Refresh", "es": "Actualizar" },
@@ -1248,6 +1250,10 @@ const site = {
     "banner": {
       "en": "Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database.",
       "es": "Panel de ejemplo. Todo aquí son datos de ejemplo. Los cambios se guardan solo en este navegador. Entra como admin para ver tu base de datos real."
+    },
+    "bannerShort": {
+      "en": "Sample data, saved only in this browser",
+      "es": "Datos de ejemplo, guardados solo en este navegador"
     },
     "reset": {
       "en": "Reset sample data",
