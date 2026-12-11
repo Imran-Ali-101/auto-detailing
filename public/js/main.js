@@ -65,6 +65,105 @@
   document.documentElement.lang = initialLang;
   document.documentElement.classList.remove('lang-pending');
 
+  var previewMeta = document.querySelector('meta[name="gs-preview"]');
+  var previewEnabled = !!previewMeta && previewMeta.getAttribute('content') === 'true';
+  var idleMeta = document.querySelector('meta[name="gs-preview-idle"]');
+  var previewIdleMs = idleMeta ? Number(idleMeta.getAttribute('content')) || 60000 : 60000;
+
+  /* One dismissible card after 60s of accumulated visible time, shared across
+     pages in sessionStorage. Hidden-tab time is never added, it never takes
+     focus, and it waits while a dialog is open. */
+  function initPreviewNudge() {
+    if (!previewEnabled) {
+      document.querySelectorAll('[data-preview-ui]').forEach(function (el) { el.remove(); });
+      return;
+    }
+    var card = document.getElementById('preview-nudge');
+    if (!card) return;
+
+    var MS_KEY = 'gs_nudge_ms';
+    var SHOWN_KEY = 'gs_nudge_shown';
+    var DISMISS_KEY = 'gs_nudge_dismissed_at';
+    var accumulated = 0;
+    var shown = false;
+    var reduce = false;
+
+    try {
+      reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (e) {
+      reduce = false;
+    }
+
+    function read(store, key) {
+      try { return store.getItem(key); } catch (e) { return null; }
+    }
+    function write(store, key, value) {
+      try { store.setItem(key, value); } catch (e) {}
+    }
+    function dismissedRecently() {
+      var at = Number(read(window.localStorage, DISMISS_KEY) || 0);
+      return !!at && Date.now() - at < 24 * 60 * 60 * 1000;
+    }
+    function dialogOpen() {
+      return !!document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]');
+    }
+    function show() {
+      if (shown || dismissedRecently()) return;
+      shown = true;
+      write(window.sessionStorage, SHOWN_KEY, '1');
+      card.classList.remove('hidden');
+      if (!reduce) {
+        window.requestAnimationFrame(function () {
+          card.classList.remove('opacity-0', 'translate-y-1');
+        });
+      } else {
+        card.classList.remove('opacity-0', 'translate-y-1');
+      }
+    }
+    function dismiss() {
+      card.classList.add('hidden');
+      write(window.localStorage, DISMISS_KEY, String(Date.now()));
+      write(window.sessionStorage, SHOWN_KEY, '1');
+    }
+
+    if (read(window.sessionStorage, SHOWN_KEY) === '1' || dismissedRecently()) return;
+
+    accumulated = Number(read(window.sessionStorage, MS_KEY) || 0);
+    var lastTick = Date.now();
+    window.setInterval(function () {
+      var now = Date.now();
+      var delta = now - lastTick;
+      lastTick = now;
+      /* Hidden-tab time is dropped: only a visible tab adds to the total. */
+      if (document.visibilityState !== 'visible') return;
+      accumulated += delta;
+      write(window.sessionStorage, MS_KEY, String(accumulated));
+      if (accumulated >= previewIdleMs && !dialogOpen()) show();
+    }, 1000);
+
+    document.addEventListener('visibilitychange', function () {
+      lastTick = Date.now();
+      write(window.sessionStorage, MS_KEY, String(accumulated));
+    });
+    window.addEventListener('pagehide', function () {
+      write(window.sessionStorage, MS_KEY, String(accumulated));
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      if (card.classList.contains('hidden')) return;
+      dismiss();
+    });
+    card.querySelectorAll('[data-nudge-dismiss]').forEach(function (button) {
+      button.addEventListener('click', dismiss);
+    });
+    var open = card.querySelector('[data-nudge-open]');
+    if (open) {
+      open.addEventListener('click', function () {
+        write(window.sessionStorage, 'gs_preview_mode', 'preview');
+      });
+    }
+  }
+
   /* Booking dates follow the shop's calendar day in Tampa, the same clock
      api/index.py validates against, so every visitor sees the exact 14-day
      window the server accepts. */
@@ -1403,6 +1502,19 @@
           t.busy = true;
           this.trackingSetMessage('');
 
+          /* Preview codes are resolved in this browser; real codes never read
+             localStorage and always go to the API. */
+          if (
+            previewEnabled &&
+            window.GulfPreviewStore &&
+            window.GulfPreviewStore.isDemoCode(code, this.trackingCfg.prefix)
+          ) {
+            t.result = window.GulfPreviewStore.trackingFor(code);
+            t.announce = this.trackingStatusLabel();
+            t.busy = false;
+            return;
+          }
+
           fetch('/api/track/' + encodeURIComponent(code))
             .then(function (response) {
               if (response.status === 404) {
@@ -1725,6 +1837,7 @@
     initSwiper();
     initComparison();
     initGallery();
+    initPreviewNudge();
   });
 
   /* Alpine can touch the tree during startup; draw any icon it left behind. */
