@@ -54,6 +54,7 @@ const context = {
   /* A preview link is itself preview UI: no preview, no link. */
   adminLinkDemo: adminLink === 'demo' && previewEnabled,
   adminLinkStaff: adminLink === 'staff',
+  adminLinkVisible: adminLink !== 'off',
   year: new Date().getFullYear(),
   brand: {
     ...data.brand,

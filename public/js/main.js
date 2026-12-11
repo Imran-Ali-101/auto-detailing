@@ -67,102 +67,6 @@
 
   var previewMeta = document.querySelector('meta[name="gs-preview"]');
   var previewEnabled = !!previewMeta && previewMeta.getAttribute('content') === 'true';
-  var idleMeta = document.querySelector('meta[name="gs-preview-idle"]');
-  var previewIdleMs = idleMeta ? Number(idleMeta.getAttribute('content')) || 60000 : 60000;
-
-  /* One dismissible card after 60s of accumulated visible time, shared across
-     pages in sessionStorage. Hidden-tab time is never added, it never takes
-     focus, and it waits while a dialog is open. */
-  function initPreviewNudge() {
-    if (!previewEnabled) {
-      document.querySelectorAll('[data-preview-ui]').forEach(function (el) { el.remove(); });
-      return;
-    }
-    var card = document.getElementById('preview-nudge');
-    if (!card) return;
-
-    var MS_KEY = 'gs_nudge_ms';
-    var SHOWN_KEY = 'gs_nudge_shown';
-    var DISMISS_KEY = 'gs_nudge_dismissed_at';
-    var accumulated = 0;
-    var shown = false;
-    var reduce = false;
-
-    try {
-      reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch (e) {
-      reduce = false;
-    }
-
-    function read(store, key) {
-      try { return store.getItem(key); } catch (e) { return null; }
-    }
-    function write(store, key, value) {
-      try { store.setItem(key, value); } catch (e) {}
-    }
-    function dismissedRecently() {
-      var at = Number(read(window.localStorage, DISMISS_KEY) || 0);
-      return !!at && Date.now() - at < 24 * 60 * 60 * 1000;
-    }
-    function dialogOpen() {
-      return !!document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]');
-    }
-    function show() {
-      if (shown || dismissedRecently()) return;
-      shown = true;
-      write(window.sessionStorage, SHOWN_KEY, '1');
-      card.classList.remove('hidden');
-      if (!reduce) {
-        window.requestAnimationFrame(function () {
-          card.classList.remove('opacity-0', 'translate-y-1');
-        });
-      } else {
-        card.classList.remove('opacity-0', 'translate-y-1');
-      }
-    }
-    function dismiss() {
-      card.classList.add('hidden');
-      write(window.localStorage, DISMISS_KEY, String(Date.now()));
-      write(window.sessionStorage, SHOWN_KEY, '1');
-    }
-
-    if (read(window.sessionStorage, SHOWN_KEY) === '1' || dismissedRecently()) return;
-
-    accumulated = Number(read(window.sessionStorage, MS_KEY) || 0);
-    var lastTick = Date.now();
-    window.setInterval(function () {
-      var now = Date.now();
-      var delta = now - lastTick;
-      lastTick = now;
-      /* Hidden-tab time is dropped: only a visible tab adds to the total. */
-      if (document.visibilityState !== 'visible') return;
-      accumulated += delta;
-      write(window.sessionStorage, MS_KEY, String(accumulated));
-      if (accumulated >= previewIdleMs && !dialogOpen()) show();
-    }, 1000);
-
-    document.addEventListener('visibilitychange', function () {
-      lastTick = Date.now();
-      write(window.sessionStorage, MS_KEY, String(accumulated));
-    });
-    window.addEventListener('pagehide', function () {
-      write(window.sessionStorage, MS_KEY, String(accumulated));
-    });
-    document.addEventListener('keydown', function (event) {
-      if (event.key !== 'Escape') return;
-      if (card.classList.contains('hidden')) return;
-      dismiss();
-    });
-    card.querySelectorAll('[data-nudge-dismiss]').forEach(function (button) {
-      button.addEventListener('click', dismiss);
-    });
-    var open = card.querySelector('[data-nudge-open]');
-    if (open) {
-      open.addEventListener('click', function () {
-        write(window.sessionStorage, 'gs_preview_mode', 'preview');
-      });
-    }
-  }
 
   /* Booking dates follow the shop's calendar day in Tampa, the same clock
      api/index.py validates against, so every visitor sees the exact 14-day
@@ -207,6 +111,155 @@
   }
 
   document.addEventListener('alpine:init', function () {
+    Alpine.data('previewNudge', function () {
+      return {
+        enabled: false,
+        open: false,
+        blocked: false,
+        blockedByDialog: false,
+        _timer: null,
+        _observer: null,
+        _lastTick: 0,
+        _accumulated: 0,
+
+        init: function () {
+          var meta = document.querySelector('meta[name="gs-preview"]');
+          this.enabled = !!meta && meta.getAttribute('content') === 'true';
+          if (!this.enabled) return;
+          if (this._read('gs_preview_entered') === '1') {
+            this.enabled = false;
+            return;
+          }
+
+          var self = this;
+          var idleMeta = document.querySelector('meta[name="gs-preview-idle"]');
+          var idleMs = idleMeta ? Number(idleMeta.getAttribute('content')) || 60000 : 60000;
+          var shown = this._read('gs_nudge_shown') === '1';
+          this._accumulated = Number(this._read('gs_nudge_ms') || 0);
+          this._lastTick = Date.now();
+
+          this._timer = window.setInterval(function () {
+            if (document.visibilityState !== 'visible') {
+              self._lastTick = Date.now();
+              return;
+            }
+            var now = Date.now();
+            var delta = now - self._lastTick;
+            self._lastTick = now;
+            self._accumulated += delta;
+            self._write('gs_nudge_ms', String(self._accumulated));
+            if (!shown && self._accumulated >= idleMs && !self._otherDialogOpen()) {
+              shown = true;
+              self._write('gs_nudge_shown', '1');
+              self.open = true; /* Auto-open never moves focus. */
+              self.blocked = false;
+            }
+          }, 1000);
+
+          this._flush = function () {
+            self._lastTick = Date.now();
+            self._write('gs_nudge_ms', String(self._accumulated));
+          };
+          this._pagehide = function () {
+            self._write('gs_nudge_ms', String(self._accumulated));
+          };
+          this._scroll = function () { self._avoidForms(); };
+          this._resize = function () { self._avoidForms(); };
+          document.addEventListener('visibilitychange', this._flush);
+          window.addEventListener('pagehide', this._pagehide);
+          window.addEventListener('scroll', this._scroll, { passive: true });
+          window.addEventListener('resize', this._resize);
+
+          this._observer = new MutationObserver(function () {
+            self.blockedByDialog = self._otherDialogOpen();
+          });
+          this._observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['open', 'aria-modal']
+          });
+          this.blockedByDialog = this._otherDialogOpen();
+          this.$nextTick(function () { self._avoidForms(); });
+        },
+
+        destroy: function () {
+          if (this._timer) window.clearInterval(this._timer);
+          if (this._observer) this._observer.disconnect();
+          if (this._flush) document.removeEventListener('visibilitychange', this._flush);
+          if (this._pagehide) window.removeEventListener('pagehide', this._pagehide);
+          if (this._scroll) window.removeEventListener('scroll', this._scroll);
+          if (this._resize) window.removeEventListener('resize', this._resize);
+        },
+
+        _read: function (key) {
+          try { return window.sessionStorage.getItem(key); } catch (e) { return null; }
+        },
+
+        _write: function (key, value) {
+          try { window.sessionStorage.setItem(key, value); } catch (e) {}
+        },
+
+        _otherDialogOpen: function () {
+          var card = this.$refs.card;
+          return Array.from(document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')).some(function (el) {
+            return el !== card && !el.closest('#preview-nudge');
+          });
+        },
+
+        /* Keep the docked circle off a visible submit or WhatsApp button. */
+        _avoidForms: function () {
+          if (this.open || !this.$refs.circle) {
+            this.blocked = false;
+            return;
+          }
+          var r = this.$refs.circle.getBoundingClientRect();
+          var hit = false;
+          document.querySelectorAll('form button[type="submit"], form input[type="submit"], a[href*="wa.me"]').forEach(function (el) {
+            var style = window.getComputedStyle(el);
+            if (style.display === 'none' || style.visibility === 'hidden') return;
+            var b = el.getBoundingClientRect();
+            if (!b.width || !b.height) return;
+            if (!(r.right <= b.left || b.right <= r.left || r.bottom <= b.top || b.bottom <= r.top)) hit = true;
+          });
+          this.blocked = hit;
+        },
+
+        toggle: function () {
+          if (this.open) this.close();
+          else this.openCard();
+        },
+
+        openCard: function () {
+          var self = this;
+          this.open = true;
+          this.$nextTick(function () {
+            if (self.$refs.card) self.$refs.card.focus();
+          });
+        },
+
+        close: function () {
+          var self = this;
+          if (!this.open) return;
+          this.open = false;
+          this.$nextTick(function () {
+            if (self.$refs.circle) self.$refs.circle.focus();
+            self._avoidForms();
+          });
+        },
+
+        dismiss: function () {
+          this._write('gs_nudge_shown', '1');
+          this.close();
+        },
+
+        enterPreview: function () {
+          this._write('gs_preview_entered', '1');
+          this._write('gs_preview_mode', 'preview');
+          this.enabled = false;
+        }
+      };
+    });
     Alpine.data('site', function () {
       /* Booking DOM cache: the chips render inside x-for, so avoid a fresh
          querySelector on every evaluation. Kept outside the reactive tree. */
@@ -1837,7 +1890,6 @@
     initSwiper();
     initComparison();
     initGallery();
-    initPreviewNudge();
   });
 
   /* Alpine can touch the tree during startup; draw any icon it left behind. */

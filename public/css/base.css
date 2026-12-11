@@ -21,9 +21,10 @@
   --tw-skew-y: 0;
   --tw-scale-x: 1;
   --tw-scale-y: 1;
-  /* The two preflight defaults border utilities rely on. */
+  /* The preflight defaults border utilities rely on. */
   border-style: solid;
   border-width: 0;
+  border-color: var(--line);
 }
 
 * {

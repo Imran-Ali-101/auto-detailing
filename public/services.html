@@ -80,7 +80,7 @@
           <li><a href="tracking.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Track your car" data-es="Rastrea tu auto">Track your car</span></a></li>
 
         </ul>
-
+        <a class="nav-admin-link transition-colors duration-200 hover:text-teal" href="/admin/login.html" data-en="Admin preview" data-es="Panel de ejemplo">Admin preview</a>
         <div class="lang" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
           <button class="lang-btn transition-colors duration-200" type="button" @click="setLang('en')" :class="lang === 'en' ? 'text-ink font-semibold' : 'text-ink-faint hover:text-ink'" :aria-pressed="lang === 'en'" lang="en">EN</button>
           <span class="lang-sep" aria-hidden="true">/</span>
@@ -289,6 +289,7 @@
           </p>
           <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="mailto:hello@gulf.example">hello@gulf.example</a>
           <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="tracking.html" data-en="Track your car" data-es="Rastrea tu auto">Track your car</a>
+          <a class="footer-mail transition-colors duration-200 hover:border-copper-light hover:text-copper-light" href="/admin/login.html" data-en="Admin login" data-es="Acceso del admin">Admin login</a>
         </div>
       </div>
     </div>
@@ -296,8 +297,6 @@
     <div class="wrap footer-base">
       <p>© 2026 Gulf Standard</p>
       <p data-en="Template preview. Names, numbers, prices and reviews are placeholders." data-es="Vista previa de plantilla. Nombres, números, precios y reseñas son de ejemplo.">Template preview. Names, numbers, prices and reviews are placeholders.</p>
-
-
     </div>
   </footer>
 
@@ -317,26 +316,49 @@
   </nav>
 
 
-<aside id="preview-nudge" class="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-[90] hidden opacity-0 translate-y-1 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-96 motion-safe:transition-all motion-safe:duration-300" role="complementary" aria-labelledby="preview-nudge-title" data-preview-ui>
-  <div class="card border border-base-300 bg-base-200 shadow-xl">
-    <div class="card-body gap-3 p-4">
-      <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0">
-          <p class="text-xs font-semibold uppercase tracking-wide text-secondary">PREVIEW</p>
-          <h2 id="preview-nudge-title" class="mt-1 font-display text-lg font-semibold leading-snug" data-en="Curious how a shop manages bookings?" data-es="¿Curioso cómo un taller maneja las reservas?">Curious how a shop manages bookings?</h2>
-          <p class="mt-1 text-sm leading-relaxed text-base-content/70" data-en="Try the admin preview." data-es="Prueba el panel de ejemplo.">Try the admin preview.</p>
-        </div>
-        <button type="button" class="btn btn-square btn-ghost sm:btn-sm" data-nudge-dismiss data-aria-en="Not now" data-aria-es="Ahora no" aria-label="Not now">
-          <i data-lucide="x" class="icon" aria-hidden="true"></i>
-        </button>
+<div id="preview-nudge" class="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-[90] sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-1/2 sm:w-[24rem] sm:-translate-y-1/2" x-data="previewNudge" x-show="enabled && !blockedByDialog" x-cloak data-preview-ui @keydown.escape.window="open && close()">
+  <button id="preview-nudge-toggle" type="button" x-ref="circle" x-show="!open"
+    x-transition:enter="motion-safe:transition motion-safe:duration-200 motion-safe:ease-out"
+    x-transition:enter-start="opacity-0 scale-75"
+    x-transition:enter-end="opacity-100 scale-100"
+    x-transition:leave="motion-safe:transition motion-safe:duration-150 motion-safe:ease-in"
+    x-transition:leave-start="opacity-100 scale-100"
+    x-transition:leave-end="opacity-0 scale-75"
+    class="ml-auto flex h-12 w-12 items-center justify-center rounded-full bg-teal text-paper shadow-lg motion-safe:transition motion-safe:duration-200 hover:bg-teal-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper"
+    :class="{ 'pointer-events-none opacity-0': blocked }"
+    @click="toggle()" :aria-expanded="open ? 'true' : 'false'" aria-controls="preview-nudge-card"
+    aria-label="Admin preview" data-aria-en="Admin preview" data-aria-es="Vista previa del admin">
+    <i data-lucide="layout-dashboard" class="h-5 w-5" aria-hidden="true"></i>
+  </button>
+
+  <section id="preview-nudge-card" x-ref="card" x-show="open" tabindex="-1" role="dialog" aria-modal="false" aria-labelledby="preview-nudge-title" aria-describedby="preview-nudge-body"
+    x-transition:enter="motion-safe:transition motion-safe:origin-bottom-right motion-safe:duration-300 motion-safe:ease-out"
+    x-transition:enter-start="opacity-0 scale-90 translate-y-2"
+    x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+    x-transition:leave="motion-safe:transition motion-safe:origin-bottom-right motion-safe:duration-200 motion-safe:ease-in"
+    x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+    x-transition:leave-end="opacity-0 scale-90 translate-y-2"
+    class="w-full rounded-[20px] border border-line bg-paper p-5 text-ink shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper"
+    @keydown.escape.prevent.stop="close()">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold text-copper" data-en="Preview" data-es="Vista previa">Preview</p>
+        <h2 id="preview-nudge-title" class="mt-1 font-display text-lg font-semibold leading-snug text-ink" data-en="Curious how a shop manages bookings?" data-es="¿Curioso cómo un taller maneja las reservas?">Curious how a shop manages bookings?</h2>
+        <p id="preview-nudge-body" class="mt-1 text-sm leading-relaxed text-ink-soft" data-en="Try the admin preview." data-es="Prueba el panel de ejemplo.">Try the admin preview.</p>
       </div>
-      <div class="flex flex-col gap-2 sm:flex-row">
-        <a class="btn btn-primary flex-1 sm:btn-sm" href="/admin/index.html" data-nudge-open data-en="Open admin preview" data-es="Abrir el panel de ejemplo">Open admin preview</a>
-        <button type="button" class="btn btn-ghost sm:btn-sm" data-nudge-dismiss data-en="Not now" data-es="Ahora no">Not now</button>
-      </div>
+      <button type="button" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-bone focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" @click="close()"
+        aria-label="Close" data-aria-en="Close" data-aria-es="Cerrar">
+        <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+      </button>
     </div>
-  </div>
-</aside>
+    <div class="mt-4 flex flex-col gap-2">
+      <a class="flex min-h-12 w-full items-center justify-center rounded-[10px] bg-teal px-4 text-center text-sm font-medium text-paper transition-colors hover:bg-teal-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" href="/admin/index.html" @click="enterPreview()"
+        data-en="Open admin preview" data-es="Abrir el panel de ejemplo">Open admin preview</a>
+      <button type="button" class="flex min-h-12 w-full items-center justify-center rounded-[10px] px-4 text-sm font-medium text-ink-soft transition-colors hover:bg-bone focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" @click="dismiss()"
+        data-en="Not now" data-es="Ahora no">Not now</button>
+    </div>
+  </section>
+</div>
 
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>

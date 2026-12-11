@@ -26,7 +26,7 @@ One file holds the shop facts. Edit it, run the build, replace the favicon and a
 | Brand colour | `brand.colors` | Bone, paper, ink, teal, copper, lines and footer colours. Keep the same contrast relationships. |
 | Fonts | `brand.fonts` | Family, weights and fallback stack for display and body. The Google Fonts URL is generated. |
 | Interface labels | `ui` | Nav, call, book, menu, footer headings and the skip link, in English and Spanish. |
-| Admin link | `adminLink` | `"off"` hides it (default), `"staff"` shows a quiet Staff login link in the footer, `"demo"` shows an Admin preview link in the footer and the mobile menu. Every admin page stays noindex and is disallowed in `robots.txt` whatever the value. |
+| Admin link | `adminLink` | `"off"` hides it, `"staff"` shows Admin login under Track your car in the footer, `"demo"` also shows Admin preview in the mobile menu. This deployment is `"demo"`; set it to `"off"` for a real shop. Every admin page stays noindex and is disallowed in `robots.txt` whatever the value. |
 | Preview | `preview.enabled`, `preview.portfolioUrl`, `preview.idleMs` | The client-side admin preview. Set `enabled` to false for a real shop: no preview button, banner, welcome dialog, public card or portfolio link renders. `portfolioUrl` points at the designer's portfolio; `idleMs` is the visible-time delay before the public card (60000). |
 | Legal | `legal.disclaimer` | Keep the sample-content note until every placeholder is gone. |
 

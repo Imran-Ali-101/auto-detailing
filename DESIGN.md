@@ -331,12 +331,20 @@ welcome dialog once per session, and a portfolio link in the sidebar. Reset samp
 data reseeds the store; Sign in leaves preview. Password change says it is not
 available. Sign out in preview exits preview.
 
-The public site shows one dismissible, non-modal card after 60 seconds of
-accumulated visible time (sessionStorage, counted across pages, hidden-tab time
-excluded). It is suppressed for 24 hours after dismissal, never appears on admin
-pages, and waits while another dialog is open. On phones it is a bottom sheet above
-the sticky bar; on desktop it is a corner card. It never takes focus, Escape closes
-it, and reduced motion turns off the transition.
+The public site carries a docked 48px teal circle on the right edge from the first
+second: above the sticky mobile bar on phones, mid-right on desktop. After 60
+seconds of accumulated visible time (sessionStorage, counted across pages,
+hidden-tab time excluded) it expands once per session into a non-modal dialog with
+the heading "Curious how a shop manages bookings?", an "Open admin preview" primary
+button and a quiet "Not now". Not now, the X and Escape only shrink it back into the
+circle; the circle stays for the session and reopens the card on tap. The card is
+full width minus 16px margins on phones, sits above the sticky bar, and never steals
+focus on auto-open; opening by tap moves focus into the card. It is hidden on admin
+pages, while another dialog is open, and for the rest of the session after the
+visitor enters the admin preview. Reduced motion removes the transition.
+
+The footer shows "Admin login" under "Track your car" when `adminLink` is `demo` or
+`staff`; with `demo`, the mobile menu keeps the "Admin preview" link.
 
 Tracking codes that start with `GS-DEMO-` resolve from the same preview store, so a
 status changed in the preview dashboard shows on the tracking page in that browser.

@@ -692,7 +692,7 @@ const site = {
   "tracking": {
     "prefix": "GS"
   },
-  "adminLink": "off",
+  "adminLink": "demo",
   "preview": {
     "enabled": true,
     "portfolioUrl": "https://imran-ali-101.github.io/portfolio/",
@@ -748,6 +748,14 @@ const site = {
       "es": "No disponible en el ejemplo"
     },
     "nudge": {
+      "circle": {
+        "en": "Admin preview",
+        "es": "Vista previa del admin"
+      },
+      "label": {
+        "en": "Preview",
+        "es": "Vista previa"
+      },
       "heading": {
         "en": "Curious how a shop manages bookings?",
         "es": "¿Curioso cómo un taller maneja las reservas?"
@@ -763,6 +771,10 @@ const site = {
       "dismiss": {
         "en": "Not now",
         "es": "Ahora no"
+      },
+      "close": {
+        "en": "Close",
+        "es": "Cerrar"
       }
     },
     "trackingNote": {
@@ -1197,18 +1209,14 @@ const site = {
       "es": "Pide una cotización"
     },
     "whatsapp": "WhatsApp",
-    "admin": {
-      "en": "Admin",
-      "es": "Admin"
-    },
     "adminDemo": {
       "en": "Admin preview",
       "es": "Panel de ejemplo"
     },
-    "staffLogin": {
-      "en": "Staff login",
-      "es": "Acceso del personal"
-    }
+    "adminLogin": {
+      "en": "Admin login",
+      "es": "Acceso del admin"
+    },
   },
   "faq": {
     "heading": {

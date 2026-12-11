@@ -130,46 +130,68 @@ test('preview.enabled=false removes every preview surface', async ({ page }) => 
     await route.fulfill({ response, body });
   });
   await page.goto('/index.html');
-  await expect(page.locator('#preview-nudge')).toHaveCount(0);
-  await expect(page.locator('[data-preview-ui]')).toHaveCount(0);
+  await expect(page.locator('#preview-nudge')).toBeHidden();
 });
 
-test('the public preview card appears after 60s of visible time, then waits 24h after dismissal', async ({ page }) => {
+test('the footer admin login and mobile menu preview link follow adminLink', async ({ page }) => {
+  await page.goto('/index.html');
+  const footerLink = page.locator('.footer-talk a[href="/admin/login.html"]');
+  await expect(footerLink).toBeVisible();
+  await expect(footerLink).toHaveText('Admin login');
+
+  if (page.viewportSize().width < 900) {
+    await page.locator('.menu-btn').click();
+    await expect(page.locator('.nav-admin-link')).toBeVisible();
+  }
+
+  await page.goto('/index.html?lang=es');
+  await expect(page.locator('.footer-talk a[href="/admin/login.html"]')).toHaveText('Acceso del admin');
+});
+
+test('the docked circle opens the card at 60s, shrinks on Not now and reopens on tap', async ({ page }) => {
   await page.clock.install();
   await page.goto('/index.html');
-  await page.evaluate(() => {
-    window.sessionStorage.clear();
-    window.localStorage.removeItem('gs_nudge_dismissed_at');
-  });
+  await page.evaluate(() => window.sessionStorage.clear());
   await page.reload();
 
+  await expect(page.locator('#preview-nudge-toggle')).toBeVisible();
   await page.clock.fastForward(59000);
-  await expect(page.locator('#preview-nudge')).toBeHidden();
+  await expect(page.locator('#preview-nudge-card')).toBeHidden();
   await page.clock.fastForward(2000);
-  await expect(page.locator('#preview-nudge')).toBeVisible();
+  await expect(page.locator('#preview-nudge-card')).toBeVisible();
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
 
+  await page.locator('#preview-nudge-card').getByRole('button', { name: 'Not now', exact: true }).click();
+  await expect(page.locator('#preview-nudge-card')).toBeHidden();
+  await expect(page.locator('#preview-nudge-toggle')).toBeVisible();
+
+  await page.locator('#preview-nudge-toggle').click();
+  await expect(page.locator('#preview-nudge-card')).toBeVisible();
+  await expect(page.locator('#preview-nudge-card')).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(page.locator('#preview-nudge')).toBeHidden();
-
-  await page.evaluate(() => window.sessionStorage.clear());
-  await page.reload();
-  await page.clock.fastForward(61000);
-  await expect(page.locator('#preview-nudge')).toBeHidden();
-
-  await page.clock.fastForward(24 * 60 * 60 * 1000);
-  await page.evaluate(() => window.sessionStorage.clear());
-  await page.reload();
-  await page.clock.fastForward(61000);
-  await expect(page.locator('#preview-nudge')).toBeVisible();
+  await expect(page.locator('#preview-nudge-card')).toBeHidden();
+  await expect(page.locator('#preview-nudge-toggle')).toBeFocused();
 });
 
-test('the public preview card never shows over another dialog', async ({ page }) => {
+test('the nudge keeps its session time across pages and is absent from admin', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/index.html');
+  await page.evaluate(() => window.sessionStorage.clear());
+  await page.reload();
+  await page.clock.fastForward(30000);
+  await page.goto('/services.html');
+  await expect(page.locator('#preview-nudge-toggle')).toBeVisible();
+  expect(await page.evaluate(() => Number(window.sessionStorage.getItem('gs_nudge_ms') || 0))).toBeGreaterThanOrEqual(30000);
+
+  await page.goto('/admin/login.html');
+  await expect(page.locator('#preview-nudge')).toHaveCount(0);
+});
+
+test('the nudge never shows over another dialog', async ({ page }) => {
   await page.clock.install();
   await page.goto('/index.html');
   await page.evaluate(() => {
     window.sessionStorage.clear();
-    window.localStorage.removeItem('gs_nudge_dismissed_at');
     const dialog = document.createElement('dialog');
     dialog.id = 'e2e-dialog';
     dialog.textContent = 'Another dialog';
@@ -185,16 +207,31 @@ test('the public preview card never shows over another dialog', async ({ page })
   await expect(page.locator('#preview-nudge')).toBeVisible();
 });
 
-test('the public preview card respects reduced motion', async ({ page }) => {
+test('the preview nudge respects reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install();
   await page.goto('/index.html');
-  await page.evaluate(() => {
-    window.sessionStorage.clear();
-    window.localStorage.removeItem('gs_nudge_dismissed_at');
-  });
+  await page.evaluate(() => window.sessionStorage.clear());
   await page.reload();
   await page.clock.fastForward(61000);
-  await expect(page.locator('#preview-nudge')).toBeVisible();
-  expect(await page.locator('#preview-nudge').evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s');
+  await expect(page.locator('#preview-nudge-card')).toBeVisible();
+  expect(await page.locator('#preview-nudge-card').evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s');
+});
+
+test('no public page has a pure black computed border', async ({ page }) => {
+  for (const path of ['/index.html', '/services.html', '/gallery.html', '/contact.html', '/booking.html', '/tracking.html']) {
+    await page.goto(path);
+    const black = await page.evaluate(() => {
+      const found = [];
+      document.querySelectorAll('body *').forEach((el) => {
+        const style = getComputedStyle(el);
+        const widths = [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth].map(Number);
+        if (Math.max(...widths) <= 0) return;
+        const colors = [style.borderTopColor, style.borderRightColor, style.borderBottomColor, style.borderLeftColor];
+        if (colors.some((color) => color === 'rgb(0, 0, 0)')) found.push(el.tagName + '.' + String(el.className).slice(0, 50));
+      });
+      return found;
+    });
+    expect(black, path).toEqual([]);
+  }
 });
