@@ -255,6 +255,33 @@ create index if not exists facebook_events_booking_id_idx on public.facebook_eve
 comment on table public.facebook_events is 'Meta Conversions API attempt log; hashed payload only, purged after 190 days.';
 
 -- =========================================================================
+-- contact_messages
+-- =========================================================================
+
+-- Messages from the public contact form. Deliberately minimal: only the name,
+-- the message body and the form language are stored. No IP, user agent,
+-- cookie, email or phone is accepted or written (the API enforces this).
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz,
+  name text not null,
+  message text not null,
+  lang text,
+  status text not null default 'new'
+);
+
+-- Drop-then-add so the script is safe to re-run, like the other tables.
+alter table public.contact_messages drop constraint if exists contact_messages_status_check;
+alter table public.contact_messages add constraint contact_messages_status_check
+  check (status in ('new', 'read', 'archived'));
+
+create index if not exists contact_messages_created_at_idx on public.contact_messages (created_at);
+create index if not exists contact_messages_status_idx on public.contact_messages (status);
+
+comment on table public.contact_messages is 'Messages from the public contact form; no IP, user agent, or cookie data is stored.';
+
+-- =========================================================================
 -- Row Level Security
 -- =========================================================================
 
@@ -265,6 +292,7 @@ alter table public.rate_limits enable row level security;
 alter table public.analytics_events enable row level security;
 alter table public.settings enable row level security;
 alter table public.facebook_events enable row level security;
+alter table public.contact_messages enable row level security;
 
 -- No policies are created on purpose: the only writer is the server-side
 -- function in api/index.py, which uses the service role key and bypasses RLS.

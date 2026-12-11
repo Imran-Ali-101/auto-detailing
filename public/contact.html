@@ -193,7 +193,7 @@
       <div class="contact-form-shell">
         <div class="contact-form-intro" data-reveal>
           <h2 id="contact-form-title" data-en="Send a message" data-es="Manda un mensaje">Send a message</h2>
-          <p data-en="This form does not send anything on its own. It opens WhatsApp with your message ready to send." data-es="Este formulario no envía nada por sí solo. Abre WhatsApp con tu mensaje listo para enviar.">This form does not send anything on its own. It opens WhatsApp with your message ready to send.</p>
+          <p data-en="Send us a message and we will get back to you soon." data-es="Envíanos un mensaje y te responderemos pronto.">Send us a message and we will get back to you soon.</p>
         </div>
 
         <form class="contact-form" data-contact-form
@@ -204,7 +204,11 @@
           data-message-error-en="Write a few words about what you need." data-message-error-es="Escribe algunas palabras sobre lo que necesitas."
           data-opened-en="WhatsApp opened with your message. Send it there and we will reply." data-opened-es="WhatsApp se abrió con tu mensaje. Envíalo y te respondemos."
           data-invalid-en="Check the highlighted fields and try again." data-invalid-es="Revisa los campos marcados e inténtalo otra vez."
+          data-sent-en="Message sent. We will get back to you soon." data-sent-es="Mensaje enviado. Te responderemos pronto."
+          data-sent-demo-en="Demo mode: nothing was saved." data-sent-demo-es="Modo de prueba: no se guardó nada."
+          data-send-error-en="The message did not send. Try again or use WhatsApp." data-send-error-es="El mensaje no se envió. Inténtalo de nuevo o usa WhatsApp."
           @submit.prevent="contactSubmit()" novalidate>
+          <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hidden">
           <div class="field">
             <label for="contact-name" data-en="Your name" data-es="Tu nombre">Your name</label>
             <input id="contact-name" name="name" type="text" autocomplete="name" x-model="contactForm.name" :aria-invalid="contactInvalid('name')" aria-describedby="contact-name-hint contact-name-error">
@@ -220,11 +224,14 @@
           </div>
 
           <div class="form-actions">
-            <button class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" type="submit">
+            <button class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" type="submit" :disabled="contactForm.busy">
               <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
-              <span data-en="Open in WhatsApp" data-es="Abrir en WhatsApp">Open in WhatsApp</span>
+              <span data-en="Send message" data-es="Enviar mensaje">Send message</span>
             </button>
             <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" :href="contactMailto()"><span data-en="Or send it by email" data-es="O envíalo por correo">Or send it by email</span></a>
+            <button class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" type="button" @click="contactWhatsApp()">
+              <span data-en="Send on WhatsApp instead" data-es="Enviar por WhatsApp en su lugar">Send on WhatsApp instead</span>
+            </button>
           </div>
 
           <p class="form-status" role="status" aria-live="polite" x-text="contactForm.status"></p>

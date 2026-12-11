@@ -136,8 +136,8 @@ const site = {
           "es": "Manda un mensaje"
         },
         "intro": {
-          "en": "This form does not send anything on its own. It opens WhatsApp with your message ready to send.",
-          "es": "Este formulario no envía nada por sí solo. Abre WhatsApp con tu mensaje listo para enviar."
+          "en": "Send us a message and we will get back to you soon.",
+          "es": "Envíanos un mensaje y te responderemos pronto."
         },
         "nameLabel": {
           "en": "Your name",
@@ -164,8 +164,8 @@ const site = {
           "es": "Escribe algunas palabras sobre lo que necesitas."
         },
         "submit": {
-          "en": "Open in WhatsApp",
-          "es": "Abrir en WhatsApp"
+          "en": "Send message",
+          "es": "Enviar mensaje"
         },
         "mailto": {
           "en": "Or send it by email",
@@ -178,6 +178,22 @@ const site = {
         "invalid": {
           "en": "Check the highlighted fields and try again.",
           "es": "Revisa los campos marcados e inténtalo otra vez."
+        },
+        "sent": {
+          "en": "Message sent. We will get back to you soon.",
+          "es": "Mensaje enviado. Te responderemos pronto."
+        },
+        "sentDemo": {
+          "en": "Demo mode: nothing was saved.",
+          "es": "Modo de prueba: no se guardó nada."
+        },
+        "sendError": {
+          "en": "The message did not send. Try again or use WhatsApp.",
+          "es": "El mensaje no se envió. Inténtalo de nuevo o usa WhatsApp."
+        },
+        "whatsapp": {
+          "en": "Send on WhatsApp instead",
+          "es": "Enviar por WhatsApp en su lugar"
         },
         "whatsappMessage": {
           "en": "Hi {shop}, my name is {name}. {message}",
@@ -762,6 +778,7 @@ const site = {
       "app": {
         "seo": { "title": "Orders | Gulf Standard admin", "description": "Manage booking requests." },
         "nav": {
+          "messages": { "en": "Messages", "es": "Mensajes" },
           "orders": { "en": "Orders", "es": "Órdenes" },
           "analytics": { "en": "Analytics", "es": "Analítica" },
           "facebook": { "en": "Facebook Pixel", "es": "Facebook Pixel" },
@@ -842,6 +859,48 @@ const site = {
         "error": { "en": "The password did not change. Try again.", "es": "La contraseña no cambió. Inténtalo otra vez." },
         "requiredHeading": { "en": "Change your password", "es": "Cambia tu contraseña" },
         "requiredBody": { "en": "This account still uses the first password. Pick a new one to continue.", "es": "Esta cuenta todavía usa la primera contraseña. Elige una nueva para continuar." }
+      },
+      "messages": {
+        "messages": true,
+        "seo": { "title": "Messages | Gulf Standard admin", "description": "Contact-form messages sent from the website." },
+        "heading": { "en": "Messages", "es": "Mensajes" },
+        "intro": { "en": "Messages sent from the contact form on the website.", "es": "Mensajes enviados desde el formulario de contacto del sitio web." },
+        "sample": { "en": "Sample messages. Nothing is sent to a server.", "es": "Mensajes de ejemplo. Nada se envía a un servidor." },
+        "filters": {
+          "label": { "en": "Filter by status", "es": "Filtrar por estado" },
+          "all": { "en": "All", "es": "Todos" },
+          "new": { "en": "New", "es": "Nuevos" },
+          "read": { "en": "Read", "es": "Leídos" },
+          "archived": { "en": "Archived", "es": "Archivados" }
+        },
+        "list": {
+          "empty": { "en": "No messages match.", "es": "Ningún mensaje coincide." },
+          "loading": { "en": "Loading messages…", "es": "Cargando mensajes…" },
+          "error": { "en": "Messages did not load. Check your connection and try again.", "es": "Los mensajes no cargaron. Revisa tu conexión e inténtalo otra vez." },
+          "retry": { "en": "Try again", "es": "Inténtalo otra vez" },
+          "previous": { "en": "Previous", "es": "Anterior" },
+          "next": { "en": "Next", "es": "Siguiente" },
+          "page": { "en": "Page", "es": "Página" }
+        },
+        "status": {
+          "new": { "en": "New", "es": "Nuevo" },
+          "read": { "en": "Read", "es": "Leído" },
+          "archived": { "en": "Archived", "es": "Archivado" }
+        },
+        "detail": {
+          "title": { "en": "Message", "es": "Mensaje" },
+          "from": { "en": "From", "es": "De" },
+          "date": { "en": "Date", "es": "Fecha" },
+          "language": { "en": "Language", "es": "Idioma" },
+          "message": { "en": "Message", "es": "Mensaje" },
+          "status": { "en": "Status", "es": "Estado" },
+          "close": { "en": "Close", "es": "Cerrar" },
+          "markRead": { "en": "Mark read", "es": "Marcar como leído" },
+          "markUnread": { "en": "Mark as new", "es": "Marcar como nuevo" },
+          "archive": { "en": "Archive", "es": "Archivar" },
+          "restore": { "en": "Restore", "es": "Restaurar" },
+          "updateError": { "en": "The status did not change. Try again.", "es": "El estado no cambió. Inténtalo otra vez." }
+        }
       },
       "analytics": {
         "seo": { "title": "Analytics | Gulf Standard admin", "description": "Website analytics for booking requests." },

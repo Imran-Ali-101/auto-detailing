@@ -87,7 +87,11 @@
           data-message-error-en="{{pages.contact.form.messageError.en}}" data-message-error-es="{{pages.contact.form.messageError.es}}"
           data-opened-en="{{pages.contact.form.opened.en}}" data-opened-es="{{pages.contact.form.opened.es}}"
           data-invalid-en="{{pages.contact.form.invalid.en}}" data-invalid-es="{{pages.contact.form.invalid.es}}"
+          data-sent-en="{{pages.contact.form.sent.en}}" data-sent-es="{{pages.contact.form.sent.es}}"
+          data-sent-demo-en="{{pages.contact.form.sentDemo.en}}" data-sent-demo-es="{{pages.contact.form.sentDemo.es}}"
+          data-send-error-en="{{pages.contact.form.sendError.en}}" data-send-error-es="{{pages.contact.form.sendError.es}}"
           @submit.prevent="contactSubmit()" novalidate>
+          <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hidden">
           <div class="field">
             <label for="contact-name" data-en="{{pages.contact.form.nameLabel.en}}" data-es="{{pages.contact.form.nameLabel.es}}">{{pages.contact.form.nameLabel.en}}</label>
             <input id="contact-name" name="name" type="text" autocomplete="name" x-model="contactForm.name" :aria-invalid="contactInvalid('name')" aria-describedby="contact-name-hint contact-name-error">
@@ -103,11 +107,14 @@
           </div>
 
           <div class="form-actions">
-            <button class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" type="submit">
+            <button class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" type="submit" :disabled="contactForm.busy">
               <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
               <span data-en="{{pages.contact.form.submit.en}}" data-es="{{pages.contact.form.submit.es}}">{{pages.contact.form.submit.en}}</span>
             </button>
             <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" :href="contactMailto()"><span data-en="{{pages.contact.form.mailto.en}}" data-es="{{pages.contact.form.mailto.es}}">{{pages.contact.form.mailto.en}}</span></a>
+            <button class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" type="button" @click="contactWhatsApp()">
+              <span data-en="{{pages.contact.form.whatsapp.en}}" data-es="{{pages.contact.form.whatsapp.es}}">{{pages.contact.form.whatsapp.en}}</span>
+            </button>
           </div>
 
           <p class="form-status" role="status" aria-live="polite" x-text="contactForm.status"></p>

@@ -219,6 +219,25 @@
         headers: { 'X-Admin-Action': '1' },
         body: JSON.stringify({})
       });
+    },
+    messagesList: function (filters) {
+      var options = filters || {};
+      var params = new URLSearchParams();
+      if (options.status && options.status !== 'all') params.set('status', options.status);
+      if (options.page) params.set('page', String(options.page));
+      if (options.perPage) params.set('perPage', String(options.perPage));
+      var query = params.toString();
+      return requestJson('/api/admin/messages' + (query ? '?' + query : ''), { method: 'GET' });
+    },
+    messageDetail: function (id) {
+      return requestJson('/api/admin/messages/' + encodeURIComponent(String(id)), { method: 'GET' });
+    },
+    messageUpdate: function (id, payload) {
+      return requestJson('/api/admin/messages/' + encodeURIComponent(String(id)), {
+        method: 'PATCH',
+        headers: { 'X-Admin-Action': '1' },
+        body: JSON.stringify(payload || {})
+      });
     }
   };
 
@@ -934,6 +953,24 @@
         store.gtmRecordTest({ transport: 'server', status: 204, ts: new Date().toISOString() });
       }
       return Promise.resolve(previewResult(result));
+    },
+    messagesList: function (filters) {
+      if (!store || typeof store.messagesList !== 'function') {
+        return Promise.resolve(previewResult({ ok: false, error: 'unavailable', status: 503 }));
+      }
+      return Promise.resolve(previewResult(store.messagesList(filters || {})));
+    },
+    messageDetail: function (id) {
+      if (!store || typeof store.messageDetail !== 'function') {
+        return Promise.resolve(previewResult({ ok: false, error: 'unavailable', status: 503 }));
+      }
+      return Promise.resolve(previewResult(store.messageDetail(id)));
+    },
+    messageUpdate: function (id, payload) {
+      if (!store || typeof store.messagesUpdate !== 'function') {
+        return Promise.resolve(previewResult({ ok: false, error: 'unavailable', status: 503 }));
+      }
+      return Promise.resolve(previewResult(store.messagesUpdate(id, payload || {})));
     }
   };
 
@@ -976,6 +1013,9 @@
     fbDeleteMatchData: function (bookingId) { return call('fbDeleteMatchData', [bookingId]); },
     gtmSettings: function () { return call('gtmSettings'); },
     gtmSaveSettings: function (payload) { return call('gtmSaveSettings', [payload]); },
-    gtmTest: function () { return call('gtmTest'); }
+    gtmTest: function () { return call('gtmTest'); },
+    messagesList: function (filters) { return call('messagesList', [filters]); },
+    messageDetail: function (id) { return call('messageDetail', [id]); },
+    messageUpdate: function (id, payload) { return call('messageUpdate', [id, payload]); }
   };
 })();

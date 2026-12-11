@@ -323,6 +323,12 @@
 
         <ul class="menu w-full flex-1 gap-1 p-3">
           <li>
+            <a class="min-h-12" href="/admin/messages.html" @click="navOpen = false" :title="lang === 'es' ? 'Mensajes' : 'Messages'" title="Messages">
+              <i data-lucide="mail" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Messages" data-es="Mensajes">Messages</span>
+            </a>
+          </li>
+          <li>
             <a class="min-h-12" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? 'Órdenes' : 'Orders'" title="Orders">
               <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Orders" data-es="Órdenes">Orders</span>
@@ -424,6 +430,7 @@
 
 
 <script src="/js/admin-gtm.js" defer></script>
+
 
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
 <!-- Admin pages load no GSAP, Swiper or main.js. -->

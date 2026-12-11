@@ -310,9 +310,11 @@
         contactForm: {
           name: '',
           message: '',
+          website: '',
           errors: { name: '', message: '' },
           status: '',
-          tried: false
+          tried: false,
+          busy: false
         },
         contactCfg: {
           shop: '',
@@ -329,7 +331,13 @@
           openedEn: '',
           openedEs: '',
           invalidEn: '',
-          invalidEs: ''
+          invalidEs: '',
+          sentEn: '',
+          sentEs: '',
+          sentDemoEn: '',
+          sentDemoEs: '',
+          sendErrorEn: '',
+          sendErrorEs: ''
         },
         booking: {
           service: '',
@@ -483,6 +491,12 @@
             this.contactCfg.openedEs = cf.openedEs || '';
             this.contactCfg.invalidEn = cf.invalidEn || '';
             this.contactCfg.invalidEs = cf.invalidEs || '';
+            this.contactCfg.sentEn = cf.sentEn || '';
+            this.contactCfg.sentEs = cf.sentEs || '';
+            this.contactCfg.sentDemoEn = cf.sentDemoEn || '';
+            this.contactCfg.sentDemoEs = cf.sentDemoEs || '';
+            this.contactCfg.sendErrorEn = cf.sendErrorEn || '';
+            this.contactCfg.sendErrorEs = cf.sendErrorEs || '';
           }
 
           this.initReviewsSwiper();
@@ -983,7 +997,7 @@
           return !form.errors.name && !form.errors.message;
         },
 
-        contactSubmit: function () {
+        contactWhatsApp: function () {
           var form = this.contactForm;
           var cfg = this.contactCfg;
           var spanish = this.lang === 'es';
@@ -1009,6 +1023,75 @@
             'noopener'
           );
           form.status = spanish ? cfg.openedEs : cfg.openedEn;
+        },
+
+        contactSubmit: function () {
+          var self = this;
+          var form = this.contactForm;
+          var cfg = this.contactCfg;
+          var spanish = this.lang === 'es';
+
+          if (form.busy) return;
+
+          if (!this.contactValidate()) {
+            form.status = spanish ? cfg.invalidEs : cfg.invalidEn;
+            var field = document.getElementById(
+              form.errors.name ? 'contact-name' : 'contact-message'
+            );
+            if (field) field.focus();
+            return;
+          }
+
+          form.busy = true;
+
+          var website = '';
+          var formEl = document.querySelector('[data-contact-form]');
+          if (formEl) {
+            var honeypot = formEl.querySelector('input[name="website"]');
+            if (honeypot) website = honeypot.value || '';
+          }
+
+          var payload = {
+            name: form.name.trim(),
+            message: form.message.trim(),
+            lang: this.lang,
+            website: website
+          };
+
+          fetch('/api/contact', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          })
+            .then(function (response) {
+              return response.json().catch(function () {
+                return {};
+              }).then(function (data) {
+                return { ok: response.ok, data: data && typeof data === 'object' ? data : {} };
+              });
+            })
+            .then(function (result) {
+              if (result.ok && result.data && result.data.ok) {
+                form.status = result.data.demo
+                  ? (spanish ? cfg.sentDemoEs : cfg.sentDemoEn)
+                  : (spanish ? cfg.sentEs : cfg.sentEn);
+                form.message = '';
+                form.errors.message = '';
+                form.tried = false;
+                if (formEl) {
+                  var honeypot = formEl.querySelector('input[name="website"]');
+                  if (honeypot) honeypot.value = '';
+                }
+              } else {
+                form.status = spanish ? cfg.sendErrorEs : cfg.sendErrorEn;
+              }
+            })
+            .catch(function () {
+              form.status = spanish ? cfg.sendErrorEs : cfg.sendErrorEn;
+            })
+            .then(function () {
+              form.busy = false;
+            });
         },
 
         contactMailto: function () {

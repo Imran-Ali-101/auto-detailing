@@ -105,6 +105,12 @@
 
         <ul class="menu w-full flex-1 gap-1 p-3">
           <li>
+            <a class="min-h-12" href="/admin/messages.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.messages.es}}' : '{{pages.admin.app.nav.messages.en}}'" title="{{pages.admin.app.nav.messages.en}}">
+              <i data-lucide="mail" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.messages.en}}" data-es="{{pages.admin.app.nav.messages.es}}">{{pages.admin.app.nav.messages.en}}</span>
+            </a>
+          </li>
+          <li>
             <a class="min-h-12" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.orders.es}}' : '{{pages.admin.app.nav.orders.en}}'" title="{{pages.admin.app.nav.orders.en}}">
               <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</span>

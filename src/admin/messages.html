@@ -1,0 +1,304 @@
+{{> admin-head}}
+{{> admin-preview}}
+
+<div class="drawer md:drawer-open md:!flex" data-admin-page="messages" x-data="messagesPage">
+  <input id="admin-drawer" type="checkbox" class="drawer-toggle" x-model="navOpen">
+
+  <div class="drawer-content flex min-h-svh min-w-0 flex-col md:order-2 md:flex-1">
+    <header class="navbar z-40 min-h-16 gap-2 border-b border-base-300 bg-base-100/95 px-3 backdrop-blur sm:px-4 lg:px-6" :class="preview ? 'relative' : 'sticky top-0'">
+      <button class="btn btn-square btn-ghost md:hidden" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
+        <i data-lucide="menu" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="sr-only" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}">{{pages.admin.app.menu.en}}</span>
+      </button>
+
+      <div class="min-w-0 flex-1">
+        <h1 class="truncate font-display text-lg font-semibold tracking-tight sm:text-xl" data-en="{{pages.admin.messages.heading.en}}" data-es="{{pages.admin.messages.heading.es}}">{{pages.admin.messages.heading.en}}</h1>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-2">
+        <span class="admin-mode-badge badge gap-1.5" x-show="preview || health.loaded" x-cloak :class="preview ? 'border-secondary/40 bg-secondary/10 text-secondary' : (health.mode === 'demo' ? 'border-base-300 bg-base-200 text-base-content/70' : 'border-primary/30 bg-primary/10 text-primary')" :aria-label="preview ? (lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}') : (health.mode === 'demo' ? (lang === 'es' ? '{{pages.admin.app.modeDemo.es}}' : '{{pages.admin.app.modeDemo.en}}') : (lang === 'es' ? '{{pages.admin.app.modeLive.es}}' : '{{pages.admin.app.modeLive.en}}'))">
+          <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
+          <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
+        </span>
+
+        <button class="btn btn-square btn-ghost" type="button" @click="load()" :disabled="loading" :aria-label="lang === 'es' ? '{{pages.admin.app.refresh.es}}' : '{{pages.admin.app.refresh.en}}'">
+          <span class="inline-flex" :class="loading ? 'animate-spin' : ''">
+            <i data-lucide="refresh-cw" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only" data-en="{{pages.admin.app.refresh.en}}" data-es="{{pages.admin.app.refresh.es}}">{{pages.admin.app.refresh.en}}</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-4xl flex-1 space-y-4 p-3 sm:p-4 lg:p-6">
+      <div class="alert alert flex flex-wrap items-start gap-3 border border-info/40 bg-info/10 text-left text-base-content items-start text-sm" x-show="isPreview" x-cloak role="note">
+        <i data-lucide="info" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
+        <span class="flex-1" data-en="{{pages.admin.messages.sample.en}}" data-es="{{pages.admin.messages.sample.es}}">{{pages.admin.messages.sample.en}}</span>
+      </div>
+
+      <div class="alert alert flex flex-wrap items-start gap-3 border border-error/40 bg-error/10 text-left text-base-content" x-show="error && !loading" x-cloak role="alert">
+        <i data-lucide="alert-circle" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
+        <span class="flex-1" data-en="{{pages.admin.messages.list.error.en}}" data-es="{{pages.admin.messages.list.error.es}}">{{pages.admin.messages.list.error.en}}</span>
+        <button type="button" class="btn btn-sm min-h-11" @click="load()" data-en="{{pages.admin.messages.list.retry.en}}" data-es="{{pages.admin.messages.list.retry.es}}">{{pages.admin.messages.list.retry.en}}</button>
+      </div>
+
+      <section class="card border border-base-300 bg-base-200 shadow-sm">
+        <div class="card-body gap-4 p-3 sm:p-4 lg:p-5">
+          <p class="text-sm leading-relaxed text-base-content/60" data-en="{{pages.admin.messages.intro.en}}" data-es="{{pages.admin.messages.intro.es}}">{{pages.admin.messages.intro.en}}</p>
+
+          <div class="tabs tabs-boxed w-full overflow-x-auto" role="group" data-aria-en="{{pages.admin.messages.filters.label.en}}" data-aria-es="{{pages.admin.messages.filters.label.es}}" aria-label="{{pages.admin.messages.filters.label.en}}">
+            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filter === 'all' ? 'tab-active' : ''" @click="setFilter('all')" :aria-pressed="filter === 'all'">
+              <span data-en="{{pages.admin.messages.filters.all.en}}" data-es="{{pages.admin.messages.filters.all.es}}">{{pages.admin.messages.filters.all.en}}</span>
+            </button>
+            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filter === 'new' ? 'tab-active' : ''" @click="setFilter('new')" :aria-pressed="filter === 'new'">
+              <span data-en="{{pages.admin.messages.filters.new.en}}" data-es="{{pages.admin.messages.filters.new.es}}">{{pages.admin.messages.filters.new.en}}</span>
+            </button>
+            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filter === 'read' ? 'tab-active' : ''" @click="setFilter('read')" :aria-pressed="filter === 'read'">
+              <span data-en="{{pages.admin.messages.filters.read.en}}" data-es="{{pages.admin.messages.filters.read.es}}">{{pages.admin.messages.filters.read.en}}</span>
+            </button>
+            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filter === 'archived' ? 'tab-active' : ''" @click="setFilter('archived')" :aria-pressed="filter === 'archived'">
+              <span data-en="{{pages.admin.messages.filters.archived.en}}" data-es="{{pages.admin.messages.filters.archived.es}}">{{pages.admin.messages.filters.archived.en}}</span>
+            </button>
+          </div>
+
+          <div class="grid gap-3" x-show="loading" x-cloak aria-hidden="true">
+            <div class="skeleton h-24 w-full"></div>
+            <div class="skeleton h-24 w-full"></div>
+            <div class="skeleton h-24 w-full"></div>
+          </div>
+          <p class="sr-only" role="status" x-show="loading" x-cloak data-en="{{pages.admin.messages.list.loading.en}}" data-es="{{pages.admin.messages.list.loading.es}}">{{pages.admin.messages.list.loading.en}}</p>
+
+          <ul class="grid gap-3" x-show="!loading" x-cloak>
+            <template x-for="item in items" :key="item.id">
+              <li>
+                <button type="button" class="admin-message-card card w-full border border-base-300 bg-base-100 text-left shadow-sm transition hover:border-primary" @click="open(item.id)" aria-haspopup="dialog">
+                  <span class="card-body gap-2 p-4">
+                    <span class="flex items-center justify-between gap-2">
+                      <span class="flex min-w-0 items-center gap-1.5">
+                        <span class="inline-block size-2 shrink-0 rounded-full bg-secondary" x-show="item.status === 'new'" x-cloak aria-hidden="true"></span>
+                        <span class="truncate text-base" :class="item.status === 'new' ? 'font-semibold' : 'font-medium'" x-text="item.name || '—'"></span>
+                      </span>
+                      <span class="badge badge-sm shrink-0" :class="statusBadge(item.status)" x-text="statusLabel(item.status)"></span>
+                    </span>
+                    <span class="line-clamp-2 break-words text-sm leading-relaxed text-base-content/70" x-text="item.message"></span>
+                    <span class="flex items-center gap-2 pt-1 text-xs text-base-content/60">
+                      <i data-lucide="calendar" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                      <span x-text="fmtDateTime(item.created_at)"></span>
+                    </span>
+                  </span>
+                </button>
+              </li>
+            </template>
+          </ul>
+
+          <div class="card border border-dashed border-base-300 bg-base-100" x-show="!loading && !error && !items.length" x-cloak>
+            <div class="card-body items-center gap-3 py-12 text-center">
+              <i data-lucide="inbox" class="size-8 text-base-content/40" aria-hidden="true"></i>
+              <p class="text-sm text-base-content/60" data-en="{{pages.admin.messages.list.empty.en}}" data-es="{{pages.admin.messages.list.empty.es}}">{{pages.admin.messages.list.empty.en}}</p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1" x-show="!loading && (items.length || page > 1)" x-cloak>
+            <button type="button" class="btn btn-outline min-h-12" @click="prevPage()" :disabled="page <= 1 || loading">
+              <span data-en="{{pages.admin.messages.list.previous.en}}" data-es="{{pages.admin.messages.list.previous.es}}">{{pages.admin.messages.list.previous.en}}</span>
+            </button>
+            <span class="tabular-nums text-sm" x-text="label('page') + ' ' + page"></span>
+            <button type="button" class="btn btn-outline min-h-12" @click="nextPage()" :disabled="!hasMore || loading">
+              <span data-en="{{pages.admin.messages.list.next.en}}" data-es="{{pages.admin.messages.list.next.es}}">{{pages.admin.messages.list.next.en}}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-side z-50 md:!sticky md:top-0 md:h-svh md:w-auto md:order-1 md:pointer-events-auto md:shrink-0 md:self-start" :class="navOpen ? 'visible' : 'invisible md:visible'">
+    <label for="admin-drawer" class="drawer-overlay md:!hidden" aria-label="Close menu"></label>
+    <aside class="admin-side h-full w-72 overflow-y-auto border-r border-base-300 bg-base-200 transition-[width] duration-200 md:!transform-none md:w-[72px]" :class="navCollapsed ? 'lg:w-[72px]' : 'lg:w-64'" id="admin-nav">
+      <div class="flex h-full flex-col">
+        <div class="flex items-center justify-between gap-3 border-b border-base-300 p-4 md:justify-center lg:justify-between" :class="navCollapsed ? 'lg:!justify-center' : ''">
+          <a class="inline-flex items-center gap-2 font-display text-lg font-semibold" href="/index.html" aria-label="{{shop.name}}">
+            {{> brand-mark}}
+            <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''">{{shop.name}}</span>
+          </a>
+          <button type="button" class="btn btn-square btn-ghost btn-sm md:hidden" @click="toggleNav()" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
+            <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="btn btn-square btn-ghost btn-sm hidden lg:inline-flex" @click="toggleNavCollapse()" :aria-expanded="!navCollapsed" :aria-label="navCollapsed ? (lang === 'es' ? '{{pages.admin.app.expandSidebar.es}}' : '{{pages.admin.app.expandSidebar.en}}') : (lang === 'es' ? '{{pages.admin.app.collapseSidebar.es}}' : '{{pages.admin.app.collapseSidebar.en}}')" aria-label="{{pages.admin.app.collapseSidebar.en}}">
+            <span x-show="!navCollapsed"><i data-lucide="chevrons-left" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
+            <span x-show="navCollapsed" x-cloak><i data-lucide="chevrons-right" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
+          </button>
+        </div>
+
+        <ul class="menu w-full flex-1 gap-1 p-3">
+          <li>
+            <a class="menu-active min-h-12" href="/admin/messages.html" aria-current="page" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.messages.es}}' : '{{pages.admin.app.nav.messages.en}}'" title="{{pages.admin.app.nav.messages.en}}">
+              <i data-lucide="mail" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.messages.en}}" data-es="{{pages.admin.app.nav.messages.es}}">{{pages.admin.app.nav.messages.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.orders.es}}' : '{{pages.admin.app.nav.orders.en}}'" title="{{pages.admin.app.nav.orders.en}}">
+              <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/analytics.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.analytics.es}}' : '{{pages.admin.app.nav.analytics.en}}'" title="{{pages.admin.app.nav.analytics.en}}">
+              <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.analytics.en}}" data-es="{{pages.admin.app.nav.analytics.es}}">{{pages.admin.app.nav.analytics.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/facebook.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.facebook.es}}' : '{{pages.admin.app.nav.facebook.en}}'" title="{{pages.admin.app.nav.facebook.en}}">
+              <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.facebook.en}}" data-es="{{pages.admin.app.nav.facebook.es}}">{{pages.admin.app.nav.facebook.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/gtm.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.gtm.es}}' : '{{pages.admin.app.nav.gtm.en}}'" title="{{pages.admin.app.nav.gtm.en}}">
+              <i data-lucide="tag" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.gtm.en}}" data-es="{{pages.admin.app.nav.gtm.es}}">{{pages.admin.app.nav.gtm.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.settings.es}}' : '{{pages.admin.app.nav.settings.en}}'" title="{{pages.admin.app.nav.settings.en}}">
+              <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.settings.en}}" data-es="{{pages.admin.app.nav.settings.es}}">{{pages.admin.app.nav.settings.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.viewSite.es}}' : '{{pages.admin.app.nav.viewSite.en}}'" title="{{pages.admin.app.nav.viewSite.en}}">
+              <i data-lucide="external-link" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.viewSite.en}}" data-es="{{pages.admin.app.nav.viewSite.es}}">{{pages.admin.app.nav.viewSite.en}}</span>
+            </a>
+          </li>
+          {{#if preview.enabled}}
+          <li x-show="preview" x-cloak data-preview-ui>
+            <a class="min-h-12" href="{{preview.portfolioUrl}}" target="_blank" rel="noopener" :title="lang === 'es' ? '{{preview.sidebarPortfolio.es}}' : '{{preview.sidebarPortfolio.en}}'" title="{{preview.sidebarPortfolio.en}}">
+              <i data-lucide="palette" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{preview.sidebarPortfolio.en}}" data-es="{{preview.sidebarPortfolio.es}}">{{preview.sidebarPortfolio.en}}</span>
+            </a>
+          </li>
+          {{/if}}
+        </ul>
+
+        <div class="space-y-3 border-t border-base-300 p-3">
+          <div class="join md:hidden lg:flex" :class="navCollapsed ? 'lg:!hidden' : ''" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+          </div>
+          <button type="button" class="btn btn-square btn-ghost hidden w-full md:flex lg:hidden" :class="navCollapsed ? 'lg:!flex' : ''" @click="setLang(lang === 'es' ? 'en' : 'es')" :aria-label="lang === 'es' ? 'Idioma' : 'Language'" aria-label="Language" title="Language">
+            <i data-lucide="globe" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+          <p class="truncate px-1 text-xs text-base-content/60 md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" x-show="!preview" x-text="session.email"></p>
+          <p class="hidden px-1 lg:flex" :class="navCollapsed ? 'lg:!hidden' : ''" x-show="preview || health.loaded" x-cloak>
+            <span class="admin-mode-badge badge gap-1.5" :class="preview ? 'border-secondary/40 bg-secondary/10 text-secondary' : (health.mode === 'demo' ? 'border-base-300 bg-base-200 text-base-content/70' : 'border-primary/30 bg-primary/10 text-primary')" :aria-label="preview ? (lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}') : (health.mode === 'demo' ? (lang === 'es' ? '{{pages.admin.app.modeDemo.es}}' : '{{pages.admin.app.modeDemo.en}}') : (lang === 'es' ? '{{pages.admin.app.modeLive.es}}' : '{{pages.admin.app.modeLive.en}}'))">
+              <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
+              <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
+            </span>
+          </p>
+          <button class="btn btn-ghost btn-sm w-full justify-start md:hidden lg:flex" :class="navCollapsed ? 'lg:!hidden' : ''" type="button" @click="adminLogout()">
+            <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+            <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.logout.en}}" data-es="{{pages.admin.app.logout.es}}">{{pages.admin.app.logout.en}}</span>
+          </button>
+          <button type="button" class="btn btn-square btn-ghost hidden w-full md:flex lg:hidden" :class="navCollapsed ? 'lg:!flex' : ''" @click="adminLogout()" :aria-label="lang === 'es' ? '{{pages.admin.app.logout.es}}' : '{{pages.admin.app.logout.en}}'" aria-label="{{pages.admin.app.logout.en}}" title="{{pages.admin.app.logout.en}}">
+            <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="messages-detail-dialog" class="modal" x-ref="messageDialog" @close="resetDetail()" aria-labelledby="messages-detail-title">
+    <div class="modal-box flex max-h-[92svh] w-[calc(100%-1.5rem)] max-w-3xl flex-col overflow-hidden p-0">
+      <header class="flex items-start justify-between gap-3 border-b border-base-300 bg-base-200 p-4 sm:p-5">
+        <div class="min-w-0">
+          <p class="text-xs font-medium uppercase tracking-wide text-base-content/50" data-en="{{pages.admin.messages.detail.title.en}}" data-es="{{pages.admin.messages.detail.title.es}}">{{pages.admin.messages.detail.title.en}}</p>
+          <h2 class="truncate font-display text-xl font-semibold tracking-tight" id="messages-detail-title">
+            <span x-text="detailMessage().name || '—'"></span>
+            <span class="ml-2 badge badge-sm align-middle" x-show="detailMessage().status" x-cloak :class="statusBadge(detailMessage().status)" x-text="statusLabel(detailMessage().status)"></span>
+          </h2>
+        </div>
+        <button type="button" class="btn btn-square btn-ghost btn-sm" @click="close()" :aria-label="lang === 'es' ? '{{pages.admin.messages.detail.close.es}}' : '{{pages.admin.messages.detail.close.en}}'">
+          <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+        <div class="space-y-3" x-show="detailLoading" x-cloak aria-hidden="true">
+          <div class="skeleton h-28 w-full"></div>
+          <div class="skeleton h-20 w-full"></div>
+          <div class="skeleton h-20 w-full"></div>
+        </div>
+
+        <div class="alert alert flex flex-wrap items-start gap-3 border border-error/40 bg-error/10 text-left text-base-content" role="alert" x-show="detailError && !detailLoading" x-cloak>
+          <i data-lucide="alert-circle" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
+          <span class="flex-1" data-en="{{pages.admin.messages.list.error.en}}" data-es="{{pages.admin.messages.list.error.es}}">{{pages.admin.messages.list.error.en}}</span>
+          <button type="button" class="btn btn-sm min-h-11" @click="open(detailMessage().id)" data-en="{{pages.admin.messages.list.retry.en}}" data-es="{{pages.admin.messages.list.retry.es}}">{{pages.admin.messages.list.retry.en}}</button>
+        </div>
+
+        <div class="space-y-4" x-show="!detailLoading && (detail || selected)" x-cloak>
+          <section class="card border border-base-300 bg-base-100">
+            <div class="card-body p-0">
+              <table class="table table-sm">
+                <tbody>
+                  <tr><th class="w-36 text-base-content/60" data-en="{{pages.admin.messages.detail.from.en}}" data-es="{{pages.admin.messages.detail.from.es}}">{{pages.admin.messages.detail.from.en}}</th><td class="break-words" x-text="detailMessage().name || '—'"></td></tr>
+                  <tr><th class="text-base-content/60" data-en="{{pages.admin.messages.detail.date.en}}" data-es="{{pages.admin.messages.detail.date.es}}">{{pages.admin.messages.detail.date.en}}</th><td x-text="fmtDateTime(detailMessage().created_at)"></td></tr>
+                  <tr><th class="text-base-content/60" data-en="{{pages.admin.messages.detail.language.en}}" data-es="{{pages.admin.messages.detail.language.es}}">{{pages.admin.messages.detail.language.en}}</th><td x-text="detailMessage().lang ? detailMessage().lang.toUpperCase() : '—'"></td></tr>
+                  <tr><th class="text-base-content/60" data-en="{{pages.admin.messages.detail.status.en}}" data-es="{{pages.admin.messages.detail.status.es}}">{{pages.admin.messages.detail.status.en}}</th><td><span class="badge badge-sm" :class="statusBadge(detailMessage().status)" x-text="statusLabel(detailMessage().status) || '—'"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card border border-base-300 bg-base-100">
+            <div class="card-body gap-2 p-4">
+              <p class="text-xs font-medium uppercase tracking-wide text-base-content/50" data-en="{{pages.admin.messages.detail.message.en}}" data-es="{{pages.admin.messages.detail.message.es}}">{{pages.admin.messages.detail.message.en}}</p>
+              <p class="whitespace-pre-line break-words text-sm leading-relaxed" x-text="detailMessage().message || '—'"></p>
+            </div>
+          </section>
+
+          <div class="alert alert flex flex-wrap items-start gap-3 border border-error/40 bg-error/10 text-left text-base-content" role="alert" x-show="updateError" x-cloak>
+            <i data-lucide="alert-circle" class="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true"></i>
+            <span class="flex-1" data-en="{{pages.admin.messages.detail.updateError.en}}" data-es="{{pages.admin.messages.detail.updateError.es}}">{{pages.admin.messages.detail.updateError.en}}</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2" x-show="detailMessage().id">
+            <button type="button" class="btn btn-primary min-h-12" x-show="detailMessage().status === 'new'" @click="setStatus('read')" :disabled="statusBusy">
+              <span class="loading loading-spinner loading-sm" x-show="statusBusy" x-cloak aria-hidden="true"></span>
+              <span data-en="{{pages.admin.messages.detail.markRead.en}}" data-es="{{pages.admin.messages.detail.markRead.es}}">{{pages.admin.messages.detail.markRead.en}}</span>
+            </button>
+            <button type="button" class="btn btn-outline min-h-12" x-show="detailMessage().status === 'read'" @click="setStatus('new')" :disabled="statusBusy">
+              <span class="loading loading-spinner loading-sm" x-show="statusBusy" x-cloak aria-hidden="true"></span>
+              <span data-en="{{pages.admin.messages.detail.markUnread.en}}" data-es="{{pages.admin.messages.detail.markUnread.es}}">{{pages.admin.messages.detail.markUnread.en}}</span>
+            </button>
+            <button type="button" class="btn btn-outline min-h-12" x-show="detailMessage().status && detailMessage().status !== 'archived'" @click="setStatus('archived')" :disabled="statusBusy">
+              <span class="loading loading-spinner loading-sm" x-show="statusBusy" x-cloak aria-hidden="true"></span>
+              <span data-en="{{pages.admin.messages.detail.archive.en}}" data-es="{{pages.admin.messages.detail.archive.es}}">{{pages.admin.messages.detail.archive.en}}</span>
+            </button>
+            <button type="button" class="btn btn-outline min-h-12" x-show="detailMessage().status === 'archived'" @click="setStatus('new')" :disabled="statusBusy">
+              <span class="loading loading-spinner loading-sm" x-show="statusBusy" x-cloak aria-hidden="true"></span>
+              <span data-en="{{pages.admin.messages.detail.restore.en}}" data-es="{{pages.admin.messages.detail.restore.es}}">{{pages.admin.messages.detail.restore.en}}</span>
+            </button>
+            <button type="button" class="btn btn-ghost min-h-12" @click="close()" data-en="{{pages.admin.messages.detail.close.en}}" data-es="{{pages.admin.messages.detail.close.es}}">{{pages.admin.messages.detail.close.en}}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button aria-label="Close">close</button>
+    </form>
+  </dialog>
+</div>
+
+<div class="admin-labels-data" hidden aria-hidden="true">
+  <span data-messages-label="statusNew" data-en="{{pages.admin.messages.status.new.en}}" data-es="{{pages.admin.messages.status.new.es}}"></span>
+  <span data-messages-label="statusRead" data-en="{{pages.admin.messages.status.read.en}}" data-es="{{pages.admin.messages.status.read.es}}"></span>
+  <span data-messages-label="statusArchived" data-en="{{pages.admin.messages.status.archived.en}}" data-es="{{pages.admin.messages.status.archived.es}}"></span>
+  <span data-messages-label="page" data-en="{{pages.admin.messages.list.page.en}}" data-es="{{pages.admin.messages.list.page.es}}"></span>
+</div>
+
+{{> admin-scripts}}
+</body>
+</html>

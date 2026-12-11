@@ -3,6 +3,7 @@
 Routes (the function sees the full request path):
 
     POST /api/bookings      create a booking request, return a tracking code
+    POST /api/contact       store one public contact message (privacy-minimal)
     GET  /api/track/{code}  public status for one booking, never personal data
     GET  /api/config        demo flag and sample tracking codes
     GET  /api/health        demo/live mode and a boolean per database table
@@ -143,6 +144,14 @@ CODE_ATTEMPTS = 5
 IDEMPOTENCY_KEY_MAX = 80
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O/1/I/L: readable on paper
 LANGS = ("en", "es")
+
+# Public contact form. The message floor stops one-word spam while staying
+# friendly; the abuse limit reuses the booking window (RATE_LIMIT_WINDOW_SECONDS).
+CONTACT_NAME_MAX = 120
+CONTACT_MESSAGE_MIN = 10
+CONTACT_MESSAGE_MAX = 4000
+CONTACT_RATE_LIMIT = 5
+CONTACT_STATUSES = ("new", "read", "archived")
 
 # Analytics (stage 1). Events older than the retention window are purged by the
 # daily cron; the beacon is deliberately tiny and drops almost everything.
@@ -2819,6 +2828,102 @@ async def create_booking(request: Request) -> JSONResponse:
     return json_response({"ok": True, "tracking_code": tracking_code})
 
 
+@app.post("/api/contact")
+async def create_contact_message(request: Request) -> JSONResponse:
+    """Store one public contact-form message.
+
+    Privacy by construction: only the submitted name, message and language are
+    written to contact_messages. The client IP is used transiently for the
+    abuse rate-limit key and is never stored; no user agent, cookie, email or
+    phone is accepted or logged.
+    """
+    media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    if media_type != "application/json" and not media_type.endswith("+json"):
+        return json_response({"ok": False, "error": "content_type"}, 415)
+
+    declared = _content_length(request)
+    if declared is not None and declared > MAX_BODY_BYTES:
+        return json_response({"ok": False, "error": "too_large"}, 413)
+
+    try:
+        raw = await request.body()
+    except Exception:
+        return json_response(
+            {"ok": False, "error": "validation", "fields": {"body": "invalid"}}, 400
+        )
+    if len(raw) > MAX_BODY_BYTES:
+        return json_response({"ok": False, "error": "too_large"}, 413)
+
+    try:
+        body = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return json_response(
+            {"ok": False, "error": "validation", "fields": {"body": "invalid"}}, 400
+        )
+    if not isinstance(body, dict):
+        return json_response(
+            {"ok": False, "error": "validation", "fields": {"body": "invalid"}}, 400
+        )
+
+    # Honeypot: a bot filled the hidden field; answer like a save but write
+    # nothing, and do not reveal that the message was dropped.
+    if _honeypot_filled(body.get("website")):
+        return json_response({"ok": True})
+
+    fields: dict[str, str] = {}
+
+    name = _text(body.get("name"))
+    if not name:
+        fields["name"] = "required"
+    elif len(name) > CONTACT_NAME_MAX:
+        fields["name"] = "too_long"
+
+    message = _text(body.get("message"))
+    if len(message) < CONTACT_MESSAGE_MIN:
+        fields["message"] = "too_short"
+    elif len(message) > CONTACT_MESSAGE_MAX:
+        fields["message"] = "too_long"
+
+    # Language is optional metadata, never a validation blocker: keep en/es
+    # and store nothing for anything else.
+    lang_raw = _text(body.get("lang")).lower()
+    lang = lang_raw if lang_raw in LANGS else None
+
+    if fields:
+        return json_response({"ok": False, "error": "validation", "fields": fields}, 400)
+
+    try:
+        allowed = await check_rate_limit(
+            "contact:" + client_ip(request), CONTACT_RATE_LIMIT, RATE_LIMIT_WINDOW_SECONDS
+        )
+    except Exception:
+        # Fail open, like bookings: a broken counter must not block a real
+        # message. The login counter is the one that fails closed.
+        logger.warning("rate limit check failed for contact; continuing")
+        allowed = True
+    if not allowed:
+        return _rate_limited()
+
+    if is_demo():
+        # Nothing is written in demo mode; the client shows its demo note.
+        return json_response({"ok": True, "demo": True})
+
+    try:
+        async with SupabaseClient.from_env() as db:
+            await db.insert(
+                "contact_messages",
+                {"name": name, "message": message, "lang": lang},
+                returning=False,
+            )
+    except Exception as exc:
+        # Log the exception type only: the row body is personal and the
+        # Supabase response can echo it.
+        logger.warning("contact message save failed (%s)", type(exc).__name__)
+        return _server_error()
+
+    return json_response({"ok": True})
+
+
 @app.post("/api/t")
 async def collect_analytics(request: Request) -> Response:
     """Privacy-safe analytics beacon: collect one event or silently drop it.
@@ -3526,6 +3631,133 @@ async def admin_booking_update(booking_id: str, request: Request) -> JSONRespons
     if not updated_rows:
         return _not_found()
     return json_response({"ok": True, "booking": updated_rows[0]})
+
+
+# ---------------------------------------------------------------------------
+# Admin contact messages
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/admin/messages")
+async def admin_messages(request: Request) -> JSONResponse:
+    """List contact-form messages for the admin inbox, newest first."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+
+    status = _text(request.query_params.get("status")).lower()
+    if status and status not in CONTACT_STATUSES:
+        return json_response(
+            {"ok": False, "error": "validation", "fields": {"status": "invalid"}}, 400
+        )
+
+    try:
+        page = int(request.query_params.get("page", "1"))
+    except ValueError:
+        page = 1
+    try:
+        per_page = int(request.query_params.get("perPage", "20"))
+    except ValueError:
+        per_page = 20
+    page = max(1, page)
+    per_page = min(50, max(1, per_page))
+    offset = (page - 1) * per_page
+
+    params: dict[str, str] = {
+        "select": "*",
+        "order": "created_at.desc",
+        "limit": str(per_page + 1),
+        "offset": str(offset),
+    }
+    if status:
+        params["status"] = f"eq.{status}"
+
+    try:
+        async with SupabaseClient.from_env() as db:
+            rows = await db.select("contact_messages", params)
+    except Exception as exc:
+        logger.warning("admin messages list failed (%s)", type(exc).__name__)
+        return _server_error()
+
+    has_more = len(rows) > per_page
+    items = rows[:per_page]
+    return json_response(
+        {"ok": True, "items": items, "page": page, "perPage": per_page, "hasMore": has_more}
+    )
+
+
+@app.get("/api/admin/messages/{message_id}")
+async def admin_message_detail(message_id: str, request: Request) -> JSONResponse:
+    """Get one contact-form message by id."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+
+    message_uuid = _analytics_uuid(message_id)
+    if message_uuid is None:
+        return _not_found()
+
+    try:
+        async with SupabaseClient.from_env() as db:
+            rows = await db.select(
+                "contact_messages",
+                {"select": "*", "id": f"eq.{message_uuid}", "limit": "1"},
+            )
+    except Exception as exc:
+        logger.warning("admin message detail failed (%s)", type(exc).__name__)
+        return _server_error()
+
+    if not rows:
+        return _not_found()
+    return json_response({"ok": True, "message": rows[0]})
+
+
+@app.patch("/api/admin/messages/{message_id}")
+async def admin_message_update(message_id: str, request: Request) -> JSONResponse:
+    """Move one contact-form message between new/read/archived."""
+    csrf_error = _require_admin_csrf(request)
+    if csrf_error is not None:
+        return csrf_error
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+
+    message_uuid = _analytics_uuid(message_id)
+    if message_uuid is None:
+        return _not_found()
+
+    body, body_error = await _read_json_body(request)
+    if body_error is not None:
+        return body_error
+    assert body is not None
+
+    status = _text(body.get("status")).lower()
+    if status not in CONTACT_STATUSES:
+        return json_response(
+            {"ok": False, "error": "validation", "fields": {"status": "invalid"}}, 400
+        )
+
+    updates = {"status": status, "updated_at": _iso_timestamp(_now_utc())}
+    try:
+        async with SupabaseClient.from_env() as db:
+            rows = await db.select(
+                "contact_messages",
+                {"select": "*", "id": f"eq.{message_uuid}", "limit": "1"},
+            )
+            if not rows:
+                return _not_found()
+            await db.update("contact_messages", {"id": f"eq.{message_uuid}"}, updates)
+            updated_rows = await db.select(
+                "contact_messages",
+                {"select": "*", "id": f"eq.{message_uuid}", "limit": "1"},
+            )
+    except Exception as exc:
+        logger.warning("admin message update failed (%s)", type(exc).__name__)
+        return _server_error()
+
+    if not updated_rows:
+        return _not_found()
+    return json_response({"ok": True, "message": updated_rows[0]})
 
 
 @app.get("/api/admin/summary")

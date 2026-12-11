@@ -90,7 +90,7 @@
   }
 
   function emptySections() {
-    return { orders: { items: [], events: {} }, analytics: { seededAt: null, events: [] }, facebook: {}, gtm: {}, settings: {} };
+    return { orders: { items: [], events: {} }, analytics: { seededAt: null, events: [] }, facebook: {}, gtm: {}, settings: {}, messages: { items: [] } };
   }
 
   /* Migration path: keep orders written by an older flat shape, and fill any
@@ -105,7 +105,7 @@
         version: VERSION,
         seededAt: store.seededAt || new Date().toISOString(),
         updatedAt: store.updatedAt || new Date().toISOString(),
-        sections: { orders: { items: legacyItems, events: store.events && typeof store.events === 'object' ? store.events : {} }, analytics: {}, facebook: {}, gtm: {}, settings: {} }
+        sections: { orders: { items: legacyItems, events: store.events && typeof store.events === 'object' ? store.events : {} }, analytics: {}, facebook: {}, gtm: {}, settings: {}, messages: { items: [] } }
       };
     }
     var defaults = emptySections();
@@ -129,6 +129,8 @@
     ensureFacebook(store);
     /* Fill gtm on migration when missing and helper is present */
     ensureGtm(store);
+    /* Fill messages on migration when missing or empty */
+    ensureMessages(store);
     store.version = VERSION;
     return store;
   }
@@ -292,6 +294,89 @@
     return false;
   }
 
+  function seedMessages(sections, now) {
+    var base = now instanceof Date ? now : new Date();
+    sections.messages = {
+      items: [
+        {
+          id: 'a1111111-1111-4111-8111-000000000001',
+          name: 'Maria Santos',
+          message: 'Hi, do you have availability this Saturday morning for a full interior detail on a midsize SUV? I would like to know how long it usually takes.',
+          lang: 'en',
+          status: 'new',
+          created_at: stamp(addDays(base, -1), 9),
+          updated_at: stamp(addDays(base, -1), 9)
+        },
+        {
+          id: 'a1111111-1111-4111-8111-000000000002',
+          name: 'Jorge Ramirez',
+          message: 'Hola, ¿cuál es el precio de un lavado y encerado para una camioneta? También quiero saber si van a domicilio en Cape Coral.',
+          lang: 'es',
+          status: 'new',
+          created_at: stamp(addDays(base, -2), 14),
+          updated_at: stamp(addDays(base, -2), 14)
+        },
+        {
+          id: 'a1111111-1111-4111-8111-000000000003',
+          name: 'Tyler Brooks',
+          message: 'I booked last week and the team did an amazing job on my truck. The ceramic coating looks incredible. Just wanted to say thanks!',
+          lang: 'en',
+          status: 'read',
+          created_at: stamp(addDays(base, -4), 11),
+          updated_at: stamp(addDays(base, -3), 10)
+        },
+        {
+          id: 'a1111111-1111-4111-8111-000000000004',
+          name: 'Elena Morales',
+          message: 'Necesito reprogramar mi cita del jueves. ¿Tienen espacio el viernes por la tarde? Mi código de seguimiento es GS-1008.',
+          lang: 'es',
+          status: 'new',
+          created_at: stamp(addDays(base, -5), 16),
+          updated_at: stamp(addDays(base, -5), 16)
+        },
+        {
+          id: 'a1111111-1111-4111-8111-000000000005',
+          name: 'Chris Nolan',
+          message: 'My last appointment started late and there was still some dust left on the dashboard. Can someone follow up with me about a touch-up?',
+          lang: 'en',
+          status: 'read',
+          created_at: stamp(addDays(base, -7), 13),
+          updated_at: stamp(addDays(base, -6), 9)
+        },
+        {
+          id: 'a1111111-1111-4111-8111-000000000006',
+          name: 'Alex Promo',
+          message: 'Hello, we can help you get more leads for your business with our marketing package. Reply YES to get started.',
+          lang: 'en',
+          status: 'archived',
+          created_at: stamp(addDays(base, -10), 8),
+          updated_at: stamp(addDays(base, -9), 8)
+        }
+      ]
+    };
+  }
+
+  var _seedingMessages = false;
+  function ensureMessages(store) {
+    if (!store.sections.messages || typeof store.sections.messages !== 'object') {
+      store.sections.messages = { items: [] };
+    }
+    var messages = store.sections.messages;
+    if (!Array.isArray(messages.items)) messages.items = [];
+    var missingOrEmpty = messages.items.length === 0;
+    if (missingOrEmpty && !_seedingMessages) {
+      _seedingMessages = true;
+      try {
+        seedMessages(store.sections, new Date());
+        write(store);
+      } finally {
+        _seedingMessages = false;
+      }
+      return true;
+    }
+    return false;
+  }
+
   function seed() {
     var now = new Date();
     var sections = emptySections();
@@ -306,6 +391,8 @@
     seedFacebook(sections, now);
     /* Seed gtm settings if the helper is available */
     seedGtm(sections, now);
+    /* Seed sample messages */
+    seedMessages(sections, now);
     var store = {
       version: VERSION,
       seededAt: new Date().toISOString(),
@@ -665,6 +752,64 @@
     return clone(row);
   }
 
+  function messagesList(filters) {
+    var store = read();
+    ensureMessages(store);
+    var options = filters || {};
+    var status = String(options.status || '').trim();
+    var page = Math.max(1, parseInt(options.page, 10) || 1);
+    var perPage = Math.min(50, Math.max(1, parseInt(options.perPage, 10) || 20));
+
+    var items = (store.sections.messages.items || []).filter(function (message) {
+      if (status && message.status !== status) return false;
+      return true;
+    }).sort(function (a, b) {
+      return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+    });
+
+    var offset = (page - 1) * perPage;
+    return {
+      ok: true,
+      items: clone(items.slice(offset, offset + perPage)),
+      page: page,
+      perPage: perPage,
+      hasMore: items.length > offset + perPage
+    };
+  }
+
+  function messagesDetail(id) {
+    var store = read();
+    ensureMessages(store);
+    var message = (store.sections.messages.items || []).filter(function (item) { return item.id === id; })[0];
+    if (!message) return { ok: false, error: 'not_found', status: 404 };
+    return { ok: true, message: clone(message) };
+  }
+
+  function messagesUpdate(id, payload) {
+    var store = read();
+    ensureMessages(store);
+    var body = payload || {};
+    var items = store.sections.messages.items || [];
+    var message = null;
+    for (var i = 0; i < items.length; i += 1) {
+      if (items[i].id === id) {
+        message = items[i];
+        break;
+      }
+    }
+    if (!message) return { ok: false, error: 'not_found', status: 404 };
+
+    var nextStatus = String(body.status || '').trim();
+    if (['new', 'read', 'archived'].indexOf(nextStatus) === -1) {
+      return { ok: false, error: 'invalid_status', status: 400 };
+    }
+
+    message.status = nextStatus;
+    message.updated_at = new Date().toISOString();
+    write(store);
+    return { ok: true, message: clone(message) };
+  }
+
   window.GulfPreviewStore = {
     KEY: KEY,
     VERSION: VERSION,
@@ -689,6 +834,9 @@
     facebookClearMatchData: facebookClearMatchData,
     gtmSettings: gtmSettings,
     gtmSaveSettings: gtmSaveSettings,
-    gtmRecordTest: gtmRecordTest
+    gtmRecordTest: gtmRecordTest,
+    messagesList: messagesList,
+    messagesDetail: messagesDetail,
+    messagesUpdate: messagesUpdate
   };
 })();
