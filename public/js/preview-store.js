@@ -90,7 +90,7 @@
   }
 
   function emptySections() {
-    return { orders: { items: [], events: {} }, analytics: {}, facebook: {}, settings: {} };
+    return { orders: { items: [], events: {} }, analytics: { seededAt: null, events: [] }, facebook: {}, settings: {} };
   }
 
   /* Migration path: keep orders written by an older flat shape, and fill any
@@ -114,6 +114,17 @@
     });
     if (!Array.isArray(store.sections.orders.items)) store.sections.orders.items = [];
     if (!store.sections.orders.events || typeof store.sections.orders.events !== 'object') store.sections.orders.events = {};
+    if (!store.sections.analytics || typeof store.sections.analytics !== 'object') store.sections.analytics = defaults.analytics;
+    if (!Array.isArray(store.sections.analytics.events)) store.sections.analytics.events = [];
+    /* Fill analytics on migration when empty and helper is present */
+    if (store.sections.analytics.events.length === 0 && window.GulfPreviewAnalytics && typeof window.GulfPreviewAnalytics.seed === 'function') {
+      seedAnalytics(store.sections, new Date());
+    }
+    /* Ensure booked visitor IDs are tied to orders when analytics exist */
+    if (store.sections.analytics.events.length > 0) {
+      var hasTied = store.sections.orders.items.some(function (o) { return !!o.visitor_id; });
+      if (!hasTied) tieBookedVisitors(store.sections);
+    }
     store.version = VERSION;
     return store;
   }
@@ -163,6 +174,40 @@
     return { order: order, events: events };
   }
 
+  function tieBookedVisitors(sections) {
+    var bookedIds = [];
+    if (window.GulfPreviewAnalytics && typeof window.GulfPreviewAnalytics.bookedVisitorIds === 'function') {
+      bookedIds = window.GulfPreviewAnalytics.bookedVisitorIds() || [];
+    }
+    /* Fallback: derive from analytics events (visitors who submitted a booking) */
+    if (!bookedIds.length && sections.analytics && Array.isArray(sections.analytics.events)) {
+      var seen = {};
+      sections.analytics.events.forEach(function (e) {
+        if (e && e.event === 'booking_submit' && e.visitor_id && !seen[e.visitor_id]) {
+          seen[e.visitor_id] = true;
+          bookedIds.push(e.visitor_id);
+        }
+      });
+    }
+    if (!bookedIds.length) return;
+    /* Assign booked visitor IDs to orders that reached a booking-like state.
+       This makes preview visitor rows show booked=true and ties funnel counts. */
+    var candidates = sections.orders.items.filter(function (o) {
+      return o.status !== 'cancelled';
+    });
+    for (var i = 0; i < candidates.length && i < bookedIds.length; i++) {
+      candidates[i].visitor_id = bookedIds[i];
+    }
+  }
+
+  function seedAnalytics(sections, now) {
+    if (window.GulfPreviewAnalytics && typeof window.GulfPreviewAnalytics.seed === 'function') {
+      sections.analytics.seededAt = new Date().toISOString();
+      sections.analytics.events = window.GulfPreviewAnalytics.seed(now);
+      tieBookedVisitors(sections);
+    }
+  }
+
   function seed() {
     var now = new Date();
     var sections = emptySections();
@@ -171,6 +216,8 @@
       sections.orders.items.push(seeded.order);
       sections.orders.events[seeded.order.id] = seeded.events;
     }
+    /* Seed analytics events if the helper is available */
+    seedAnalytics(sections, now);
     var store = {
       version: VERSION,
       seededAt: new Date().toISOString(),
@@ -213,6 +260,26 @@
       memoryRaw = null;
     }
     return seed();
+  }
+
+  function analyticsEvents() {
+    var store = read();
+    /* Ensure analytics section is seeded if empty but helper exists */
+    if ((!store.sections.analytics.events || store.sections.analytics.events.length === 0) &&
+        window.GulfPreviewAnalytics && typeof window.GulfPreviewAnalytics.seed === 'function') {
+      var now = new Date();
+      store.sections.analytics.seededAt = new Date().toISOString();
+      store.sections.analytics.events = window.GulfPreviewAnalytics.seed(now);
+      tieBookedVisitors(store.sections);
+      write(store);
+    } else if (store.sections.analytics.events.length > 0) {
+      var hasTied = store.sections.orders.items.some(function (o) { return !!o.visitor_id; });
+      if (!hasTied && window.GulfPreviewAnalytics && typeof window.GulfPreviewAnalytics.bookedVisitorIds === 'function') {
+        tieBookedVisitors(store.sections);
+        if (store.sections.orders.items.some(function (o) { return !!o.visitor_id; })) write(store);
+      }
+    }
+    return store.sections.analytics.events.slice();
   }
 
   function listOrders(filters) {
@@ -384,6 +451,7 @@
     getOrder: getOrder,
     updateOrder: updateOrder,
     summary: summary,
+    analyticsEvents: analyticsEvents,
     isDemoCode: isDemoCode,
     trackingFor: trackingFor
   };

@@ -97,8 +97,60 @@
     },
     summary: function () {
       return requestJson('/api/admin/summary', { method: 'GET' });
+    },
+    analyticsSummary: function (filters) {
+      var params = buildAnalyticsParams(filters);
+      return requestJson('/api/admin/analytics/summary' + (params ? '?' + params : ''), { method: 'GET' });
+    },
+    analyticsTimeseries: function (filters) {
+      var params = buildAnalyticsParams(filters);
+      return requestJson('/api/admin/analytics/timeseries' + (params ? '?' + params : ''), { method: 'GET' });
+    },
+    analyticsGeo: function (filters) {
+      var params = buildAnalyticsParams(filters);
+      return requestJson('/api/admin/analytics/geo' + (params ? '?' + params : ''), { method: 'GET' });
+    },
+    analyticsSources: function (filters) {
+      var params = buildAnalyticsParams(filters);
+      return requestJson('/api/admin/analytics/sources' + (params ? '?' + params : ''), { method: 'GET' });
+    },
+    analyticsPages: function (filters) {
+      var params = buildAnalyticsParams(filters);
+      return requestJson('/api/admin/analytics/pages' + (params ? '?' + params : ''), { method: 'GET' });
+    },
+    analyticsDevices: function (filters) {
+      var params = buildAnalyticsParams(filters);
+      return requestJson('/api/admin/analytics/devices' + (params ? '?' + params : ''), { method: 'GET' });
+    },
+    analyticsFunnel: function (filters) {
+      var params = buildAnalyticsParams(filters);
+      return requestJson('/api/admin/analytics/funnel' + (params ? '?' + params : ''), { method: 'GET' });
+    },
+    analyticsHeatmap: function (filters) {
+      var params = buildAnalyticsParams(filters);
+      return requestJson('/api/admin/analytics/heatmap' + (params ? '?' + params : ''), { method: 'GET' });
+    },
+    analyticsVisitors: function (filters) {
+      var params = buildAnalyticsParams(filters);
+      return requestJson('/api/admin/analytics/visitors' + (params ? '?' + params : ''), { method: 'GET' });
+    },
+    analyticsVisitor: function (id, filters) {
+      var params = buildAnalyticsParams(filters);
+      var url = '/api/admin/analytics/visitors/' + encodeURIComponent(String(id));
+      return requestJson(url + (params ? '?' + params : ''), { method: 'GET' });
     }
   };
+
+  function buildAnalyticsParams(filters) {
+    var options = filters || {};
+    var params = new URLSearchParams();
+    if (options.range) params.set('range', options.range);
+    if (options.start) params.set('start', options.start);
+    if (options.end) params.set('end', options.end);
+    if (options.page && Number(options.page) > 1) params.set('page', String(options.page));
+    if (options.perPage) params.set('perPage', String(options.perPage));
+    return params.toString();
+  }
 
   function previewResult(data) {
     var ok = !!(data && data.ok);
@@ -106,6 +158,361 @@
       ok: ok,
       status: ok ? 200 : Number((data && data.status) || 400),
       data: data
+    };
+  }
+
+  /* ---------- Preview analytics aggregation ---------- */
+
+  function resolveRange(filters) {
+    var options = filters || {};
+    var range = options.range || (options.start || options.end ? 'custom' : '30d');
+    var now = new Date();
+    var end = new Date(now);
+    end.setUTCHours(23, 59, 59, 999);
+    var start = new Date(end);
+
+    if (range === '7d') {
+      start.setUTCDate(start.getUTCDate() - 6);
+    } else if (range === '30d') {
+      start.setUTCDate(start.getUTCDate() - 29);
+    } else if (range === '6m') {
+      start.setUTCDate(start.getUTCDate() - 182);
+    } else {
+      range = 'custom';
+      if (options.start) start = new Date(options.start + 'T00:00:00.000Z');
+      if (options.end) end = new Date(options.end + 'T23:59:59.999Z');
+    }
+
+    if (range !== 'custom') {
+      if (options.start) start = new Date(options.start + 'T00:00:00.000Z');
+      if (options.end) end = new Date(options.end + 'T23:59:59.999Z');
+      if (options.start || options.end) range = 'custom';
+    }
+
+    return { range: range, start: start, end: end };
+  }
+
+  function getPreviewEvents(filters) {
+    var events = store.analyticsEvents();
+    var bounds = resolveRange(filters);
+    var startMs = bounds.start.getTime();
+    var endMs = bounds.end.getTime();
+
+    return events.filter(function (e) {
+      var t = new Date(e.ts).getTime();
+      return t >= startMs && t <= endMs;
+    });
+  }
+
+  function getPreviousPeriodRange(filters) {
+    var bounds = resolveRange(filters);
+    var lengthMs = bounds.end.getTime() - bounds.start.getTime();
+    var prevEnd = new Date(bounds.start.getTime() - 1);
+    var prevStart = new Date(prevEnd.getTime() - lengthMs);
+    return { start: prevStart, end: prevEnd, current: bounds };
+  }
+
+  function uniqueVisitors(events) {
+    var set = {};
+    events.forEach(function (e) { set[e.visitor_id] = true; });
+    return Object.keys(set).length;
+  }
+
+  function uniqueSessions(events) {
+    var set = {};
+    events.forEach(function (e) { set[e.session_id] = true; });
+    return Object.keys(set).length;
+  }
+
+  function bookingsCount(events) {
+    var set = {};
+    events.forEach(function (e) {
+      if (e.event === 'booking_submit') set[e.visitor_id] = true;
+    });
+    return Object.keys(set).length;
+  }
+
+  function aggregateByDay(events) {
+    var map = {};
+    events.forEach(function (e) {
+      var day = e.ts.slice(0, 10);
+      if (!map[day]) map[day] = { visits: 0, uniques: {} };
+      map[day].visits += 1;
+      map[day].uniques[e.visitor_id] = true;
+    });
+    return Object.keys(map).sort().map(function (day) {
+      return { day: day, visits: map[day].visits, uniques: Object.keys(map[day].uniques).length };
+    });
+  }
+
+  function aggregateGeo(events) {
+    var map = {};
+    events.forEach(function (e) {
+      var key = e.country + '|' + e.region + '|' + e.city;
+      if (!map[key]) map[key] = { country: e.country, region: e.region, city: e.city, lat: e.lat, lng: e.lng, visits: 0, uniques: {} };
+      map[key].visits += 1;
+      map[key].uniques[e.visitor_id] = true;
+    });
+    return Object.keys(map).map(function (key) {
+      var v = map[key];
+      return { country: v.country, region: v.region, city: v.city, lat: v.lat, lng: v.lng, visits: v.visits, uniques: Object.keys(v.uniques).length };
+    }).sort(function (a, b) { return b.visits - a.visits; });
+  }
+
+  function aggregateSources(events) {
+    var map = {};
+    events.forEach(function (e) {
+      var key = (e.utm_source || 'direct') + '|' + (e.utm_medium || 'none') + '|' + (e.utm_campaign || '(not set)');
+      if (!map[key]) map[key] = { source: e.utm_source || 'direct', medium: e.utm_medium || 'none', campaign: e.utm_campaign || '(not set)', visits: 0, uniques: {} };
+      map[key].visits += 1;
+      map[key].uniques[e.visitor_id] = true;
+    });
+    return Object.keys(map).map(function (key) {
+      var v = map[key];
+      return { source: v.source, medium: v.medium, campaign: v.campaign, visits: v.visits, uniques: Object.keys(v.uniques).length };
+    }).sort(function (a, b) { return b.visits - a.visits; });
+  }
+
+  function aggregatePages(events) {
+    var map = {};
+    events.forEach(function (e) {
+      if (!map[e.path]) map[e.path] = { visits: 0, uniques: {} };
+      map[e.path].visits += 1;
+      map[e.path].uniques[e.visitor_id] = true;
+    });
+    return Object.keys(map).map(function (path) {
+      var v = map[path];
+      return { path: path, visits: v.visits, uniques: Object.keys(v.uniques).length };
+    }).sort(function (a, b) { return b.visits - a.visits; });
+  }
+
+  function aggregateDevices(events) {
+    var map = {};
+    events.forEach(function (e) {
+      var key = e.browser + '|' + e.os + '|' + e.device;
+      if (!map[key]) map[key] = { browser: e.browser, os: e.os, device: e.device, visits: 0, uniques: {} };
+      map[key].visits += 1;
+      map[key].uniques[e.visitor_id] = true;
+    });
+    return Object.keys(map).map(function (key) {
+      var v = map[key];
+      return { browser: v.browser, os: v.os, device: v.device, visits: v.visits, uniques: Object.keys(v.uniques).length };
+    }).sort(function (a, b) { return b.visits - a.visits; });
+  }
+
+  function aggregateFunnel(events) {
+    var steps = [
+      { id: 'visit', event: 'pageview' },
+      { id: 'quote_started', event: 'quote_start' },
+      { id: 'quote_result', event: 'quote_result' },
+      { id: 'booking_opened', event: 'booking_open' },
+      { id: 'booking_submitted', event: 'booking_submit' },
+      { id: 'confirmed', event: 'booking_submit' }, // confirmed = booking_submit for preview
+      { id: 'completed', event: 'booking_submit' }  // completed = booking_submit for preview
+    ];
+    var visitorEvents = {};
+    events.forEach(function (e) {
+      if (!visitorEvents[e.visitor_id]) visitorEvents[e.visitor_id] = [];
+      visitorEvents[e.visitor_id].push(e.event);
+    });
+    var counts = {};
+    steps.forEach(function (s) { counts[s.id] = 0; });
+    Object.keys(visitorEvents).forEach(function (vid) {
+      var evs = visitorEvents[vid];
+      var hasVisit = evs.indexOf('pageview') !== -1;
+      var hasQuoteStart = evs.indexOf('quote_start') !== -1;
+      var hasQuoteResult = evs.indexOf('quote_result') !== -1;
+      var hasBookingOpen = evs.indexOf('booking_open') !== -1;
+      var hasBookingSubmit = evs.indexOf('booking_submit') !== -1;
+      if (hasVisit) counts.visit++;
+      if (hasQuoteStart) counts.quote_started++;
+      if (hasQuoteResult) counts.quote_result++;
+      if (hasBookingOpen) counts.booking_opened++;
+      if (hasBookingSubmit) counts.booking_submitted++;
+      if (hasBookingSubmit) counts.confirmed++;
+      if (hasBookingSubmit) counts.completed++;
+    });
+    var stepList = steps.map(function (s) { return { id: s.id, count: counts[s.id] || 0 }; });
+    var dropoff = [];
+    for (var i = 0; i < stepList.length - 1; i++) {
+      var from = stepList[i];
+      var to = stepList[i + 1];
+      var rate = from.count > 0 ? 1 - to.count / from.count : 0;
+      dropoff.push({ from: from.id, to: to.id, rate: Math.round(rate * 10000) / 10000 });
+    }
+    return { steps: stepList, dropoff: dropoff };
+  }
+
+  function aggregateHeatmap(events) {
+    var map = {};
+    for (var dow = 0; dow < 7; dow++) {
+      for (var hour = 0; hour < 24; hour++) {
+        map[dow + ',' + hour] = 0;
+      }
+    }
+    events.forEach(function (e) {
+      var d = new Date(e.ts);
+      var dow = d.getUTCDay();
+      var hour = d.getUTCHours();
+      map[dow + ',' + hour] += 1;
+    });
+    var items = [];
+    for (var dow = 0; dow < 7; dow++) {
+      for (var hour = 0; hour < 24; hour++) {
+        items.push({ dow: dow, hour: hour, visits: map[dow + ',' + hour] });
+      }
+    }
+    return items;
+  }
+
+  function aggregateVisitors(events, page, perPage) {
+    var visitorMap = {};
+    events.forEach(function (e) {
+      if (!visitorMap[e.visitor_id]) {
+        visitorMap[e.visitor_id] = {
+          visitor_id: e.visitor_id,
+          ip_masked: e.ip_masked,
+          country: e.country,
+          region: e.region,
+          city: e.city,
+          first_seen: e.ts,
+          last_seen: e.ts,
+          pages_viewed: 0,
+          source: e.utm_source || 'direct',
+          device: e.device,
+          events: [],
+          hasBookingSubmit: false
+        };
+      }
+      var v = visitorMap[e.visitor_id];
+      if (new Date(e.ts) < new Date(v.first_seen)) v.first_seen = e.ts;
+      if (new Date(e.ts) > new Date(v.last_seen)) v.last_seen = e.ts;
+      if (e.event === 'pageview') v.pages_viewed += 1;
+      if (e.event === 'booking_submit') v.hasBookingSubmit = true;
+      v.events.push(e);
+    });
+    var bookedVisitorIds = new Set();
+    var orders = store.listOrders({}).items || [];
+    orders.forEach(function (o) {
+      if (o.visitor_id) bookedVisitorIds.add(o.visitor_id);
+    });
+    var list = Object.keys(visitorMap).map(function (vid) {
+      var v = visitorMap[vid];
+      return {
+        visitor_id: v.visitor_id,
+        ip_masked: v.ip_masked,
+        country: v.country,
+        region: v.region,
+        city: v.city,
+        first_seen: v.first_seen,
+        last_seen: v.last_seen,
+        pages_viewed: v.pages_viewed,
+        source: v.source,
+        device: v.device,
+        booked: v.hasBookingSubmit || bookedVisitorIds.has(v.visitor_id)
+      };
+    }).sort(function (a, b) {
+      return new Date(b.last_seen).getTime() - new Date(a.last_seen).getTime();
+    });
+    var offset = (page - 1) * perPage;
+    var paged = list.slice(offset, offset + perPage);
+    return {
+      items: paged,
+      page: page,
+      perPage: perPage,
+      hasMore: list.length > offset + perPage
+    };
+  }
+
+  function visitorDetail(events, id) {
+    var visitorEvents = events.filter(function (e) { return e.visitor_id === id; });
+    if (!visitorEvents.length) return null;
+    visitorEvents.sort(function (a, b) { return new Date(a.ts).getTime() - new Date(b.ts).getTime(); });
+    var first = visitorEvents[0];
+    var last = visitorEvents[visitorEvents.length - 1];
+    var pages = 0;
+    var hasBookingSubmit = false;
+    visitorEvents.forEach(function (e) {
+      if (e.event === 'pageview') pages++;
+      if (e.event === 'booking_submit') hasBookingSubmit = true;
+    });
+    var bookedVisitorIds = new Set();
+    var orders = store.listOrders({}).items || [];
+    orders.forEach(function (o) { if (o.visitor_id) bookedVisitorIds.add(o.visitor_id); });
+    var visitor = {
+      visitor_id: id,
+      ip_masked: first.ip_masked,
+      country: first.country,
+      region: first.region,
+      city: first.city,
+      first_seen: first.ts,
+      last_seen: last.ts,
+      pages_viewed: pages,
+      source: first.utm_source || 'direct',
+      device: first.device,
+      booked: hasBookingSubmit || bookedVisitorIds.has(id)
+    };
+    var timeline = visitorEvents.slice(0, 500).map(function (e) {
+      return {
+        ts: e.ts,
+        event: e.event,
+        path: e.path,
+        browser: e.browser,
+        os: e.os,
+        device: e.device,
+        country: e.country,
+        region: e.region,
+        city: e.city,
+        ip_masked: e.ip_masked,
+        extra: e.extra || {}
+      };
+    });
+    return { visitor: visitor, events: timeline };
+  }
+
+  function computeSummary(currentEvents, previousEvents, bounds) {
+    var currVisits = currentEvents.length;
+    var currVisitors = uniqueVisitors(currentEvents);
+    var currSessions = uniqueSessions(currentEvents);
+    var currBookings = bookingsCount(currentEvents);
+    var currConversion = currVisitors > 0 ? currBookings / currVisitors : 0;
+
+    var prevVisits = previousEvents.length;
+    var prevVisitors = uniqueVisitors(previousEvents);
+    var prevSessions = uniqueSessions(previousEvents);
+    var prevBookings = bookingsCount(previousEvents);
+    var prevConversion = prevVisitors > 0 ? prevBookings / prevVisitors : 0;
+
+    function change(curr, prev) {
+      return prev > 0 ? (curr - prev) / prev : 0;
+    }
+
+    return {
+      ok: true,
+      range: bounds ? bounds.range : 'custom',
+      start: bounds ? bounds.start.toISOString().slice(0, 10) : null,
+      end: bounds ? bounds.end.toISOString().slice(0, 10) : null,
+      totals: {
+        visits: currVisits,
+        visitors: currVisitors,
+        sessions: currSessions,
+        bookings: currBookings,
+        conversion: Math.round(currConversion * 10000) / 10000
+      },
+      previous: {
+        visits: prevVisits,
+        visitors: prevVisitors,
+        sessions: prevSessions,
+        bookings: prevBookings,
+        conversion: Math.round(prevConversion * 10000) / 10000
+      },
+      change: {
+        visits: Math.round(change(currVisits, prevVisits) * 10000) / 10000,
+        visitors: Math.round(change(currVisitors, prevVisitors) * 10000) / 10000,
+        sessions: Math.round(change(currSessions, prevSessions) * 10000) / 10000,
+        bookings: Math.round(change(currBookings, prevBookings) * 10000) / 10000,
+        conversion: Math.round(change(currConversion, prevConversion) * 10000) / 10000
+      }
     };
   }
 
@@ -121,6 +528,63 @@
     },
     summary: function () {
       return Promise.resolve(previewResult(store.summary()));
+    },
+    analyticsSummary: function (filters) {
+      var bounds = resolveRange(filters);
+      var currentEvents = getPreviewEvents(filters);
+      var prevRange = getPreviousPeriodRange(filters);
+      var prevFilters = { start: prevRange.start.toISOString().slice(0, 10), end: prevRange.end.toISOString().slice(0, 10), range: 'custom' };
+      var previousEvents = getPreviewEvents(prevFilters);
+      return Promise.resolve(previewResult(computeSummary(currentEvents, previousEvents, bounds)));
+    },
+    analyticsTimeseries: function (filters) {
+      var events = getPreviewEvents(filters);
+      var items = aggregateByDay(events);
+      return Promise.resolve(previewResult({ ok: true, items: items }));
+    },
+    analyticsGeo: function (filters) {
+      var events = getPreviewEvents(filters);
+      var items = aggregateGeo(events);
+      return Promise.resolve(previewResult({ ok: true, items: items }));
+    },
+    analyticsSources: function (filters) {
+      var events = getPreviewEvents(filters);
+      var items = aggregateSources(events);
+      return Promise.resolve(previewResult({ ok: true, items: items }));
+    },
+    analyticsPages: function (filters) {
+      var events = getPreviewEvents(filters);
+      var items = aggregatePages(events);
+      return Promise.resolve(previewResult({ ok: true, items: items }));
+    },
+    analyticsDevices: function (filters) {
+      var events = getPreviewEvents(filters);
+      var items = aggregateDevices(events);
+      return Promise.resolve(previewResult({ ok: true, items: items }));
+    },
+    analyticsFunnel: function (filters) {
+      var events = getPreviewEvents(filters);
+      var funnel = aggregateFunnel(events);
+      return Promise.resolve(previewResult({ ok: true, steps: funnel.steps, dropoff: funnel.dropoff }));
+    },
+    analyticsHeatmap: function (filters) {
+      var events = getPreviewEvents(filters);
+      var items = aggregateHeatmap(events);
+      return Promise.resolve(previewResult({ ok: true, items: items }));
+    },
+    analyticsVisitors: function (filters) {
+      var options = filters || {};
+      var page = Math.max(1, parseInt(options.page, 10) || 1);
+      var perPage = Math.min(100, Math.max(1, parseInt(options.perPage, 10) || 20));
+      var events = getPreviewEvents(filters);
+      var result = aggregateVisitors(events, page, perPage);
+      return Promise.resolve(previewResult({ ok: true, items: result.items, page: result.page, perPage: result.perPage, hasMore: result.hasMore }));
+    },
+    analyticsVisitor: function (id, filters) {
+      var events = getPreviewEvents(filters);
+      var detail = visitorDetail(events, id);
+      if (!detail) return Promise.resolve(previewResult({ ok: false, error: 'not_found', status: 404 }));
+      return Promise.resolve(previewResult({ ok: true, visitor: detail.visitor, events: detail.events }));
     }
   };
 
@@ -141,6 +605,16 @@
     listBookings: function (filters) { return call('listBookings', [filters]); },
     getBooking: function (id) { return call('getBooking', [id]); },
     updateBooking: function (id, payload) { return call('updateBooking', [id, payload]); },
-    summary: function () { return call('summary'); }
+    summary: function () { return call('summary'); },
+    analyticsSummary: function (filters) { return call('analyticsSummary', [filters]); },
+    analyticsTimeseries: function (filters) { return call('analyticsTimeseries', [filters]); },
+    analyticsGeo: function (filters) { return call('analyticsGeo', [filters]); },
+    analyticsSources: function (filters) { return call('analyticsSources', [filters]); },
+    analyticsPages: function (filters) { return call('analyticsPages', [filters]); },
+    analyticsDevices: function (filters) { return call('analyticsDevices', [filters]); },
+    analyticsFunnel: function (filters) { return call('analyticsFunnel', [filters]); },
+    analyticsHeatmap: function (filters) { return call('analyticsHeatmap', [filters]); },
+    analyticsVisitors: function (filters) { return call('analyticsVisitors', [filters]); },
+    analyticsVisitor: function (id, filters) { return call('analyticsVisitor', [id, filters]); }
   };
 })();
