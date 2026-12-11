@@ -1329,6 +1329,35 @@
             : '';
           if (visitorId) payload.visitor_id = visitorId;
 
+          var pixel = window.GSPixel;
+          var fbEventId = (pixel && typeof pixel.eventId === 'function' && pixel.eventId()) || '';
+          if (!fbEventId) {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+              fbEventId = window.crypto.randomUUID();
+            } else {
+              fbEventId = 'gs-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+            }
+          }
+          payload.fb_event_id = fbEventId;
+          var marketingConsent = false;
+          try {
+            var _gsConsent = window.localStorage.getItem('gs_consent');
+            var _gpc = navigator.globalPrivacyControl === true;
+            var _dnt = navigator.doNotTrack === '1' || navigator.doNotTrack === 'yes' || window.doNotTrack === '1';
+            marketingConsent = _gsConsent === 'granted' && !_gpc && !_dnt;
+          } catch (e) {
+            marketingConsent = false;
+          }
+          payload.marketing_consent = marketingConsent;
+          if (pixel && typeof pixel.fbp === 'function') {
+            var fbp = pixel.fbp();
+            if (fbp) payload.fbp = fbp;
+          }
+          if (pixel && typeof pixel.fbc === 'function') {
+            var fbc = pixel.fbc();
+            if (fbc) payload.fbc = fbc;
+          }
+
           fetch('/api/bookings', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1355,7 +1384,8 @@
                 document.dispatchEvent(new CustomEvent('site:booking-submit', {
                   detail: {
                     trackingCode: b.trackingCode,
-                    demo: b.demo
+                    demo: b.demo,
+                    eventId: fbEventId
                   }
                 }));
               } else {

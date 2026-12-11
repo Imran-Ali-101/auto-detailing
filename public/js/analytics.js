@@ -213,11 +213,16 @@
     state.banner.setAttribute('aria-hidden', 'true');
   }
 
+  function dispatchConsent(choice) {
+    document.dispatchEvent(new CustomEvent('gs:consent', { detail: { choice: choice } }));
+  }
+
   function grantConsent() {
     if (state.gpc) return; // GPC/DNT means effective Decline; Accept is not offered.
     state.consent = 'granted';
     writeStorage(CONSENT_KEY, 'granted');
     hideBanner();
+    dispatchConsent('granted');
     sendEvent('pageview');
   }
 
@@ -226,6 +231,7 @@
     writeStorage(CONSENT_KEY, 'denied');
     clearAnalyticsIds();
     hideBanner();
+    dispatchConsent('denied');
   }
 
   function bindBanner() {
@@ -351,6 +357,7 @@
       }
       state.consent = 'denied';
       clearAnalyticsIds();
+      dispatchConsent('denied');
     }
 
     bindBanner();
