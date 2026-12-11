@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from typing import Any, Callable
@@ -1046,7 +1047,7 @@ def test_admin_analytics_summary_happy_path_and_custom_range(
     }
     rpc_calls = calls_of(calls, "rpc", "analytics_summary_range")
     assert len(rpc_calls) == 1
-    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11"}
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_tz": index._shop_timezone_name()}
 
     custom = check_admin(
         admin_get(
@@ -1060,7 +1061,7 @@ def test_admin_analytics_summary_happy_path_and_custom_range(
     assert custom.json()["start"] == "2026-12-01"
     assert custom.json()["end"] == "2026-12-07"
     rpc_calls = calls_of(calls, "rpc", "analytics_summary_range")
-    assert rpc_calls[1][2] == {"p_start": "2026-12-01", "p_end": "2026-12-07"}
+    assert rpc_calls[1][2] == {"p_start": "2026-12-01", "p_end": "2026-12-07", "p_tz": index._shop_timezone_name()}
 
 
 def test_admin_analytics_default_range_is_30d_utc(
@@ -1079,7 +1080,7 @@ def test_admin_analytics_default_range_is_30d_utc(
     assert items[0]["day"] == "2026-11-12"
     assert items[-1]["day"] == "2026-12-11"
     rpc_calls = calls_of(calls, "rpc", "analytics_timeseries_range")
-    assert rpc_calls[0][2] == {"p_start": "2026-11-12", "p_end": "2026-12-11"}
+    assert rpc_calls[0][2] == {"p_start": "2026-11-12", "p_end": "2026-12-11", "p_tz": index._shop_timezone_name()}
 
 
 def test_admin_analytics_timeseries_happy_path_fills_zero_days(
@@ -1113,7 +1114,7 @@ def test_admin_analytics_timeseries_happy_path_fills_zero_days(
         ],
     }
     rpc_calls = calls_of(calls, "rpc", "analytics_timeseries_range")
-    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11"}
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_tz": index._shop_timezone_name()}
 
 
 def test_admin_analytics_geo_happy_path(
@@ -1157,7 +1158,7 @@ def test_admin_analytics_geo_happy_path(
         ],
     }
     rpc_calls = calls_of(calls, "rpc", "analytics_geo_range")
-    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_limit": 100}
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_tz": index._shop_timezone_name(), "p_limit": 100}
 
 
 def test_admin_analytics_sources_happy_path(
@@ -1185,7 +1186,7 @@ def test_admin_analytics_sources_happy_path(
         ],
     }
     rpc_calls = calls_of(calls, "rpc", "analytics_sources_range")
-    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_limit": 100}
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_tz": index._shop_timezone_name(), "p_limit": 100}
 
 
 def test_admin_analytics_pages_happy_path(
@@ -1212,7 +1213,7 @@ def test_admin_analytics_pages_happy_path(
         ],
     }
     rpc_calls = calls_of(calls, "rpc", "analytics_pages_range")
-    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_limit": 100}
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_tz": index._shop_timezone_name(), "p_limit": 100}
 
 
 def test_admin_analytics_devices_happy_path(
@@ -1246,7 +1247,7 @@ def test_admin_analytics_devices_happy_path(
         ],
     }
     rpc_calls = calls_of(calls, "rpc", "analytics_devices_range")
-    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_limit": 100}
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_tz": index._shop_timezone_name(), "p_limit": 100}
 
 
 def test_admin_analytics_funnel_happy_path(
@@ -1295,7 +1296,7 @@ def test_admin_analytics_funnel_happy_path(
         [0.6, 0.5, 0.0, 0.666667, 0.0, 1.0]
     )
     rpc_calls = calls_of(calls, "rpc", "analytics_funnel_range")
-    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11"}
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_tz": index._shop_timezone_name()}
 
 
 def test_admin_analytics_heatmap_happy_path(
@@ -1319,7 +1320,7 @@ def test_admin_analytics_heatmap_happy_path(
     assert items[1 * 24 + 9] == {"dow": 1, "hour": 9, "visits": 5}
     assert items[-1] == {"dow": 6, "hour": 23, "visits": 0}
     rpc_calls = calls_of(calls, "rpc", "analytics_heatmap_range")
-    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11"}
+    assert rpc_calls[0][2] == {"p_start": "2026-12-05", "p_end": "2026-12-11", "p_tz": index._shop_timezone_name()}
 
 
 def _visitor_row(number: int, **overrides: Any) -> dict[str, Any]:
@@ -1401,6 +1402,7 @@ def test_admin_analytics_visitors_happy_path_paginates(
     assert rpc_calls[0][2] == {
         "p_start": "2026-12-05",
         "p_end": "2026-12-11",
+        "p_tz": index._shop_timezone_name(),
         "p_limit": 3,
         "p_offset": 0,
     }
@@ -1523,12 +1525,14 @@ def test_admin_analytics_visitor_detail_happy_path(
         "p_visitor_id": VISITOR_ID,
         "p_start": "2026-12-05",
         "p_end": "2026-12-11",
+        "p_tz": index._shop_timezone_name(),
     }
     event_calls = calls_of(calls, "rpc", "analytics_visitor_events_range")
     assert event_calls[0][2] == {
         "p_visitor_id": VISITOR_ID,
         "p_start": "2026-12-05",
         "p_end": "2026-12-11",
+        "p_tz": index._shop_timezone_name(),
         "p_limit": 500,
     }
 
@@ -1548,3 +1552,131 @@ def test_admin_analytics_visitor_detail_not_found(
     )
     assert response.json() == {"ok": False, "error": "not_found"}
     assert calls_of(calls, "rpc", "analytics_visitor_events_range") == []
+
+
+# ---------------------------------------------------------------------------
+# Shop timezone: resolver, local day bounds, DST
+# ---------------------------------------------------------------------------
+
+
+def _utc(year: int, month: int, day: int, hour: int = 0, minute: int = 0) -> datetime:
+    return datetime(year, month, day, hour, minute, tzinfo=timezone.utc)
+
+
+def test_shop_timezone_invalid_falls_back_without_raising(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(index, "_SITE_DATA", {"shop": {"timezone": "Not/AZone"}})
+    monkeypatch.setattr(index, "_SHOP_TZ_WARNING_EMITTED", False)
+
+    with caplog.at_level(logging.WARNING, logger="gulf_standard"):
+        assert index._shop_timezone_name() == "America/New_York"
+        assert index._shop_timezone().key == "America/New_York"
+        # A second resolution does not warn again.
+        assert index._shop_timezone_name() == "America/New_York"
+
+    assert caplog.text.count("invalid shop timezone") == 1
+    assert "Not/AZone" not in caplog.text
+
+
+def test_shop_timezone_reads_configured_zone_and_shop_today_follows_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(index, "_now_utc", lambda: _utc(2026, 3, 9, 4, 30))
+
+    monkeypatch.setattr(index, "_SITE_DATA", {"shop": {"timezone": "America/Chicago"}})
+    assert index._shop_timezone_name() == "America/Chicago"
+    assert index._shop_timezone().key == "America/Chicago"
+    # 04:30Z is still 23:30 on Mar 8 in Chicago (CDT)...
+    assert index.shop_today() == date(2026, 3, 8)
+
+    monkeypatch.setattr(index, "_SITE_DATA", {"shop": {"timezone": "America/New_York"}})
+    # ...but already 00:30 on Mar 9 in New York (EDT).
+    assert index.shop_today() == date(2026, 3, 9)
+
+
+def test_shop_day_bounds_midnight_new_york(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(index, "_SITE_DATA", {"shop": {"timezone": "America/New_York"}})
+    tz = index._shop_timezone()
+
+    start, end = index._shop_day_bounds_utc(date(2026, 3, 8))
+    assert start == _utc(2026, 3, 8, 5)  # midnight EST
+    assert end == _utc(2026, 3, 9, 4)  # midnight EDT
+
+    # 23:30 on Mar 8 in New York still belongs to Mar 8; 00:30 Mar 9 is Mar 9.
+    assert _utc(2026, 3, 9, 3, 30).astimezone(tz).date() == date(2026, 3, 8)
+    assert _utc(2026, 3, 9, 4, 30).astimezone(tz).date() == date(2026, 3, 9)
+
+
+def test_shop_day_bounds_dst_spring_forward_is_23_hours(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(index, "_SITE_DATA", {"shop": {"timezone": "America/New_York"}})
+    tz = index._shop_timezone()
+
+    start, end = index._shop_day_bounds_utc(date(2026, 3, 8))
+    assert end - start == timedelta(hours=23)
+
+    before = _utc(2026, 3, 8, 6, 59).astimezone(tz)  # 01:59 EST
+    after = _utc(2026, 3, 8, 7, 0).astimezone(tz)  # 03:00 EDT (2am skipped)
+    assert before.date() == date(2026, 3, 8) and before.hour == 1
+    assert after.date() == date(2026, 3, 8) and after.hour == 3
+
+
+def test_shop_day_bounds_dst_fall_back_is_25_hours(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(index, "_SITE_DATA", {"shop": {"timezone": "America/New_York"}})
+    tz = index._shop_timezone()
+
+    start, end = index._shop_day_bounds_utc(date(2026, 11, 1))
+    assert start == _utc(2026, 11, 1, 4)  # midnight EDT
+    assert end == _utc(2026, 11, 2, 5)  # midnight EST
+    assert end - start == timedelta(hours=25)
+
+    # 23:30 on Nov 1 EST (the repeated day) still buckets to Nov 1.
+    assert _utc(2026, 11, 2, 4, 30).astimezone(tz).date() == date(2026, 11, 1)
+
+
+def test_analytics_custom_range_dst_day_passes_shop_tz_to_sql(
+    client: TestClient,
+    admin_env: None,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(index, "_SITE_DATA", {"shop": {"timezone": "America/New_York"}})
+    rows = [
+        {
+            "visits": 3,
+            "visitors": 2,
+            "sessions": 2,
+            "bookings": 0,
+            "previous_visits": 1,
+            "previous_visitors": 1,
+            "previous_sessions": 1,
+            "previous_bookings": 0,
+        }
+    ]
+    fake, calls = make_admin_fake(rpc=lambda name, params: rows)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    fix_today_utc(monkeypatch)
+
+    response = check_admin(
+        admin_get(
+            client,
+            "/api/admin/analytics/summary?range=custom&start=2026-03-08&end=2026-03-08",
+            admin_headers,
+        ),
+        200,
+    )
+    body = response.json()
+    # Response echoes the requested local calendar dates unchanged...
+    assert body["start"] == "2026-03-08"
+    assert body["end"] == "2026-03-08"
+    # ...while the SQL receives the shop timezone for its UTC bounds.
+    rpc_calls = calls_of(calls, "rpc", "analytics_summary_range")
+    assert rpc_calls[0][2] == {
+        "p_start": "2026-03-08",
+        "p_end": "2026-03-08",
+        "p_tz": "America/New_York",
+    }

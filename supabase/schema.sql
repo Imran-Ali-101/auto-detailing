@@ -281,7 +281,7 @@ alter table public.facebook_events enable row level security;
 -- at all, and only the server-side service role may select.
 create or replace view public.analytics_daily with (security_invoker = true) as
 select
-  date_trunc('day', ts)::date as day,
+  date_trunc('day', ts at time zone 'America/New_York')::date as day,
   count(*) filter (where event = 'pageview') as visits,
   count(distinct visitor_id) filter (where event = 'pageview') as uniques
 from public.analytics_events
@@ -340,8 +340,8 @@ group by event;
 
 create or replace view public.analytics_heatmap with (security_invoker = true) as
 select
-  extract(dow from ts)::integer as dow,
-  extract(hour from ts)::integer as hour,
+  extract(dow from (ts at time zone 'America/New_York'))::integer as dow,
+  extract(hour from (ts at time zone 'America/New_York'))::integer as hour,
   count(*) as visits
 from public.analytics_events
 where event = 'pageview'
@@ -376,13 +376,13 @@ select
 from public.analytics_events e
 group by e.visitor_id;
 
-comment on view public.analytics_daily is 'Pageviews and unique visitors per day (UTC).';
+comment on view public.analytics_daily is 'Pageviews and unique visitors per shop-local day (America/New_York).';
 comment on view public.analytics_geo is 'Pageviews and uniques by Vercel country/region/city.';
 comment on view public.analytics_sources is 'Pageviews and uniques by UTM and referrer host.';
 comment on view public.analytics_pages is 'Pageviews and uniques by path.';
 comment on view public.analytics_devices is 'Pageviews and uniques by device, browser and OS.';
 comment on view public.analytics_funnel is 'Per-event counts, visitors and sessions for funnel steps.';
-comment on view public.analytics_heatmap is 'Pageviews by day of week (0=Sunday) and hour (UTC).';
+comment on view public.analytics_heatmap is 'Pageviews by shop-local day of week (0=Sunday) and hour (America/New_York).';
 comment on view public.analytics_visitors is 'One row per visitor: latest geo/IP mask, first/last seen, pages, source, device, booked flag.';
 
 revoke all on public.analytics_daily, public.analytics_geo, public.analytics_sources,
@@ -404,13 +404,29 @@ grant select on public.analytics_events, public.bookings to service_role;
 -- passes dates/limits as named JSON arguments (PostgREST binds them as
 -- parameters; nothing is string-built into SQL) and the functions themselves
 -- are bounded: explicit LIMITs for every list and a capped visitor timeline.
--- Ranges are inclusive UTC days [p_start, p_end]; the API enforces a span of
--- at most 190 days. Visits are pageviews. Functions run with invoker rights
--- (the Postgres default), are revoked from public/anon/authenticated, and are
--- EXECUTE-granted to service_role only, so the anon/authenticated keys cannot
--- call them and raw rows never leave the database except the deliberately
--- bounded single-visitor timeline.
-create or replace function public.analytics_summary_range(p_start date, p_end date)
+-- Ranges are inclusive shop-timezone calendar days [p_start, p_end] in p_tz:
+-- bounds are local-midnight instants converted via AT TIME ZONE p_tz (so DST
+-- transition days are 23/25 hours), day buckets and the heatmap dow/hour are
+-- shop-local, and the API enforces a span of at most 190 days. Visits are
+-- pageviews. Functions run with invoker rights (the Postgres default), are
+-- revoked from public/anon/authenticated, and are EXECUTE-granted to
+-- service_role only, so the anon/authenticated keys cannot call them and raw
+-- rows never leave the database except the deliberately bounded
+-- single-visitor timeline.
+-- Drop the pre-timezone overloads so re-running replaces, not duplicates.
+drop function if exists public.analytics_summary_range(date, date);
+drop function if exists public.analytics_timeseries_range(date, date);
+drop function if exists public.analytics_geo_range(date, date, integer);
+drop function if exists public.analytics_sources_range(date, date, integer);
+drop function if exists public.analytics_pages_range(date, date, integer);
+drop function if exists public.analytics_devices_range(date, date, integer);
+drop function if exists public.analytics_funnel_range(date, date);
+drop function if exists public.analytics_heatmap_range(date, date);
+drop function if exists public.analytics_visitors_range(date, date, integer, integer);
+drop function if exists public.analytics_visitor_range(uuid, date, date);
+drop function if exists public.analytics_visitor_events_range(uuid, date, date, integer);
+
+create or replace function public.analytics_summary_range(p_start date, p_end date, p_tz text default 'America/New_York')
 returns table (
   visits bigint,
   visitors bigint,
@@ -426,10 +442,10 @@ set search_path = public
 as $$
   with bounds as (
     select
-      (p_start::timestamp at time zone 'utc') as cur_lo,
-      ((p_end + 1)::timestamp at time zone 'utc') as cur_hi,
-      ((p_start - ((p_end - p_start) + 1))::timestamp at time zone 'utc') as prev_lo,
-      (p_start::timestamp at time zone 'utc') as prev_hi
+      (p_start::timestamp at time zone p_tz) as cur_lo,
+      ((p_end + 1)::timestamp at time zone p_tz) as cur_hi,
+      ((p_start - ((p_end - p_start) + 1))::timestamp at time zone p_tz) as prev_lo,
+      (p_start::timestamp at time zone p_tz) as prev_hi
   ),
   cur as (
     select
@@ -459,7 +475,7 @@ as $$
   from cur, prev;
 $$;
 
-create or replace function public.analytics_timeseries_range(p_start date, p_end date)
+create or replace function public.analytics_timeseries_range(p_start date, p_end date, p_tz text default 'America/New_York')
 returns table (day date, visits bigint, uniques bigint)
 language sql stable
 set search_path = public
@@ -470,13 +486,13 @@ as $$
     coalesce(count(distinct e.visitor_id) filter (where e.event = 'pageview'), 0) as uniques
   from generate_series(p_start::timestamp, p_end::timestamp, interval '1 day') as day_series(day)
   left join public.analytics_events e
-    on e.ts >= (day_series.day at time zone 'utc')
-    and e.ts < ((day_series.day + interval '1 day') at time zone 'utc')
+    on e.ts >= (day_series.day at time zone p_tz)
+    and e.ts < ((day_series.day + interval '1 day') at time zone p_tz)
   group by day_series.day
   order by day_series.day;
 $$;
 
-create or replace function public.analytics_geo_range(p_start date, p_end date, p_limit integer default 100)
+create or replace function public.analytics_geo_range(p_start date, p_end date, p_limit integer default 100, p_tz text default 'America/New_York')
 returns table (
   country text,
   region text,
@@ -499,14 +515,14 @@ as $$
     count(distinct e.visitor_id) as uniques
   from public.analytics_events e
   where e.event = 'pageview'
-    and e.ts >= (p_start::timestamp at time zone 'utc')
-    and e.ts < ((p_end + 1)::timestamp at time zone 'utc')
+    and e.ts >= (p_start::timestamp at time zone p_tz)
+    and e.ts < ((p_end + 1)::timestamp at time zone p_tz)
   group by e.country, e.region, e.city
   order by visits desc, country asc nulls last, region asc nulls last, city asc nulls last
   limit least(greatest(coalesce(p_limit, 100), 1), 500);
 $$;
 
-create or replace function public.analytics_sources_range(p_start date, p_end date, p_limit integer default 100)
+create or replace function public.analytics_sources_range(p_start date, p_end date, p_limit integer default 100, p_tz text default 'America/New_York')
 returns table (source text, medium text, campaign text, visits bigint, uniques bigint)
 language sql stable
 set search_path = public
@@ -519,14 +535,14 @@ as $$
     count(distinct e.visitor_id) as uniques
   from public.analytics_events e
   where e.event = 'pageview'
-    and e.ts >= (p_start::timestamp at time zone 'utc')
-    and e.ts < ((p_end + 1)::timestamp at time zone 'utc')
+    and e.ts >= (p_start::timestamp at time zone p_tz)
+    and e.ts < ((p_end + 1)::timestamp at time zone p_tz)
   group by e.utm_source, e.utm_medium, e.utm_campaign
   order by visits desc, source asc nulls last, medium asc nulls last, campaign asc nulls last
   limit least(greatest(coalesce(p_limit, 100), 1), 500);
 $$;
 
-create or replace function public.analytics_pages_range(p_start date, p_end date, p_limit integer default 100)
+create or replace function public.analytics_pages_range(p_start date, p_end date, p_limit integer default 100, p_tz text default 'America/New_York')
 returns table (path text, visits bigint, uniques bigint)
 language sql stable
 set search_path = public
@@ -537,14 +553,14 @@ as $$
     count(distinct e.visitor_id) as uniques
   from public.analytics_events e
   where e.event = 'pageview'
-    and e.ts >= (p_start::timestamp at time zone 'utc')
-    and e.ts < ((p_end + 1)::timestamp at time zone 'utc')
+    and e.ts >= (p_start::timestamp at time zone p_tz)
+    and e.ts < ((p_end + 1)::timestamp at time zone p_tz)
   group by e.path
   order by visits desc, path asc
   limit least(greatest(coalesce(p_limit, 100), 1), 500);
 $$;
 
-create or replace function public.analytics_devices_range(p_start date, p_end date, p_limit integer default 100)
+create or replace function public.analytics_devices_range(p_start date, p_end date, p_limit integer default 100, p_tz text default 'America/New_York')
 returns table (browser text, os text, device text, visits bigint, uniques bigint)
 language sql stable
 set search_path = public
@@ -557,14 +573,14 @@ as $$
     count(distinct e.visitor_id) as uniques
   from public.analytics_events e
   where e.event = 'pageview'
-    and e.ts >= (p_start::timestamp at time zone 'utc')
-    and e.ts < ((p_end + 1)::timestamp at time zone 'utc')
+    and e.ts >= (p_start::timestamp at time zone p_tz)
+    and e.ts < ((p_end + 1)::timestamp at time zone p_tz)
   group by e.browser, e.os, e.device
   order by visits desc, browser asc nulls last, os asc nulls last, device asc nulls last
   limit least(greatest(coalesce(p_limit, 100), 1), 500);
 $$;
 
-create or replace function public.analytics_funnel_range(p_start date, p_end date)
+create or replace function public.analytics_funnel_range(p_start date, p_end date, p_tz text default 'America/New_York')
 returns table (id text, step_count bigint)
 language sql stable
 set search_path = public
@@ -573,44 +589,44 @@ as $$
     select 'visit', count(distinct e.visitor_id)
     from public.analytics_events e
     where e.event = 'pageview'
-      and e.ts >= (p_start::timestamp at time zone 'utc')
-      and e.ts < ((p_end + 1)::timestamp at time zone 'utc')
+      and e.ts >= (p_start::timestamp at time zone p_tz)
+      and e.ts < ((p_end + 1)::timestamp at time zone p_tz)
     union all
     select 'quote_started', count(distinct e.visitor_id)
     from public.analytics_events e
     where e.event = 'quote_start'
-      and e.ts >= (p_start::timestamp at time zone 'utc')
-      and e.ts < ((p_end + 1)::timestamp at time zone 'utc')
+      and e.ts >= (p_start::timestamp at time zone p_tz)
+      and e.ts < ((p_end + 1)::timestamp at time zone p_tz)
     union all
     select 'quote_result', count(distinct e.visitor_id)
     from public.analytics_events e
     where e.event = 'quote_result'
-      and e.ts >= (p_start::timestamp at time zone 'utc')
-      and e.ts < ((p_end + 1)::timestamp at time zone 'utc')
+      and e.ts >= (p_start::timestamp at time zone p_tz)
+      and e.ts < ((p_end + 1)::timestamp at time zone p_tz)
     union all
     select 'booking_opened', count(distinct e.visitor_id)
     from public.analytics_events e
     where e.event = 'booking_open'
-      and e.ts >= (p_start::timestamp at time zone 'utc')
-      and e.ts < ((p_end + 1)::timestamp at time zone 'utc')
+      and e.ts >= (p_start::timestamp at time zone p_tz)
+      and e.ts < ((p_end + 1)::timestamp at time zone p_tz)
     union all
     select 'booking_submitted', count(distinct e.visitor_id)
     from public.analytics_events e
     where e.event = 'booking_submit'
-      and e.ts >= (p_start::timestamp at time zone 'utc')
-      and e.ts < ((p_end + 1)::timestamp at time zone 'utc')
+      and e.ts >= (p_start::timestamp at time zone p_tz)
+      and e.ts < ((p_end + 1)::timestamp at time zone p_tz)
     union all
     select 'confirmed', count(*)
     from public.bookings b
     where b.status = 'confirmed'
-      and b.created_at >= (p_start::timestamp at time zone 'utc')
-      and b.created_at < ((p_end + 1)::timestamp at time zone 'utc')
+      and b.created_at >= (p_start::timestamp at time zone p_tz)
+      and b.created_at < ((p_end + 1)::timestamp at time zone p_tz)
     union all
     select 'completed', count(*)
     from public.bookings b
     where b.status = 'completed'
-      and b.created_at >= (p_start::timestamp at time zone 'utc')
-      and b.created_at < ((p_end + 1)::timestamp at time zone 'utc')
+      and b.created_at >= (p_start::timestamp at time zone p_tz)
+      and b.created_at < ((p_end + 1)::timestamp at time zone p_tz)
   )
   select steps.id, steps.step_count
   from steps
@@ -625,20 +641,20 @@ as $$
   end;
 $$;
 
-create or replace function public.analytics_heatmap_range(p_start date, p_end date)
+create or replace function public.analytics_heatmap_range(p_start date, p_end date, p_tz text default 'America/New_York')
 returns table (dow integer, hour integer, visits bigint)
 language sql stable
 set search_path = public
 as $$
   with hits as (
     select
-      extract(dow from (e.ts at time zone 'utc'))::integer as dow,
-      extract(hour from (e.ts at time zone 'utc'))::integer as hour,
+      extract(dow from (e.ts at time zone p_tz))::integer as dow,
+      extract(hour from (e.ts at time zone p_tz))::integer as hour,
       count(*) as visits
     from public.analytics_events e
     where e.event = 'pageview'
-      and e.ts >= (p_start::timestamp at time zone 'utc')
-      and e.ts < ((p_end + 1)::timestamp at time zone 'utc')
+      and e.ts >= (p_start::timestamp at time zone p_tz)
+      and e.ts < ((p_end + 1)::timestamp at time zone p_tz)
     group by 1, 2
   )
   select gen_d.dow, gen_h.hour, coalesce(hits.visits, 0) as visits
@@ -649,7 +665,7 @@ as $$
   order by gen_d.dow, gen_h.hour;
 $$;
 
-create or replace function public.analytics_visitors_range(p_start date, p_end date, p_limit integer default 20, p_offset integer default 0)
+create or replace function public.analytics_visitors_range(p_start date, p_end date, p_limit integer default 20, p_offset integer default 0, p_tz text default 'America/New_York')
 returns table (
   visitor_id uuid,
   ip_masked text,
@@ -693,20 +709,20 @@ as $$
         select 1
         from public.bookings b
         where b.visitor_id = e.visitor_id
-          and b.created_at >= (p_start::timestamp at time zone 'utc')
-          and b.created_at < ((p_end + 1)::timestamp at time zone 'utc')
+          and b.created_at >= (p_start::timestamp at time zone p_tz)
+          and b.created_at < ((p_end + 1)::timestamp at time zone p_tz)
       )
     ) as booked
   from public.analytics_events e
-  where e.ts >= (p_start::timestamp at time zone 'utc')
-    and e.ts < ((p_end + 1)::timestamp at time zone 'utc')
+  where e.ts >= (p_start::timestamp at time zone p_tz)
+    and e.ts < ((p_end + 1)::timestamp at time zone p_tz)
   group by e.visitor_id
   order by last_seen desc, visitor_id asc
   limit least(greatest(coalesce(p_limit, 20), 1), 500)
   offset greatest(coalesce(p_offset, 0), 0);
 $$;
 
-create or replace function public.analytics_visitor_range(p_visitor_id uuid, p_start date, p_end date)
+create or replace function public.analytics_visitor_range(p_visitor_id uuid, p_start date, p_end date, p_tz text default 'America/New_York')
 returns table (
   visitor_id uuid,
   ip_masked text,
@@ -750,18 +766,18 @@ as $$
         select 1
         from public.bookings b
         where b.visitor_id = e.visitor_id
-          and b.created_at >= (p_start::timestamp at time zone 'utc')
-          and b.created_at < ((p_end + 1)::timestamp at time zone 'utc')
+          and b.created_at >= (p_start::timestamp at time zone p_tz)
+          and b.created_at < ((p_end + 1)::timestamp at time zone p_tz)
       )
     ) as booked
   from public.analytics_events e
   where e.visitor_id = p_visitor_id
-    and e.ts >= (p_start::timestamp at time zone 'utc')
-    and e.ts < ((p_end + 1)::timestamp at time zone 'utc')
+    and e.ts >= (p_start::timestamp at time zone p_tz)
+    and e.ts < ((p_end + 1)::timestamp at time zone p_tz)
   group by e.visitor_id;
 $$;
 
-create or replace function public.analytics_visitor_events_range(p_visitor_id uuid, p_start date, p_end date, p_limit integer default 500)
+create or replace function public.analytics_visitor_events_range(p_visitor_id uuid, p_start date, p_end date, p_limit integer default 500, p_tz text default 'America/New_York')
 returns table (
   ts timestamptz,
   event text,
@@ -792,59 +808,59 @@ as $$
     e.extra
   from public.analytics_events e
   where e.visitor_id = p_visitor_id
-    and e.ts >= (p_start::timestamp at time zone 'utc')
-    and e.ts < ((p_end + 1)::timestamp at time zone 'utc')
+    and e.ts >= (p_start::timestamp at time zone p_tz)
+    and e.ts < ((p_end + 1)::timestamp at time zone p_tz)
   order by e.ts asc, e.id asc
   limit least(greatest(coalesce(p_limit, 100), 1), 500);
 $$;
 
-comment on function public.analytics_summary_range(date, date) is 'Admin analytics: current vs previous-period totals for a UTC day range.';
-comment on function public.analytics_timeseries_range(date, date) is 'Admin analytics: per-day pageviews and uniques for a UTC day range.';
-comment on function public.analytics_geo_range(date, date, integer) is 'Admin analytics: top geos by pageviews in a UTC day range.';
-comment on function public.analytics_sources_range(date, date, integer) is 'Admin analytics: top UTM sources by pageviews in a UTC day range.';
-comment on function public.analytics_pages_range(date, date, integer) is 'Admin analytics: top paths by pageviews in a UTC day range.';
-comment on function public.analytics_devices_range(date, date, integer) is 'Admin analytics: top browser/OS/device by pageviews in a UTC day range.';
-comment on function public.analytics_funnel_range(date, date) is 'Admin analytics: funnel step counts (distinct visitors; bookings for confirmed/completed).';
-comment on function public.analytics_heatmap_range(date, date) is 'Admin analytics: pageviews by UTC day-of-week and hour.';
-comment on function public.analytics_visitors_range(date, date, integer, integer) is 'Admin analytics: paginated visitor aggregates for a UTC day range.';
-comment on function public.analytics_visitor_range(uuid, date, date) is 'Admin analytics: one visitor aggregate in a UTC day range.';
-comment on function public.analytics_visitor_events_range(uuid, date, date, integer) is 'Admin analytics: bounded event timeline for one visitor in a UTC day range.';
+comment on function public.analytics_summary_range(date, date, text) is 'Admin analytics: current vs previous-period totals for a shop-timezone day range.';
+comment on function public.analytics_timeseries_range(date, date, text) is 'Admin analytics: per-day pageviews and uniques for a shop-timezone day range.';
+comment on function public.analytics_geo_range(date, date, integer, text) is 'Admin analytics: top geos by pageviews in a UTC day range.';
+comment on function public.analytics_sources_range(date, date, integer, text) is 'Admin analytics: top UTM sources by pageviews in a UTC day range.';
+comment on function public.analytics_pages_range(date, date, integer, text) is 'Admin analytics: top paths by pageviews in a UTC day range.';
+comment on function public.analytics_devices_range(date, date, integer, text) is 'Admin analytics: top browser/OS/device by pageviews in a UTC day range.';
+comment on function public.analytics_funnel_range(date, date, text) is 'Admin analytics: funnel step counts (distinct visitors; bookings for confirmed/completed).';
+comment on function public.analytics_heatmap_range(date, date, text) is 'Admin analytics: pageviews by shop-local day-of-week and hour.';
+comment on function public.analytics_visitors_range(date, date, integer, integer, text) is 'Admin analytics: paginated visitor aggregates for a shop-timezone day range.';
+comment on function public.analytics_visitor_range(uuid, date, date, text) is 'Admin analytics: one visitor aggregate in a UTC day range.';
+comment on function public.analytics_visitor_events_range(uuid, date, date, integer, text) is 'Admin analytics: bounded event timeline for one visitor in a UTC day range.';
 
-revoke all on function public.analytics_summary_range(date, date) from public;
-revoke all on function public.analytics_timeseries_range(date, date) from public;
-revoke all on function public.analytics_geo_range(date, date, integer) from public;
-revoke all on function public.analytics_sources_range(date, date, integer) from public;
-revoke all on function public.analytics_pages_range(date, date, integer) from public;
-revoke all on function public.analytics_devices_range(date, date, integer) from public;
-revoke all on function public.analytics_funnel_range(date, date) from public;
-revoke all on function public.analytics_heatmap_range(date, date) from public;
-revoke all on function public.analytics_visitors_range(date, date, integer, integer) from public;
-revoke all on function public.analytics_visitor_range(uuid, date, date) from public;
-revoke all on function public.analytics_visitor_events_range(uuid, date, date, integer) from public;
+revoke all on function public.analytics_summary_range(date, date, text) from public;
+revoke all on function public.analytics_timeseries_range(date, date, text) from public;
+revoke all on function public.analytics_geo_range(date, date, integer, text) from public;
+revoke all on function public.analytics_sources_range(date, date, integer, text) from public;
+revoke all on function public.analytics_pages_range(date, date, integer, text) from public;
+revoke all on function public.analytics_devices_range(date, date, integer, text) from public;
+revoke all on function public.analytics_funnel_range(date, date, text) from public;
+revoke all on function public.analytics_heatmap_range(date, date, text) from public;
+revoke all on function public.analytics_visitors_range(date, date, integer, integer, text) from public;
+revoke all on function public.analytics_visitor_range(uuid, date, date, text) from public;
+revoke all on function public.analytics_visitor_events_range(uuid, date, date, integer, text) from public;
 
-revoke all on function public.analytics_summary_range(date, date) from anon, authenticated;
-revoke all on function public.analytics_timeseries_range(date, date) from anon, authenticated;
-revoke all on function public.analytics_geo_range(date, date, integer) from anon, authenticated;
-revoke all on function public.analytics_sources_range(date, date, integer) from anon, authenticated;
-revoke all on function public.analytics_pages_range(date, date, integer) from anon, authenticated;
-revoke all on function public.analytics_devices_range(date, date, integer) from anon, authenticated;
-revoke all on function public.analytics_funnel_range(date, date) from anon, authenticated;
-revoke all on function public.analytics_heatmap_range(date, date) from anon, authenticated;
-revoke all on function public.analytics_visitors_range(date, date, integer, integer) from anon, authenticated;
-revoke all on function public.analytics_visitor_range(uuid, date, date) from anon, authenticated;
-revoke all on function public.analytics_visitor_events_range(uuid, date, date, integer) from anon, authenticated;
+revoke all on function public.analytics_summary_range(date, date, text) from anon, authenticated;
+revoke all on function public.analytics_timeseries_range(date, date, text) from anon, authenticated;
+revoke all on function public.analytics_geo_range(date, date, integer, text) from anon, authenticated;
+revoke all on function public.analytics_sources_range(date, date, integer, text) from anon, authenticated;
+revoke all on function public.analytics_pages_range(date, date, integer, text) from anon, authenticated;
+revoke all on function public.analytics_devices_range(date, date, integer, text) from anon, authenticated;
+revoke all on function public.analytics_funnel_range(date, date, text) from anon, authenticated;
+revoke all on function public.analytics_heatmap_range(date, date, text) from anon, authenticated;
+revoke all on function public.analytics_visitors_range(date, date, integer, integer, text) from anon, authenticated;
+revoke all on function public.analytics_visitor_range(uuid, date, date, text) from anon, authenticated;
+revoke all on function public.analytics_visitor_events_range(uuid, date, date, integer, text) from anon, authenticated;
 
-grant execute on function public.analytics_summary_range(date, date) to service_role;
-grant execute on function public.analytics_timeseries_range(date, date) to service_role;
-grant execute on function public.analytics_geo_range(date, date, integer) to service_role;
-grant execute on function public.analytics_sources_range(date, date, integer) to service_role;
-grant execute on function public.analytics_pages_range(date, date, integer) to service_role;
-grant execute on function public.analytics_devices_range(date, date, integer) to service_role;
-grant execute on function public.analytics_funnel_range(date, date) to service_role;
-grant execute on function public.analytics_heatmap_range(date, date) to service_role;
-grant execute on function public.analytics_visitors_range(date, date, integer, integer) to service_role;
-grant execute on function public.analytics_visitor_range(uuid, date, date) to service_role;
-grant execute on function public.analytics_visitor_events_range(uuid, date, date, integer) to service_role;
+grant execute on function public.analytics_summary_range(date, date, text) to service_role;
+grant execute on function public.analytics_timeseries_range(date, date, text) to service_role;
+grant execute on function public.analytics_geo_range(date, date, integer, text) to service_role;
+grant execute on function public.analytics_sources_range(date, date, integer, text) to service_role;
+grant execute on function public.analytics_pages_range(date, date, integer, text) to service_role;
+grant execute on function public.analytics_devices_range(date, date, integer, text) to service_role;
+grant execute on function public.analytics_funnel_range(date, date, text) to service_role;
+grant execute on function public.analytics_heatmap_range(date, date, text) to service_role;
+grant execute on function public.analytics_visitors_range(date, date, integer, integer, text) to service_role;
+grant execute on function public.analytics_visitor_range(uuid, date, date, text) to service_role;
+grant execute on function public.analytics_visitor_events_range(uuid, date, date, integer, text) to service_role;
 
 -- =========================================================================
 -- End of schema

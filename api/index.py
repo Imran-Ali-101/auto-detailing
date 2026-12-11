@@ -163,8 +163,8 @@ ANALYTICS_EXTRA_MAX_BYTES = 1024
 ANALYTICS_PATH_MAX = 300
 ANALYTICS_TEXT_MAX = 200
 
-# Admin analytics ranges (stage 2). Rolling ranges are inclusive UTC calendar
-# days ending today (UTC): 7d/30d are exact day counts and 6m is a rolling
+# Admin analytics ranges (stage 2). Rolling ranges are inclusive shop-local
+# calendar days ending today (shop timezone): 7d/30d are exact day counts and 6m is a rolling
 # 183-day window (~6 months, and inside the 190-day retention). Custom ranges
 # are validated against the retention span in _analytics_range_params.
 ANALYTICS_RANGES = ("7d", "30d", "6m", "custom")
@@ -333,12 +333,63 @@ _DEMO_BLUEPRINT: tuple[_DemoRow, ...] = (
     ),
 )
 
-# Shop timezone: Tampa. The fallback is a fixed UTC-5 offset, which is wrong for
-# daylight saving but keeps date logic sane if the tz database is unavailable.
-try:
-    SHOP_TZ: Any = ZoneInfo("America/New_York")
-except Exception:  # pragma: no cover - only hit on a broken tz database
-    SHOP_TZ = timezone(timedelta(hours=-5))
+# Shop timezone, read from shop.timezone in the generated site data (the
+# same _SITE_DATA loader as the other site values). Missing/invalid values
+# fall back to America/New_York; the fixed UTC-5 offset is only a last
+# resort if even the fallback zone cannot be loaded.
+SHOP_TIMEZONE_FALLBACK = "America/New_York"
+_SHOP_TZ_WARNING_EMITTED = False
+
+
+def _warn_invalid_shop_timezone() -> None:
+    global _SHOP_TZ_WARNING_EMITTED
+    if not _SHOP_TZ_WARNING_EMITTED:
+        _SHOP_TZ_WARNING_EMITTED = True
+        logger.warning("invalid shop timezone in site data; using America/New_York")
+
+
+def _raw_shop_timezone_name(data: Any = None) -> str:
+    """Configured shop timezone name from site data, or '' when unset."""
+    source = _SITE_DATA if data is None else data
+    if not isinstance(source, dict):
+        return ""
+    candidates: list[Any] = []
+    shop = source.get("shop")
+    if isinstance(shop, dict):
+        candidates.append(shop.get("timezone"))
+    candidates.extend(
+        [source.get("timezone"), source.get("shopTimezone"), source.get("shop_timezone")]
+    )
+    for candidate in candidates:
+        if isinstance(candidate, str) and candidate.strip():
+            return candidate.strip()
+    return ""
+
+
+def _shop_timezone_name() -> str:
+    """Validated shop timezone name (fallback America/New_York, never raises)."""
+    raw = _raw_shop_timezone_name()
+    if not raw:
+        return SHOP_TIMEZONE_FALLBACK
+    try:
+        ZoneInfo(raw)
+    except Exception:
+        _warn_invalid_shop_timezone()
+        return SHOP_TIMEZONE_FALLBACK
+    return raw
+
+
+def _shop_timezone() -> Any:
+    """The shop tzinfo, resolved from site data on every call."""
+    try:
+        return ZoneInfo(_shop_timezone_name())
+    except Exception:  # pragma: no cover - only hit on a broken tz database
+        _warn_invalid_shop_timezone()
+        return timezone(timedelta(hours=-5))
+
+
+SHOP_TIMEZONE = _shop_timezone()
+SHOP_TZ = SHOP_TIMEZONE
 
 # ---------------------------------------------------------------------------
 # App and CORS
@@ -894,8 +945,21 @@ def is_demo() -> bool:
 
 
 def shop_today() -> date:
-    """Today as the customer in Tampa experiences it, not as UTC sees it."""
-    return datetime.now(SHOP_TZ).date()
+    """Today in the shop timezone, not as UTC sees it."""
+    return _now_utc().astimezone(_shop_timezone()).date()
+
+
+def _shop_day_bounds_utc(day: date, tz: Any = None) -> tuple[datetime, datetime]:
+    """UTC [start, end) instants for one shop-local calendar day.
+
+    Mirrors the SQL range bounds ((day)::timestamp AT TIME ZONE shop_tz):
+    DST transition days come out 23 or 25 hours long.
+    """
+    zone = tz if tz is not None else _shop_timezone()
+    next_day = day + timedelta(days=1)
+    start = datetime(day.year, day.month, day.day, tzinfo=zone)
+    end = datetime(next_day.year, next_day.month, next_day.day, tzinfo=zone)
+    return start.astimezone(timezone.utc), end.astimezone(timezone.utc)
 
 
 def _iso_timestamp(moment: datetime) -> str:
@@ -3474,7 +3538,7 @@ async def admin_summary(request: Request) -> JSONResponse:
         if status in counts:
             counts[status] += 1
         created = _parse_timestamp(row.get("created_at"))
-        if status == "new" and created is not None and created.astimezone(SHOP_TZ).date().isoformat() == today:
+        if status == "new" and created is not None and created.astimezone(_shop_timezone()).date().isoformat() == today:
             today_new += 1
 
     return json_response({"ok": True, "counts": counts, "todayNew": today_new})
@@ -3487,9 +3551,11 @@ async def admin_summary(request: Request) -> JSONResponse:
 # a parameterized Postgres function (supabase/schema.sql) through
 # SupabaseClient.rpc and then whitelists/normalizes the returned fields, so
 # hashes or anything else unexpected in a row can never reach the response
-# (ip_masked is the only IP-derived field exposed). Ranges are inclusive UTC
-# calendar days: rolling ranges end today (UTC) and custom ranges must end by
-# today and span at most the retention window.
+# (ip_masked is the only IP-derived field exposed). Ranges are inclusive
+# shop-timezone calendar days (see _shop_timezone): rolling ranges end on
+# the shop-local today, custom ranges must end by then and span at most the
+# retention window, and the SQL receives p_tz so bounds/day buckets/DST
+# transitions are all shop-local. Response start/end stay the local dates.
 # ---------------------------------------------------------------------------
 
 
@@ -3498,13 +3564,13 @@ def _analytics_validation_error(fields: dict[str, str]) -> JSONResponse:
 
 
 def _analytics_range_params(request: Request) -> tuple[str, date, date] | JSONResponse:
-    """Resolve ?range=&start=&end= to (range, start, end) in UTC days, or a 400."""
+    """Resolve ?range=&start=&end= to local (range, start, end) dates, or a 400."""
     fields: dict[str, str] = {}
     range_name = _text(request.query_params.get("range", "")).lower() or ANALYTICS_DEFAULT_RANGE
     if range_name not in ANALYTICS_RANGES:
         return _analytics_validation_error({"range": "invalid"})
 
-    today = _now_utc().date()
+    today = shop_today()
     if range_name != "custom":
         days = ANALYTICS_RANGE_DAYS[range_name]
         return range_name, today - timedelta(days=days - 1), today
@@ -3674,7 +3740,7 @@ async def admin_analytics_summary(request: Request) -> JSONResponse:
 
     rows = await _analytics_rpc_rows(
         "analytics_summary_range",
-        {"p_start": start.isoformat(), "p_end": end.isoformat()},
+        {"p_start": start.isoformat(), "p_end": end.isoformat(), "p_tz": _shop_timezone_name()},
     )
     if isinstance(rows, JSONResponse):
         return rows
@@ -3707,7 +3773,7 @@ async def admin_analytics_timeseries(request: Request) -> JSONResponse:
 
     rows = await _analytics_rpc_rows(
         "analytics_timeseries_range",
-        {"p_start": start.isoformat(), "p_end": end.isoformat()},
+        {"p_start": start.isoformat(), "p_end": end.isoformat(), "p_tz": _shop_timezone_name()},
     )
     if isinstance(rows, JSONResponse):
         return rows
@@ -3748,6 +3814,7 @@ async def admin_analytics_geo(request: Request) -> JSONResponse:
         {
             "p_start": start.isoformat(),
             "p_end": end.isoformat(),
+            "p_tz": _shop_timezone_name(),
             "p_limit": ANALYTICS_AGGREGATE_LIMIT,
         },
     )
@@ -3784,6 +3851,7 @@ async def admin_analytics_sources(request: Request) -> JSONResponse:
         {
             "p_start": start.isoformat(),
             "p_end": end.isoformat(),
+            "p_tz": _shop_timezone_name(),
             "p_limit": ANALYTICS_AGGREGATE_LIMIT,
         },
     )
@@ -3818,6 +3886,7 @@ async def admin_analytics_pages(request: Request) -> JSONResponse:
         {
             "p_start": start.isoformat(),
             "p_end": end.isoformat(),
+            "p_tz": _shop_timezone_name(),
             "p_limit": ANALYTICS_AGGREGATE_LIMIT,
         },
     )
@@ -3850,6 +3919,7 @@ async def admin_analytics_devices(request: Request) -> JSONResponse:
         {
             "p_start": start.isoformat(),
             "p_end": end.isoformat(),
+            "p_tz": _shop_timezone_name(),
             "p_limit": ANALYTICS_AGGREGATE_LIMIT,
         },
     )
@@ -3886,7 +3956,7 @@ async def admin_analytics_funnel(request: Request) -> JSONResponse:
 
     rows = await _analytics_rpc_rows(
         "analytics_funnel_range",
-        {"p_start": start.isoformat(), "p_end": end.isoformat()},
+        {"p_start": start.isoformat(), "p_end": end.isoformat(), "p_tz": _shop_timezone_name()},
     )
     if isinstance(rows, JSONResponse):
         return rows
@@ -3913,7 +3983,7 @@ async def admin_analytics_funnel(request: Request) -> JSONResponse:
 
 @app.get("/api/admin/analytics/heatmap")
 async def admin_analytics_heatmap(request: Request) -> JSONResponse:
-    """Full day-of-week × hour visit grid (UTC) for the range, zero-filled."""
+    """Full day-of-week × hour visit grid (shop-local) for the range, zero-filled."""
     admin = await require_ready(request)
     if isinstance(admin, JSONResponse):
         return admin
@@ -3924,7 +3994,7 @@ async def admin_analytics_heatmap(request: Request) -> JSONResponse:
 
     rows = await _analytics_rpc_rows(
         "analytics_heatmap_range",
-        {"p_start": start.isoformat(), "p_end": end.isoformat()},
+        {"p_start": start.isoformat(), "p_end": end.isoformat(), "p_tz": _shop_timezone_name()},
     )
     if isinstance(rows, JSONResponse):
         return rows
@@ -3963,6 +4033,7 @@ async def admin_analytics_visitors(request: Request) -> JSONResponse:
         {
             "p_start": start.isoformat(),
             "p_end": end.isoformat(),
+            "p_tz": _shop_timezone_name(),
             "p_limit": per_page + 1,
             "p_offset": (page - 1) * per_page,
         },
@@ -3999,6 +4070,7 @@ async def admin_analytics_visitor_detail(visitor_id: str, request: Request) -> J
             "p_visitor_id": visitor_uuid,
             "p_start": start.isoformat(),
             "p_end": end.isoformat(),
+            "p_tz": _shop_timezone_name(),
         },
     )
     if isinstance(visitor_rows, JSONResponse):
@@ -4012,6 +4084,7 @@ async def admin_analytics_visitor_detail(visitor_id: str, request: Request) -> J
             "p_visitor_id": visitor_uuid,
             "p_start": start.isoformat(),
             "p_end": end.isoformat(),
+            "p_tz": _shop_timezone_name(),
             "p_limit": ANALYTICS_VISITOR_EVENTS_LIMIT,
         },
     )
