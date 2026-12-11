@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="gulf">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,56 +34,76 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="/js/tailwind.config.js"></script>
+  <!-- daisyUI 4.12.24 is the Tailwind 3 line; pinned and frozen on jsDelivr. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@4.12.24/dist/styled.css">
   <link rel="stylesheet" href="/css/brand.css">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
-<body x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" :class="{ 'admin-locked': navOpen || dialogOpen }">
+<body class="min-h-svh bg-base-100 text-base-content antialiased" x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" :class="{ 'overflow-hidden': navOpen || dialogOpen }">
 <!-- Admin pages use absolute /css and /js paths because they live under /admin/. -->
-<main class="admin-login" aria-labelledby="admin-login-title">
-  <div class="admin-login-card">
-    <div class="admin-login-top">
-      <a class="admin-brand" href="/index.html"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<main class="grid min-h-svh place-items-center p-4 sm:p-6">
+  <section class="card w-full max-w-md border border-base-300 bg-base-200 shadow-xl">
+    <div class="card-body gap-5 p-6 sm:p-8">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <a class="inline-flex items-center gap-2 font-display text-lg font-semibold text-base-content" href="/index.html" aria-label="Gulf Standard">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
   <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
   <path class="mark-line" d="M2.6 15.1h18.8"/>
 </svg>
-<span>Gulf Standard</span></a>
-      <div class="admin-lang" role="group" aria-label="Language">
-        <button type="button" class="admin-lang-btn" @click="setLang('en')" :class="lang === 'en' ? 'is-on' : ''" :aria-pressed="lang === 'en'" lang="en">EN</button>
-        <span aria-hidden="true">/</span>
-        <button type="button" class="admin-lang-btn" @click="setLang('es')" :class="lang === 'es' ? 'is-on' : ''" :aria-pressed="lang === 'es'" lang="es">ES</button>
+
+          <span>Gulf Standard</span>
+        </a>
+        <div class="join" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+          <button type="button" class="admin-lang-btn btn btn-sm join-item" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+          <button type="button" class="admin-lang-btn btn btn-sm join-item" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+        </div>
       </div>
+
+      <div class="space-y-2">
+        <h1 id="admin-login-title" class="font-display text-3xl font-medium leading-tight tracking-tight" data-en="Studio login" data-es="Acceso del taller">Studio login</h1>
+        <p class="text-sm leading-relaxed text-base-content/70" data-en="Staff only. Sign in to manage booking requests." data-es="Solo personal. Entra para gestionar las solicitudes.">Staff only. Sign in to manage booking requests.</p>
+      </div>
+
+      <div class="admin-login-note alert alert-warning items-start text-sm" x-show="login.notConfigured" x-cloak role="status">
+        <i data-lucide="alert-triangle" class="icon mt-0.5" aria-hidden="true"></i>
+        <span data-en="Admin is not configured on this deployment." data-es="El admin no está configurado en esta instalación.">Admin is not configured on this deployment.</span>
+      </div>
+
+      <form class="flex flex-col gap-4" @submit.prevent="adminLogin()" novalidate>
+        <label class="form-control w-full">
+          <div class="label pb-1.5">
+            <span class="label-text font-medium" data-en="Email" data-es="Correo">Email</span>
+          </div>
+          <input id="admin-email" class="input input-bordered min-h-12 w-full" name="email" type="email" autocomplete="username" required x-model="login.email" :aria-invalid="login.error ? 'true' : 'false'" aria-describedby="admin-login-error">
+        </label>
+
+        <label class="form-control w-full">
+          <div class="label pb-1.5">
+            <span class="label-text font-medium" data-en="Password" data-es="Contraseña">Password</span>
+          </div>
+          <input id="admin-password" class="input input-bordered min-h-12 w-full" name="password" type="password" autocomplete="current-password" required x-model="login.password" :aria-invalid="login.error ? 'true' : 'false'" aria-describedby="admin-login-error">
+        </label>
+
+        <p class="alert alert-error text-sm" id="admin-login-error" x-show="login.error" x-text="login.error" x-cloak role="alert"></p>
+
+        <button class="btn btn-primary min-h-12 w-full" type="submit" :disabled="login.busy">
+          <span class="loading loading-spinner loading-sm" x-show="login.busy" x-cloak aria-hidden="true"></span>
+          <span x-show="!login.busy" data-en="Sign in" data-es="Entrar">Sign in</span>
+          <span x-show="login.busy" x-cloak data-en="Signing in..." data-es="Entrando...">Signing in...</span>
+        </button>
+      </form>
+
+      <a class="link link-hover text-sm font-medium" href="/index.html" data-en="View the site" data-es="Ver el sitio">View the site</a>
     </div>
-    <h1 id="admin-login-title" data-en="Studio login" data-es="Acceso del taller">Studio login</h1>
-    <p class="admin-login-lede" data-en="Staff only. Sign in to manage booking requests." data-es="Solo personal. Entra para gestionar las solicitudes.">Staff only. Sign in to manage booking requests.</p>
-    <p class="admin-login-note" x-show="login.notConfigured" x-cloak role="status">
-      <i data-lucide="alert-triangle" class="icon" aria-hidden="true"></i>
-      <span data-en="Admin is not configured on this deployment." data-es="El admin no está configurado en esta instalación.">Admin is not configured on this deployment.</span>
-    </p>
-    <form class="admin-form" @submit.prevent="adminLogin()" novalidate>
-      <div class="field">
-        <label for="admin-email" data-en="Email" data-es="Correo">Email</label>
-        <input id="admin-email" name="email" type="email" autocomplete="username" required x-model="login.email" :aria-invalid="login.error ? 'true' : 'false'" aria-describedby="admin-login-error">
-      </div>
-      <div class="field">
-        <label for="admin-password" data-en="Password" data-es="Contraseña">Password</label>
-        <input id="admin-password" name="password" type="password" autocomplete="current-password" required x-model="login.password" :aria-invalid="login.error ? 'true' : 'false'" aria-describedby="admin-login-error">
-      </div>
-      <p class="field-error" id="admin-login-error" x-show="login.error" x-text="login.error" x-cloak></p>
-      <button class="btn btn-primary admin-submit" type="submit" :disabled="login.busy">
-        <span class="booking-spinner" x-show="login.busy" x-cloak aria-hidden="true"></span>
-        <span x-show="!login.busy" data-en="Sign in" data-es="Entrar">Sign in</span>
-        <span x-show="login.busy" x-cloak data-en="Signing in..." data-es="Entrando...">Signing in...</span>
-      </button>
-    </form>
-    <span hidden data-login-message="error" data-en="The email or password does not match." data-es="El correo o la contraseña no coinciden."></span>
-    <span hidden data-login-message="rateLimited" data-en="Too many tries. Wait a few minutes and try again." data-es="Demasiados intentos. Espera unos minutos e inténtalo otra vez."></span>
-    <span hidden data-login-message="unavailable" data-en="Sign-in is not available right now. Call the studio." data-es="El acceso no está disponible ahora. Llama al taller."></span>
-    <span hidden data-login-message="notConfigured" data-en="Admin is not configured on this deployment." data-es="El admin no está configurado en esta instalación."></span>
-    <a class="admin-back" href="/index.html" data-en="View the site" data-es="Ver el sitio">View the site</a>
-  </div>
+  </section>
 </main>
+
+<span hidden data-login-message="error" data-en="The email or password does not match." data-es="El correo o la contraseña no coinciden."></span>
+<span hidden data-login-message="rateLimited" data-en="Too many tries. Wait a few minutes and try again." data-es="Demasiados intentos. Espera unos minutos e inténtalo otra vez."></span>
+<span hidden data-login-message="unavailable" data-en="Sign-in is not available right now. Call the studio." data-es="El acceso no está disponible ahora. Llama al taller."></span>
+<span hidden data-login-message="notConfigured" data-en="Admin is not configured on this deployment." data-es="El admin no está configurado en esta instalación."></span>
 <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
 <script src="/js/admin.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>

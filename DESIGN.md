@@ -305,6 +305,21 @@ with a Demo note.
 `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`); no CSP because
 the site depends on the Tailwind Play CDN, Alpine, GSAP, GLightbox and the OpenStreetMap iframe.
 
+## Admin pages
+
+`/admin/*.html` is staff-only and shares the brand but not the marketing layout. It is built from
+daisyUI 4.12.24 (pinned from jsDelivr, the Tailwind 3 line) plus Tailwind utilities: a drawer
+sidebar (fixed from 1024px), navbar, menu, stats, tabs, cards, badges, a modal order detail, a
+vertical steps timeline, toast, alert, inputs, selects and textareas. Lucide icons and Alpine keep
+the existing behaviour: login, the Orders board, search, status moves, notes, password change,
+EN/ES, the LIVE or DEMO badge and the 30-second refresh.
+
+`public/css/admin.css` holds one thing only: the `[data-theme="gulf"]` block that maps the brand
+palette to daisyUI theme variables. Everything else is a daisyUI component or a Tailwind utility,
+and the admin pages do not load `components.css`. The Orders board is columns of cards from
+1024px and a card list with a scrolling status tab row below that. The header badge reads
+`/api/health`, and the login card says plainly when admin is not configured.
+
 ## Quick quote
 
 The estimate sits directly under the hero so the primary action lands on it. Desktop is a calm

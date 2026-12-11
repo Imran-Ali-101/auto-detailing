@@ -164,6 +164,11 @@ Without the Supabase pair the API runs in demo mode: `POST /api/bookings`
 returns a sample tracking code with `demo: true`, nothing is written, and the tracking page offers
 sample codes as chips.
 
+The admin pages use daisyUI 4.12.24 (pinned from jsDelivr, the Tailwind 3 line) plus Tailwind
+utilities. The only admin CSS is the `[data-theme="gulf"]` palette map in `public/css/admin.css`;
+restyle by changing that map or the daisyUI markup in `src/admin/*.html`, not by adding a second
+admin stylesheet.
+
 Admin pages live under `/admin/` and are never public: the HTML carries
 `<meta name="robots" content="noindex">`, `vercel.json` adds `X-Robots-Tag: noindex, nofollow`, and
 `public/robots.txt` disallows `/admin/`. `adminLink` only controls the convenience link; it does not

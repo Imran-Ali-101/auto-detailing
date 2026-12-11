@@ -821,6 +821,21 @@
           return key;
         },
 
+        /* daisyUI badge variants keep the eight statuses visually distinct. */
+        statusBadge: function (id) {
+          switch (safeText(id)) {
+            case 'new': return 'badge-info';
+            case 'confirmed': return 'badge-primary';
+            case 'checked_in': return 'badge-accent';
+            case 'in_progress': return 'badge-warning';
+            case 'quality_check': return 'badge-secondary';
+            case 'ready': return 'badge-success';
+            case 'completed': return 'badge-neutral';
+            case 'cancelled': return 'badge-error';
+            default: return 'badge-ghost';
+          }
+        },
+
         vehicleLabel: function (id) {
           var key = safeText(id);
           var entry = this._vehicleMap[key];
