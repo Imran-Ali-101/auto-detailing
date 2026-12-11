@@ -73,6 +73,7 @@
   <link rel="stylesheet" href="/css/brand.css">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/admin.css">
+
 </head>
 <body class="min-h-svh bg-base-100 font-body text-base-content antialiased" x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" data-preview-enabled="true" :class="{ 'overflow-hidden': navOpen || dialogOpen }" @keydown.escape.window="navOpen = false">
 <!-- Admin pages use absolute /css and /js paths because they live under /admin/. -->
@@ -95,8 +96,8 @@
     <h2 id="preview-welcome-title" class="font-display text-2xl font-medium tracking-tight" data-en="Welcome to the preview" data-es="Bienvenido al panel de ejemplo">Welcome to the preview</h2>
     <p class="mt-3 text-sm leading-relaxed text-base-content/70" data-en="This is a sample detailing dashboard with made-up orders. Try changing a status, adding a note or resetting the data. Everything stays in this browser." data-es="Este es un panel de ejemplo con órdenes inventadas. Prueba cambiar un estado, agregar una nota o reiniciar los datos. Todo se queda en este navegador.">This is a sample detailing dashboard with made-up orders. Try changing a status, adding a note or resetting the data. Everything stays in this browser.</p>
     <div class="modal-action flex-col gap-2 sm:flex-row">
-      <a class="btn btn-outline" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener" data-en="Visit portfolio" data-es="Ver mi portafolio">Visit portfolio</a>
-      <button type="button" class="btn btn-primary" @click="closePreviewWelcome()" data-en="Explore the preview" data-es="Explorar el ejemplo">Explore the preview</button>
+      <a class="btn btn-outline min-h-11" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener" data-en="Visit portfolio" data-es="Ver mi portafolio">Visit portfolio</a>
+      <button type="button" class="btn btn-primary min-h-11" @click="closePreviewWelcome()" data-en="Explore the preview" data-es="Explorar el ejemplo">Explore the preview</button>
     </div>
   </div>
   <form method="dialog" class="modal-backdrop">
@@ -576,11 +577,10 @@
             </a>
           </li>
           <li>
-            <span class="menu-disabled">
+            <a class="min-h-12" href="/admin/analytics.html" @click="navOpen = false">
               <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="Analytics" data-es="Analítica">Analytics</span>
-              <span class="badge badge-ghost badge-sm" data-en="Coming next" data-es="Próximamente">Coming next</span>
-            </span>
+            </a>
           </li>
           <li>
             <span class="menu-disabled">
@@ -876,6 +876,7 @@
 <script src="/js/preview-store.js" defer></script>
 <script src="/js/admin-data.js" defer></script>
 <script src="/js/admin.js" defer></script>
+
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
 <!-- Admin pages load no GSAP, Swiper or main.js. -->
 </body>

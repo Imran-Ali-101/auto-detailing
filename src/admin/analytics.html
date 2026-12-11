@@ -1,0 +1,691 @@
+{{> admin-head}}
+{{> admin-preview}}
+
+<div class="drawer lg:drawer-open" data-admin-page="analytics" x-data="analyticsPage">
+  <input id="admin-drawer" type="checkbox" class="drawer-toggle" x-model="navOpen">
+
+  <div class="drawer-content flex min-h-svh min-w-0 flex-col">
+    <header class="navbar z-40 min-h-16 gap-2 border-b border-base-300 bg-base-100/95 px-3 backdrop-blur sm:px-4 lg:px-6" :class="preview ? 'relative' : 'sticky top-0'">
+      <button class="btn btn-square btn-ghost lg:hidden" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
+        <i data-lucide="menu" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="sr-only" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}">{{pages.admin.app.menu.en}}</span>
+      </button>
+
+      <div class="min-w-0 flex-1">
+        <h1 class="truncate font-display text-lg font-semibold tracking-tight sm:text-xl" data-en="{{pages.admin.analytics.heading.en}}" data-es="{{pages.admin.analytics.heading.es}}">{{pages.admin.analytics.heading.en}}</h1>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-2">
+        <span class="admin-mode-badge badge gap-1.5" x-show="preview || health.loaded" x-cloak :class="preview ? 'border-secondary/40 bg-secondary/10 text-secondary' : (health.mode === 'demo' ? 'border-base-300 bg-base-200 text-base-content/70' : 'border-primary/30 bg-primary/10 text-primary')" :aria-label="preview ? (lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}') : (health.mode === 'demo' ? (lang === 'es' ? '{{pages.admin.app.modeDemo.es}}' : '{{pages.admin.app.modeDemo.en}}') : (lang === 'es' ? '{{pages.admin.app.modeLive.es}}' : '{{pages.admin.app.modeLive.en}}'))">
+          <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
+          <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
+        </span>
+
+        <button class="btn btn-square btn-ghost" type="button" @click="loadAll()" :disabled="loading" :aria-label="lang === 'es' ? '{{pages.admin.app.refresh.es}}' : '{{pages.admin.app.refresh.en}}'">
+          <span class="inline-flex" :class="loading ? 'animate-spin' : ''">
+            <i data-lucide="refresh-cw" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only" data-en="{{pages.admin.app.refresh.en}}" data-es="{{pages.admin.app.refresh.es}}">{{pages.admin.app.refresh.en}}</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 space-y-4 p-3 sm:p-4 lg:p-6">
+      <section class="card border border-base-300 bg-base-200 shadow-sm">
+        <div class="card-body gap-3 p-3 sm:p-4">
+          <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div class="min-w-0">
+              <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.analytics.range.label.en}}" data-es="{{pages.admin.analytics.range.label.es}}">{{pages.admin.analytics.range.label.en}}</h2>
+              <p class="text-sm text-base-content/60" data-en="{{pages.admin.analytics.intro.en}}" data-es="{{pages.admin.analytics.intro.es}}">{{pages.admin.analytics.intro.en}}</p>
+            </div>
+            <button type="button" class="btn btn-outline min-h-12 shrink-0" @click="exportCsv()" :disabled="loading">
+              <i data-lucide="download" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.analytics.csv.button.en}}" data-es="{{pages.admin.analytics.csv.button.es}}">{{pages.admin.analytics.csv.button.en}}</span>
+            </button>
+          </div>
+
+          <div class="tabs tabs-boxed w-full overflow-x-auto" role="group" data-aria-en="{{pages.admin.analytics.range.label.en}}" data-aria-es="{{pages.admin.analytics.range.label.es}}" aria-label="{{pages.admin.analytics.range.label.en}}">
+            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filters.range === '7d' ? 'tab-active' : ''" @click="setRange('7d')" :aria-pressed="filters.range === '7d'">
+              <span data-en="{{pages.admin.analytics.range.7d.en}}" data-es="{{pages.admin.analytics.range.7d.es}}">{{pages.admin.analytics.range.7d.en}}</span>
+            </button>
+            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filters.range === '30d' ? 'tab-active' : ''" @click="setRange('30d')" :aria-pressed="filters.range === '30d'">
+              <span data-en="{{pages.admin.analytics.range.30d.en}}" data-es="{{pages.admin.analytics.range.30d.es}}">{{pages.admin.analytics.range.30d.en}}</span>
+            </button>
+            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filters.range === '6m' ? 'tab-active' : ''" @click="setRange('6m')" :aria-pressed="filters.range === '6m'">
+              <span data-en="{{pages.admin.analytics.range.6m.en}}" data-es="{{pages.admin.analytics.range.6m.es}}">{{pages.admin.analytics.range.6m.en}}</span>
+            </button>
+            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filters.range === 'custom' ? 'tab-active' : ''" @click="setRange('custom')" :aria-pressed="filters.range === 'custom'">
+              <span data-en="{{pages.admin.analytics.range.custom.en}}" data-es="{{pages.admin.analytics.range.custom.es}}">{{pages.admin.analytics.range.custom.en}}</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-end" x-show="filters.range === 'custom'" x-cloak>
+            <label class="form-control w-full sm:max-w-44">
+              <span class="label-text pb-1 text-xs font-medium" data-en="{{pages.admin.analytics.range.start.en}}" data-es="{{pages.admin.analytics.range.start.es}}">{{pages.admin.analytics.range.start.en}}</span>
+              <input class="input input-bordered min-h-12 w-full" type="date" x-model="filters.start">
+            </label>
+            <label class="form-control w-full sm:max-w-44">
+              <span class="label-text pb-1 text-xs font-medium" data-en="{{pages.admin.analytics.range.end.en}}" data-es="{{pages.admin.analytics.range.end.es}}">{{pages.admin.analytics.range.end.en}}</span>
+              <input class="input input-bordered min-h-12 w-full" type="date" x-model="filters.end">
+            </label>
+            <button type="button" class="btn btn-primary min-h-12" @click="applyCustom()" data-en="{{pages.admin.analytics.range.apply.en}}" data-es="{{pages.admin.analytics.range.apply.es}}">{{pages.admin.analytics.range.apply.en}}</button>
+          </div>
+          <p class="text-sm text-error" role="alert" x-show="rangeError" x-cloak data-en="{{pages.admin.analytics.range.invalid.en}}" data-es="{{pages.admin.analytics.range.invalid.es}}">{{pages.admin.analytics.range.invalid.en}}</p>
+        </div>
+      </section>
+
+      <div class="alert alert-info items-start text-sm" x-show="isPreview" x-cloak role="note">
+        <i data-lucide="info" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="flex-1" data-en="{{pages.admin.analytics.sample.en}}" data-es="{{pages.admin.analytics.sample.es}}">{{pages.admin.analytics.sample.en}}</span>
+      </div>
+
+      <div class="alert alert-error" x-show="error && !loading" x-cloak role="alert">
+        <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="flex-1" data-en="{{pages.admin.analytics.error.en}}" data-es="{{pages.admin.analytics.error.es}}">{{pages.admin.analytics.error.en}}</span>
+        <button type="button" class="btn btn-sm min-h-11" @click="loadAll()" data-en="{{pages.admin.analytics.retry.en}}" data-es="{{pages.admin.analytics.retry.es}}">{{pages.admin.analytics.retry.en}}</button>
+      </div>
+
+      <div class="card border border-dashed border-base-300 bg-base-200" x-show="isEmpty && !loading" x-cloak>
+        <div class="card-body items-center gap-3 py-12 text-center">
+          <i data-lucide="inbox" class="size-8 text-base-content/40" aria-hidden="true"></i>
+          <p class="text-sm text-base-content/60" data-en="{{pages.admin.analytics.empty.en}}" data-es="{{pages.admin.analytics.empty.es}}">{{pages.admin.analytics.empty.en}}</p>
+        </div>
+      </div>
+
+      <div class="space-y-4" x-show="!isEmpty">
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-5" x-show="loading" x-cloak aria-hidden="true">
+          <div class="skeleton h-28 w-full"></div>
+          <div class="skeleton h-28 w-full"></div>
+          <div class="skeleton h-28 w-full"></div>
+          <div class="skeleton h-28 w-full"></div>
+          <div class="skeleton h-28 w-full"></div>
+        </div>
+
+        <section class="stats stats-horizontal w-full overflow-x-auto border border-base-300 bg-base-200 shadow-sm" x-show="!loading" x-cloak>
+          <template x-for="tile in statTiles" :key="tile.key">
+            <div class="stat min-w-36 px-4 py-3">
+              <div class="stat-title text-xs" x-text="tile.label"></div>
+              <div class="stat-value text-2xl" x-text="tile.value"></div>
+              <div class="stat-desc flex items-center gap-1" :class="tile.direction === 'up' ? 'text-primary' : tile.direction === 'down' ? 'text-secondary' : 'text-base-content/50'">
+                <span aria-hidden="true" x-text="tile.direction === 'up' ? '↑' : tile.direction === 'down' ? '↓' : '—'"></span>
+                <span class="tabular-nums" x-text="tile.changeText"></span>
+                <span class="text-base-content/50" x-text="label('statsChange')"></span>
+              </div>
+            </div>
+          </template>
+        </section>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.analytics.charts.dailyTitle.en}}" data-es="{{pages.admin.analytics.charts.dailyTitle.es}}">{{pages.admin.analytics.charts.dailyTitle.en}}</h2>
+            <div class="skeleton h-64 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+            <div class="relative h-64" x-show="!loading" x-cloak>
+              <canvas id="analytics-daily-chart" aria-label="{{pages.admin.analytics.charts.dailyTitle.en}}"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid gap-4 xl:grid-cols-2">
+          <section class="card border border-base-300 bg-base-200 shadow-sm">
+            <div class="card-body gap-4 p-3 sm:p-4">
+              <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.analytics.charts.funnelTitle.en}}" data-es="{{pages.admin.analytics.charts.funnelTitle.es}}">{{pages.admin.analytics.charts.funnelTitle.en}}</h2>
+              <div class="skeleton h-64 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+              <div class="space-y-4" x-show="!loading" x-cloak>
+                <div class="space-y-3">
+                  <template x-for="step in funnelSteps" :key="step.id">
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between gap-3 text-sm">
+                        <span class="min-w-0 truncate" x-text="step.label"></span>
+                        <span class="tabular-nums font-medium" x-text="fmtInt(step.count)"></span>
+                      </div>
+                      <div class="h-3 overflow-hidden rounded-full bg-base-300/60" aria-hidden="true">
+                        <div class="h-full rounded-full bg-primary" :style="`width:${step.pct}%`"></div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+                <div class="border-t border-base-300 pt-3">
+                  <h3 class="pb-2 text-sm font-semibold" data-en="{{pages.admin.analytics.charts.dropoffTitle.en}}" data-es="{{pages.admin.analytics.charts.dropoffTitle.es}}">{{pages.admin.analytics.charts.dropoffTitle.en}}</h3>
+                  <ul class="space-y-1.5 text-sm">
+                    <template x-for="drop in funnelDropoff" :key="drop.from + '-' + drop.to">
+                      <li class="flex items-center justify-between gap-3">
+                        <span class="min-w-0 truncate text-base-content/70"><span x-text="drop.fromLabel"></span> <span aria-hidden="true">→</span> <span x-text="drop.toLabel"></span></span>
+                        <span class="tabular-nums font-medium text-secondary" x-text="drop.rateText"></span>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card border border-base-300 bg-base-200 shadow-sm">
+            <div class="card-body gap-3 p-3 sm:p-4">
+              <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.analytics.charts.devicesTitle.en}}" data-es="{{pages.admin.analytics.charts.devicesTitle.es}}">{{pages.admin.analytics.charts.devicesTitle.en}}</h2>
+              <div class="skeleton h-64 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+              <div x-show="!loading" x-cloak>
+                <div class="relative h-64" x-show="devices.length">
+                  <canvas id="analytics-devices-chart" aria-label="{{pages.admin.analytics.charts.devicesTitle.en}}"></canvas>
+                </div>
+                <p class="py-10 text-center text-sm text-base-content/50" x-show="!devices.length" data-en="{{pages.admin.analytics.tables.noData.en}}" data-es="{{pages.admin.analytics.tables.noData.es}}">{{pages.admin.analytics.tables.noData.en}}</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-4 p-3 sm:p-4">
+            <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.analytics.charts.locationsTitle.en}}" data-es="{{pages.admin.analytics.charts.locationsTitle.es}}">{{pages.admin.analytics.charts.locationsTitle.en}}</h2>
+            <div class="skeleton h-64 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+            <div class="space-y-4" x-show="!loading" x-cloak>
+              <div id="analytics-map" class="h-64 w-full rounded-box border border-base-300" data-aria-en="{{pages.admin.analytics.charts.locationsTitle.en}}" data-aria-es="{{pages.admin.analytics.charts.locationsTitle.es}}" aria-label="{{pages.admin.analytics.charts.locationsTitle.en}}"></div>
+
+              <div class="hidden overflow-x-auto md:block">
+                <table class="table table-sm w-full">
+                  <thead>
+                    <tr>
+                      <th data-en="{{pages.admin.analytics.tables.country.en}}" data-es="{{pages.admin.analytics.tables.country.es}}">{{pages.admin.analytics.tables.country.en}}</th>
+                      <th data-en="{{pages.admin.analytics.tables.region.en}}" data-es="{{pages.admin.analytics.tables.region.es}}">{{pages.admin.analytics.tables.region.en}}</th>
+                      <th data-en="{{pages.admin.analytics.tables.city.en}}" data-es="{{pages.admin.analytics.tables.city.es}}">{{pages.admin.analytics.tables.city.en}}</th>
+                      <th class="text-right" data-en="{{pages.admin.analytics.stats.visits.en}}" data-es="{{pages.admin.analytics.stats.visits.es}}">{{pages.admin.analytics.stats.visits.en}}</th>
+                      <th class="text-right" data-en="{{pages.admin.analytics.stats.visitors.en}}" data-es="{{pages.admin.analytics.stats.visitors.es}}">{{pages.admin.analytics.stats.visitors.en}}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="(v, i) in geo" :key="i">
+                      <tr>
+                        <td x-text="v.country || '—'"></td>
+                        <td x-text="v.region || '—'"></td>
+                        <td x-text="v.city || '—'"></td>
+                        <td class="text-right tabular-nums" x-text="fmtInt(v.visits)"></td>
+                        <td class="text-right tabular-nums" x-text="fmtInt(v.uniques)"></td>
+                      </tr>
+                    </template>
+                    <tr x-show="!geo.length"><td colspan="5" class="text-center text-base-content/50" data-en="{{pages.admin.analytics.tables.noData.en}}" data-es="{{pages.admin.analytics.tables.noData.es}}">{{pages.admin.analytics.tables.noData.en}}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <ul class="grid gap-2 md:hidden">
+                <template x-for="(v, i) in geo" :key="'geo-' + i">
+                  <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                    <p class="font-medium" x-text="locationText(v)"></p>
+                    <p class="pt-1 text-sm text-base-content/60"><span x-text="label('statsVisits')"></span>: <span class="tabular-nums" x-text="fmtInt(v.visits)"></span> · <span x-text="label('statsVisitors')"></span>: <span class="tabular-nums" x-text="fmtInt(v.uniques)"></span></p>
+                  </li>
+                </template>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid gap-4 xl:grid-cols-2">
+          <section class="card border border-base-300 bg-base-200 shadow-sm">
+            <div class="card-body gap-3 p-3 sm:p-4">
+              <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.analytics.tables.pagesTitle.en}}" data-es="{{pages.admin.analytics.tables.pagesTitle.es}}">{{pages.admin.analytics.tables.pagesTitle.en}}</h2>
+              <div class="skeleton h-40 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+              <div class="hidden overflow-x-auto md:block" x-show="!loading" x-cloak>
+                <table class="table table-sm w-full">
+                  <thead>
+                    <tr>
+                      <th data-en="{{pages.admin.analytics.tables.path.en}}" data-es="{{pages.admin.analytics.tables.path.es}}">{{pages.admin.analytics.tables.path.en}}</th>
+                      <th class="text-right" data-en="{{pages.admin.analytics.stats.visits.en}}" data-es="{{pages.admin.analytics.stats.visits.es}}">{{pages.admin.analytics.stats.visits.en}}</th>
+                      <th class="text-right" data-en="{{pages.admin.analytics.stats.visitors.en}}" data-es="{{pages.admin.analytics.stats.visitors.es}}">{{pages.admin.analytics.stats.visitors.en}}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="(v, i) in pages" :key="i">
+                      <tr>
+                        <td class="max-w-56 truncate" x-text="v.path"></td>
+                        <td class="text-right tabular-nums" x-text="fmtInt(v.visits)"></td>
+                        <td class="text-right tabular-nums" x-text="fmtInt(v.uniques)"></td>
+                      </tr>
+                    </template>
+                    <tr x-show="!pages.length"><td colspan="3" class="text-center text-base-content/50" data-en="{{pages.admin.analytics.tables.noData.en}}" data-es="{{pages.admin.analytics.tables.noData.es}}">{{pages.admin.analytics.tables.noData.en}}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <ul class="grid gap-2 md:hidden" x-show="!loading" x-cloak>
+                <template x-for="(v, i) in pages" :key="'page-' + i">
+                  <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                    <p class="break-all font-medium" x-text="v.path"></p>
+                    <p class="pt-1 text-sm text-base-content/60"><span x-text="label('statsVisits')"></span>: <span class="tabular-nums" x-text="fmtInt(v.visits)"></span> · <span x-text="label('statsVisitors')"></span>: <span class="tabular-nums" x-text="fmtInt(v.uniques)"></span></p>
+                  </li>
+                </template>
+              </ul>
+              <p class="text-sm text-base-content/50" x-show="!loading && !pages.length" x-cloak data-en="{{pages.admin.analytics.tables.noData.en}}" data-es="{{pages.admin.analytics.tables.noData.es}}">{{pages.admin.analytics.tables.noData.en}}</p>
+            </div>
+          </section>
+
+          <section class="card border border-base-300 bg-base-200 shadow-sm">
+            <div class="card-body gap-3 p-3 sm:p-4">
+              <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.analytics.tables.sourcesTitle.en}}" data-es="{{pages.admin.analytics.tables.sourcesTitle.es}}">{{pages.admin.analytics.tables.sourcesTitle.en}}</h2>
+              <div class="skeleton h-40 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+              <div class="hidden overflow-x-auto md:block" x-show="!loading" x-cloak>
+                <table class="table table-sm w-full">
+                  <thead>
+                    <tr>
+                      <th data-en="{{pages.admin.analytics.tables.source.en}}" data-es="{{pages.admin.analytics.tables.source.es}}">{{pages.admin.analytics.tables.source.en}}</th>
+                      <th data-en="{{pages.admin.analytics.tables.medium.en}}" data-es="{{pages.admin.analytics.tables.medium.es}}">{{pages.admin.analytics.tables.medium.en}}</th>
+                      <th data-en="{{pages.admin.analytics.tables.campaign.en}}" data-es="{{pages.admin.analytics.tables.campaign.es}}">{{pages.admin.analytics.tables.campaign.en}}</th>
+                      <th class="text-right" data-en="{{pages.admin.analytics.stats.visits.en}}" data-es="{{pages.admin.analytics.stats.visits.es}}">{{pages.admin.analytics.stats.visits.en}}</th>
+                      <th class="text-right" data-en="{{pages.admin.analytics.stats.visitors.en}}" data-es="{{pages.admin.analytics.stats.visitors.es}}">{{pages.admin.analytics.stats.visitors.en}}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="(v, i) in sources" :key="i">
+                      <tr>
+                        <td x-text="v.source || '—'"></td>
+                        <td x-text="v.medium || '—'"></td>
+                        <td x-text="v.campaign || '—'"></td>
+                        <td class="text-right tabular-nums" x-text="fmtInt(v.visits)"></td>
+                        <td class="text-right tabular-nums" x-text="fmtInt(v.uniques)"></td>
+                      </tr>
+                    </template>
+                    <tr x-show="!sources.length"><td colspan="5" class="text-center text-base-content/50" data-en="{{pages.admin.analytics.tables.noData.en}}" data-es="{{pages.admin.analytics.tables.noData.es}}">{{pages.admin.analytics.tables.noData.en}}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <ul class="grid gap-2 md:hidden" x-show="!loading" x-cloak>
+                <template x-for="(v, i) in sources" :key="'source-' + i">
+                  <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                    <p class="font-medium"><span x-text="v.source || '—'"></span><span class="text-base-content/50" x-show="v.medium"> · <span x-text="v.medium"></span></span></p>
+                    <p class="text-sm text-base-content/60" x-show="v.campaign" x-text="v.campaign"></p>
+                    <p class="pt-1 text-sm text-base-content/60"><span x-text="label('statsVisits')"></span>: <span class="tabular-nums" x-text="fmtInt(v.visits)"></span> · <span x-text="label('statsVisitors')"></span>: <span class="tabular-nums" x-text="fmtInt(v.uniques)"></span></p>
+                  </li>
+                </template>
+              </ul>
+              <p class="text-sm text-base-content/50" x-show="!loading && !sources.length" x-cloak data-en="{{pages.admin.analytics.tables.noData.en}}" data-es="{{pages.admin.analytics.tables.noData.es}}">{{pages.admin.analytics.tables.noData.en}}</p>
+            </div>
+          </section>
+        </div>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-4 p-3 sm:p-4">
+            <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.analytics.tables.device.en}}" data-es="{{pages.admin.analytics.tables.device.es}}">{{pages.admin.analytics.tables.device.en}}</h2>
+            <div class="skeleton h-40 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+            <div class="grid gap-5 md:grid-cols-2" x-show="!loading" x-cloak>
+              <div>
+                <h3 class="pb-2 text-sm font-semibold" data-en="{{pages.admin.analytics.tables.browsersTitle.en}}" data-es="{{pages.admin.analytics.tables.browsersTitle.es}}">{{pages.admin.analytics.tables.browsersTitle.en}}</h3>
+                <div class="hidden overflow-x-auto md:block">
+                  <table class="table table-sm w-full">
+                    <thead>
+                      <tr>
+                        <th data-en="{{pages.admin.analytics.tables.browser.en}}" data-es="{{pages.admin.analytics.tables.browser.es}}">{{pages.admin.analytics.tables.browser.en}}</th>
+                        <th class="text-right" data-en="{{pages.admin.analytics.stats.visits.en}}" data-es="{{pages.admin.analytics.stats.visits.es}}">{{pages.admin.analytics.stats.visits.en}}</th>
+                        <th class="text-right" data-en="{{pages.admin.analytics.stats.visitors.en}}" data-es="{{pages.admin.analytics.stats.visitors.es}}">{{pages.admin.analytics.stats.visitors.en}}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <template x-for="(v, i) in browserRows" :key="i">
+                        <tr>
+                          <td x-text="v.name"></td>
+                          <td class="text-right tabular-nums" x-text="fmtInt(v.visits)"></td>
+                          <td class="text-right tabular-nums" x-text="fmtInt(v.uniques)"></td>
+                        </tr>
+                      </template>
+                      <tr x-show="!browserRows.length"><td colspan="3" class="text-center text-base-content/50" data-en="{{pages.admin.analytics.tables.noData.en}}" data-es="{{pages.admin.analytics.tables.noData.es}}">{{pages.admin.analytics.tables.noData.en}}</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <ul class="grid gap-2 md:hidden">
+                  <template x-for="(v, i) in browserRows" :key="'browser-' + i">
+                    <li class="flex items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-3"><span class="font-medium" x-text="v.name"></span><span class="tabular-nums text-sm text-base-content/60"><span x-text="fmtInt(v.visits)"></span> · <span x-text="fmtInt(v.uniques)"></span></span></li>
+                  </template>
+                </ul>
+              </div>
+              <div>
+                <h3 class="pb-2 text-sm font-semibold" data-en="{{pages.admin.analytics.tables.osTitle.en}}" data-es="{{pages.admin.analytics.tables.osTitle.es}}">{{pages.admin.analytics.tables.osTitle.en}}</h3>
+                <div class="hidden overflow-x-auto md:block">
+                  <table class="table table-sm w-full">
+                    <thead>
+                      <tr>
+                        <th data-en="{{pages.admin.analytics.tables.os.en}}" data-es="{{pages.admin.analytics.tables.os.es}}">{{pages.admin.analytics.tables.os.en}}</th>
+                        <th class="text-right" data-en="{{pages.admin.analytics.stats.visits.en}}" data-es="{{pages.admin.analytics.stats.visits.es}}">{{pages.admin.analytics.stats.visits.en}}</th>
+                        <th class="text-right" data-en="{{pages.admin.analytics.stats.visitors.en}}" data-es="{{pages.admin.analytics.stats.visitors.es}}">{{pages.admin.analytics.stats.visitors.en}}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <template x-for="(v, i) in osRows" :key="i">
+                        <tr>
+                          <td x-text="v.name"></td>
+                          <td class="text-right tabular-nums" x-text="fmtInt(v.visits)"></td>
+                          <td class="text-right tabular-nums" x-text="fmtInt(v.uniques)"></td>
+                        </tr>
+                      </template>
+                      <tr x-show="!osRows.length"><td colspan="3" class="text-center text-base-content/50" data-en="{{pages.admin.analytics.tables.noData.en}}" data-es="{{pages.admin.analytics.tables.noData.es}}">{{pages.admin.analytics.tables.noData.en}}</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <ul class="grid gap-2 md:hidden">
+                  <template x-for="(v, i) in osRows" :key="'os-' + i">
+                    <li class="flex items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-3"><span class="font-medium" x-text="v.name"></span><span class="tabular-nums text-sm text-base-content/60"><span x-text="fmtInt(v.visits)"></span> · <span x-text="fmtInt(v.uniques)"></span></span></li>
+                  </template>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.analytics.heatmap.title.en}}" data-es="{{pages.admin.analytics.heatmap.title.es}}">{{pages.admin.analytics.heatmap.title.en}}</h2>
+            <p class="text-sm text-base-content/60" data-en="{{pages.admin.analytics.heatmap.caption.en}}" data-es="{{pages.admin.analytics.heatmap.caption.es}}">{{pages.admin.analytics.heatmap.caption.en}}</p>
+            <div class="skeleton h-56 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+            <div class="overflow-x-auto" x-show="!loading" x-cloak>
+              <table class="table table-xs w-full min-w-[640px] table-fixed">
+                <colgroup><col class="w-24"><col span="24"></colgroup>
+                <thead>
+                  <tr>
+                    <th></th>
+                    <template x-for="h in hours" :key="h">
+                      <th class="text-center font-normal tabular-nums" x-text="fmtHour(h)"></th>
+                    </template>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="row in heatmapRows" :key="row.dow">
+                    <tr>
+                      <th scope="row" class="whitespace-nowrap font-medium" x-text="row.label"></th>
+                      <template x-for="cell in row.cells" :key="cell.hour">
+                        <td class="h-7 w-7 min-w-7 px-0 text-center text-[10px] tabular-nums" :style="cell.style" :title="cell.title" :aria-label="cell.ariaLabel" x-text="cell.text"></td>
+                      </template>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.analytics.tables.visitorsTitle.en}}" data-es="{{pages.admin.analytics.tables.visitorsTitle.es}}">{{pages.admin.analytics.tables.visitorsTitle.en}}</h2>
+              <span class="loading loading-spinner loading-sm text-primary" x-show="loading || visitorsLoading" x-cloak aria-hidden="true"></span>
+            </div>
+
+            <div class="skeleton h-56 w-full" x-show="loading && !visitors.length" x-cloak aria-hidden="true"></div>
+
+            <div class="hidden overflow-x-auto md:block" x-show="!loading" x-cloak>
+              <table class="table table-sm w-full">
+                <thead>
+                  <tr>
+                    <th data-en="{{pages.admin.analytics.tables.maskedIp.en}}" data-es="{{pages.admin.analytics.tables.maskedIp.es}}">{{pages.admin.analytics.tables.maskedIp.en}}</th>
+                    <th data-en="{{pages.admin.analytics.tables.location.en}}" data-es="{{pages.admin.analytics.tables.location.es}}">{{pages.admin.analytics.tables.location.en}}</th>
+                    <th data-en="{{pages.admin.analytics.tables.device.en}}" data-es="{{pages.admin.analytics.tables.device.es}}">{{pages.admin.analytics.tables.device.en}}</th>
+                    <th data-en="{{pages.admin.analytics.tables.source.en}}" data-es="{{pages.admin.analytics.tables.source.es}}">{{pages.admin.analytics.tables.source.en}}</th>
+                    <th data-en="{{pages.admin.analytics.tables.firstSeen.en}}" data-es="{{pages.admin.analytics.tables.firstSeen.es}}">{{pages.admin.analytics.tables.firstSeen.en}}</th>
+                    <th data-en="{{pages.admin.analytics.tables.lastSeen.en}}" data-es="{{pages.admin.analytics.tables.lastSeen.es}}">{{pages.admin.analytics.tables.lastSeen.en}}</th>
+                    <th data-en="{{pages.admin.analytics.tables.booked.en}}" data-es="{{pages.admin.analytics.tables.booked.es}}">{{pages.admin.analytics.tables.booked.en}}</th>
+                    <th><span class="sr-only" data-en="{{pages.admin.analytics.tables.view.en}}" data-es="{{pages.admin.analytics.tables.view.es}}">{{pages.admin.analytics.tables.view.en}}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="(v, i) in visitors" :key="v.visitor_id || i">
+                    <tr>
+                      <td>
+                        <span class="font-medium tabular-nums" x-text="v.ip_masked || '—'"></span>
+                        <span class="block text-xs tabular-nums text-base-content/50" x-text="shortId(v.visitor_id)"></span>
+                      </td>
+                      <td x-text="locationText(v)"></td>
+                      <td x-text="deviceLabel(v.device)"></td>
+                      <td x-text="v.source || '—'"></td>
+                      <td class="whitespace-nowrap" x-text="fmtDateTime(v.first_seen)"></td>
+                      <td class="whitespace-nowrap" x-text="fmtDateTime(v.last_seen)"></td>
+                      <td><span class="badge badge-sm" :class="v.booked ? 'badge-success' : 'badge-ghost'" x-text="bookedLabel(v.booked)"></span></td>
+                      <td class="text-right">
+                        <button type="button" class="btn btn-outline btn-sm min-h-11" @click="openVisitor(v)" data-en="{{pages.admin.analytics.tables.view.en}}" data-es="{{pages.admin.analytics.tables.view.es}}">{{pages.admin.analytics.tables.view.en}}</button>
+                      </td>
+                    </tr>
+                  </template>
+                  <tr x-show="!visitors.length"><td colspan="8" class="text-center text-base-content/50" data-en="{{pages.admin.analytics.tables.noData.en}}" data-es="{{pages.admin.analytics.tables.noData.es}}">{{pages.admin.analytics.tables.noData.en}}</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="grid gap-2 md:hidden" x-show="!loading" x-cloak>
+              <template x-for="(v, i) in visitors" :key="'visitor-' + (v.visitor_id || i)">
+                <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="font-medium tabular-nums" x-text="v.ip_masked || '—'"></p>
+                      <p class="text-xs tabular-nums text-base-content/50" x-text="shortId(v.visitor_id)"></p>
+                    </div>
+                    <span class="badge badge-sm shrink-0" :class="v.booked ? 'badge-success' : 'badge-ghost'" x-text="bookedLabel(v.booked)"></span>
+                  </div>
+                  <dl class="grid grid-cols-2 gap-x-3 gap-y-1 pt-2 text-sm">
+                    <dt class="text-base-content/50" x-text="label('tblLocation')"></dt><dd class="min-w-0 truncate" x-text="locationText(v)"></dd>
+                    <dt class="text-base-content/50" x-text="label('tblDevice')"></dt><dd x-text="deviceLabel(v.device)"></dd>
+                    <dt class="text-base-content/50" x-text="label('tblSource')"></dt><dd class="min-w-0 truncate" x-text="v.source || '—'"></dd>
+                    <dt class="text-base-content/50" x-text="label('tblFirstSeen')"></dt><dd x-text="fmtDateTime(v.first_seen)"></dd>
+                    <dt class="text-base-content/50" x-text="label('tblLastSeen')"></dt><dd x-text="fmtDateTime(v.last_seen)"></dd>
+                  </dl>
+                  <button type="button" class="btn btn-outline btn-sm mt-3 min-h-11 w-full" @click="openVisitor(v)" data-en="{{pages.admin.analytics.tables.view.en}}" data-es="{{pages.admin.analytics.tables.view.es}}">{{pages.admin.analytics.tables.view.en}}</button>
+                </li>
+              </template>
+            </ul>
+            <p class="text-sm text-base-content/50" x-show="!loading && !visitors.length" x-cloak data-en="{{pages.admin.analytics.tables.noData.en}}" data-es="{{pages.admin.analytics.tables.noData.es}}">{{pages.admin.analytics.tables.noData.en}}</p>
+
+            <div class="flex items-center justify-between gap-3 pt-1" x-show="!loading" x-cloak>
+              <button type="button" class="btn btn-outline min-h-12" @click="changePage(-1)" :disabled="visitorsPage <= 1 || visitorsLoading">
+                <span data-en="{{pages.admin.analytics.tables.previous.en}}" data-es="{{pages.admin.analytics.tables.previous.es}}">{{pages.admin.analytics.tables.previous.en}}</span>
+              </button>
+              <span class="tabular-nums text-sm" x-text="label('pageLabel') + ' ' + visitorsPage"></span>
+              <button type="button" class="btn btn-outline min-h-12" @click="changePage(1)" :disabled="!visitorsHasMore || visitorsLoading">
+                <span data-en="{{pages.admin.analytics.tables.next.en}}" data-es="{{pages.admin.analytics.tables.next.es}}">{{pages.admin.analytics.tables.next.en}}</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="drawer-side z-50" :class="navOpen ? 'visible' : 'invisible lg:visible'">
+    <label for="admin-drawer" class="drawer-overlay" aria-label="Close menu"></label>
+    <aside class="admin-side min-h-full w-72 border-r border-base-300 bg-base-200" id="admin-nav">
+      <div class="flex h-full flex-col">
+        <div class="flex items-center justify-between gap-3 border-b border-base-300 p-4">
+          <a class="inline-flex items-center gap-2 font-display text-lg font-semibold" href="/index.html" aria-label="{{shop.name}}">
+            {{> brand-mark}}
+            <span>{{shop.name}}</span>
+          </a>
+          <button type="button" class="btn btn-square btn-ghost btn-sm lg:hidden" @click="toggleNav()" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
+            <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <ul class="menu w-full flex-1 gap-1 p-3">
+          <li>
+            <a class="min-h-12" href="/admin/index.html" @click="navOpen = false">
+              <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="menu-active min-h-12" href="/admin/analytics.html" aria-current="page" @click="navOpen = false">
+              <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.analytics.en}}" data-es="{{pages.admin.app.nav.analytics.es}}">{{pages.admin.app.nav.analytics.en}}</span>
+            </a>
+          </li>
+          <li>
+            <span class="menu-disabled">
+              <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.facebook.en}}" data-es="{{pages.admin.app.nav.facebook.es}}">{{pages.admin.app.nav.facebook.en}}</span>
+              <span class="badge badge-ghost badge-sm" data-en="{{pages.admin.app.comingNext.en}}" data-es="{{pages.admin.app.comingNext.es}}">{{pages.admin.app.comingNext.en}}</span>
+            </span>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false">
+              <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.settings.en}}" data-es="{{pages.admin.app.nav.settings.es}}">{{pages.admin.app.nav.settings.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false">
+              <i data-lucide="external-link" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.viewSite.en}}" data-es="{{pages.admin.app.nav.viewSite.es}}">{{pages.admin.app.nav.viewSite.en}}</span>
+            </a>
+          </li>
+          {{#if preview.enabled}}
+          <li x-show="preview" x-cloak data-preview-ui>
+            <a class="min-h-12" href="{{preview.portfolioUrl}}" target="_blank" rel="noopener">
+              <i data-lucide="palette" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{preview.sidebarPortfolio.en}}" data-es="{{preview.sidebarPortfolio.es}}">{{preview.sidebarPortfolio.en}}</span>
+            </a>
+          </li>
+          {{/if}}
+        </ul>
+
+        <div class="space-y-3 border-t border-base-300 p-3">
+          <div class="join" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+          </div>
+          <p class="truncate px-1 text-xs text-base-content/60" x-show="!preview" x-text="session.email"></p>
+          <button class="btn btn-ghost btn-sm w-full justify-start" type="button" @click="adminLogout()">
+            <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+            <span data-en="{{pages.admin.app.logout.en}}" data-es="{{pages.admin.app.logout.es}}">{{pages.admin.app.logout.en}}</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="analytics-visitor-dialog" class="modal" x-ref="visitorDialog" @close="resetVisitor()" aria-labelledby="analytics-visitor-title">
+    <div class="modal-box flex max-h-[92svh] w-[calc(100%-1.5rem)] max-w-3xl flex-col overflow-hidden p-0">
+      <header class="flex items-start justify-between gap-3 border-b border-base-300 bg-base-200 p-4 sm:p-5">
+        <div class="min-w-0">
+          <p class="text-xs font-medium uppercase tracking-wide text-base-content/50" data-en="{{pages.admin.analytics.visitor.title.en}}" data-es="{{pages.admin.analytics.visitor.title.es}}">{{pages.admin.analytics.visitor.title.en}}</p>
+          <h2 class="truncate font-display text-xl font-semibold tracking-tight" id="analytics-visitor-title">
+            <span class="tabular-nums" x-text="detailVisitor().ip_masked || '—'"></span>
+            <span class="ml-2 badge badge-sm align-middle" :class="detailVisitor().booked ? 'badge-success' : 'badge-ghost'" x-text="bookedLabel(detailVisitor().booked)"></span>
+          </h2>
+        </div>
+        <button type="button" class="btn btn-square btn-ghost btn-sm" @click="closeVisitor()" :aria-label="lang === 'es' ? '{{pages.admin.analytics.visitor.close.es}}' : '{{pages.admin.analytics.visitor.close.en}}'">
+          <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+        <div class="space-y-3" x-show="visitorLoading" x-cloak aria-hidden="true">
+          <div class="skeleton h-28 w-full"></div>
+          <div class="skeleton h-20 w-full"></div>
+          <div class="skeleton h-20 w-full"></div>
+        </div>
+
+        <div class="alert alert-error" role="alert" x-show="visitorError && !visitorLoading" x-cloak>
+          <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          <span class="flex-1" data-en="{{pages.admin.analytics.error.en}}" data-es="{{pages.admin.analytics.error.es}}">{{pages.admin.analytics.error.en}}</span>
+          <button type="button" class="btn btn-sm min-h-11" @click="openVisitor(selectedVisitor)" data-en="{{pages.admin.analytics.retry.en}}" data-es="{{pages.admin.analytics.retry.es}}">{{pages.admin.analytics.retry.en}}</button>
+        </div>
+
+        <div class="space-y-4" x-show="!visitorLoading && (visitorDetail || selectedVisitor)" x-cloak>
+          <section class="card border border-base-300 bg-base-100">
+            <div class="card-body p-0">
+              <table class="table table-sm">
+                <tbody>
+                  <tr><th class="w-36 text-base-content/60" x-text="label('tblIpMasked')"></th><td class="tabular-nums" x-text="detailVisitor().ip_masked || '—'"></td></tr>
+                  <tr><th class="text-base-content/60" x-text="label('tblLocation')"></th><td x-text="locationText(detailVisitor())"></td></tr>
+                  <tr><th class="text-base-content/60" x-text="label('tblDevice')"></th><td x-text="deviceLabel(detailVisitor().device)"></td></tr>
+                  <tr><th class="text-base-content/60" x-text="label('tblSource')"></th><td x-text="detailVisitor().source || '—'"></td></tr>
+                  <tr><th class="text-base-content/60" x-text="label('tblFirstSeen')"></th><td x-text="fmtDateTime(detailVisitor().first_seen)"></td></tr>
+                  <tr><th class="text-base-content/60" x-text="label('tblLastSeen')"></th><td x-text="fmtDateTime(detailVisitor().last_seen)"></td></tr>
+                  <tr><th class="text-base-content/60" x-text="label('tblPagesViewed')"></th><td class="tabular-nums" x-text="fmtInt(detailVisitor().pages_viewed)"></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card border border-base-300 bg-base-100">
+            <div class="card-body gap-3 p-4">
+              <h3 class="font-display text-lg font-semibold" data-en="{{pages.admin.analytics.visitor.timeline.en}}" data-es="{{pages.admin.analytics.visitor.timeline.es}}">{{pages.admin.analytics.visitor.timeline.en}}</h3>
+              <ul class="space-y-3">
+                <template x-for="(ev, i) in visitorEvents" :key="i">
+                  <li class="rounded-box border border-base-300 p-3">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                      <p class="font-medium" x-text="eventLabel(ev.event)"></p>
+                      <p class="text-xs tabular-nums text-base-content/50" x-text="fmtDateTime(ev.ts)"></p>
+                    </div>
+                    <p class="break-all pt-1 text-sm"><span class="text-base-content/50" x-text="label('tblPath')"></span>: <span x-text="ev.path || '—'"></span></p>
+                    <p class="pt-0.5 text-xs text-base-content/60" x-text="[ev.browser, ev.os, deviceLabel(ev.device)].filter(Boolean).join(' · ')"></p>
+                    <p class="pt-0.5 text-xs text-base-content/60" x-text="locationText(ev) + (ev.ip_masked ? ' · ' + ev.ip_masked : '')"></p>
+                    <div class="flex flex-wrap gap-1 pt-2" x-show="extraEntries(ev.extra).length">
+                      <template x-for="entry in extraEntries(ev.extra)" :key="entry.key">
+                        <span class="badge badge-ghost badge-sm"><span class="text-base-content/60" x-text="entry.key"></span>:&nbsp;<span x-text="entry.value"></span></span>
+                      </template>
+                    </div>
+                  </li>
+                </template>
+              </ul>
+              <p class="text-sm text-base-content/50" x-show="!visitorEvents.length" data-en="{{pages.admin.analytics.visitor.noEvents.en}}" data-es="{{pages.admin.analytics.visitor.noEvents.es}}">{{pages.admin.analytics.visitor.noEvents.en}}</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button aria-label="Close">close</button>
+    </form>
+  </dialog>
+</div>
+
+<div class="admin-labels-data" hidden aria-hidden="true">
+  <span data-analytics-label="statsVisits" data-en="{{pages.admin.analytics.stats.visits.en}}" data-es="{{pages.admin.analytics.stats.visits.es}}"></span>
+  <span data-analytics-label="statsVisitors" data-en="{{pages.admin.analytics.stats.visitors.en}}" data-es="{{pages.admin.analytics.stats.visitors.es}}"></span>
+  <span data-analytics-label="statsSessions" data-en="{{pages.admin.analytics.stats.sessions.en}}" data-es="{{pages.admin.analytics.stats.sessions.es}}"></span>
+  <span data-analytics-label="statsBookings" data-en="{{pages.admin.analytics.stats.bookings.en}}" data-es="{{pages.admin.analytics.stats.bookings.es}}"></span>
+  <span data-analytics-label="statsConversion" data-en="{{pages.admin.analytics.stats.conversion.en}}" data-es="{{pages.admin.analytics.stats.conversion.es}}"></span>
+  <span data-analytics-label="statsChange" data-en="{{pages.admin.analytics.stats.change.en}}" data-es="{{pages.admin.analytics.stats.change.es}}"></span>
+  <span data-analytics-label="csvSection" data-en="{{pages.admin.analytics.csv.section.en}}" data-es="{{pages.admin.analytics.csv.section.es}}"></span>
+  <span data-analytics-label="csvSummary" data-en="{{pages.admin.analytics.csv.summary.en}}" data-es="{{pages.admin.analytics.csv.summary.es}}"></span>
+  <span data-analytics-label="csvTimeseries" data-en="{{pages.admin.analytics.csv.timeseries.en}}" data-es="{{pages.admin.analytics.csv.timeseries.es}}"></span>
+  <span data-analytics-label="csvGeo" data-en="{{pages.admin.analytics.csv.geo.en}}" data-es="{{pages.admin.analytics.csv.geo.es}}"></span>
+  <span data-analytics-label="csvSources" data-en="{{pages.admin.analytics.csv.sources.en}}" data-es="{{pages.admin.analytics.csv.sources.es}}"></span>
+  <span data-analytics-label="csvPages" data-en="{{pages.admin.analytics.csv.pages.en}}" data-es="{{pages.admin.analytics.csv.pages.es}}"></span>
+  <span data-analytics-label="csvDevices" data-en="{{pages.admin.analytics.csv.devices.en}}" data-es="{{pages.admin.analytics.csv.devices.es}}"></span>
+  <span data-analytics-label="csvVisitors" data-en="{{pages.admin.analytics.csv.visitors.en}}" data-es="{{pages.admin.analytics.csv.visitors.es}}"></span>
+  <span data-analytics-label="csvDay" data-en="{{pages.admin.analytics.csv.day.en}}" data-es="{{pages.admin.analytics.csv.day.es}}"></span>
+  <span data-analytics-label="csvRange" data-en="{{pages.admin.analytics.csv.range.en}}" data-es="{{pages.admin.analytics.csv.range.es}}"></span>
+  <span data-analytics-label="csvMetric" data-en="{{pages.admin.analytics.csv.metric.en}}" data-es="{{pages.admin.analytics.csv.metric.es}}"></span>
+  <span data-analytics-label="csvValue" data-en="{{pages.admin.analytics.csv.value.en}}" data-es="{{pages.admin.analytics.csv.value.es}}"></span>
+  <span data-analytics-label="rangeStart" data-en="{{pages.admin.analytics.range.start.en}}" data-es="{{pages.admin.analytics.range.start.es}}"></span>
+  <span data-analytics-label="rangeEnd" data-en="{{pages.admin.analytics.range.end.en}}" data-es="{{pages.admin.analytics.range.end.es}}"></span>
+  <span data-analytics-label="tblCountry" data-en="{{pages.admin.analytics.tables.country.en}}" data-es="{{pages.admin.analytics.tables.country.es}}"></span>
+  <span data-analytics-label="tblRegion" data-en="{{pages.admin.analytics.tables.region.en}}" data-es="{{pages.admin.analytics.tables.region.es}}"></span>
+  <span data-analytics-label="tblCity" data-en="{{pages.admin.analytics.tables.city.en}}" data-es="{{pages.admin.analytics.tables.city.es}}"></span>
+  <span data-analytics-label="tblLat" data-en="{{pages.admin.analytics.tables.lat.en}}" data-es="{{pages.admin.analytics.tables.lat.es}}"></span>
+  <span data-analytics-label="tblLng" data-en="{{pages.admin.analytics.tables.lng.en}}" data-es="{{pages.admin.analytics.tables.lng.es}}"></span>
+  <span data-analytics-label="tblSource" data-en="{{pages.admin.analytics.tables.source.en}}" data-es="{{pages.admin.analytics.tables.source.es}}"></span>
+  <span data-analytics-label="tblMedium" data-en="{{pages.admin.analytics.tables.medium.en}}" data-es="{{pages.admin.analytics.tables.medium.es}}"></span>
+  <span data-analytics-label="tblCampaign" data-en="{{pages.admin.analytics.tables.campaign.en}}" data-es="{{pages.admin.analytics.tables.campaign.es}}"></span>
+  <span data-analytics-label="tblPath" data-en="{{pages.admin.analytics.tables.path.en}}" data-es="{{pages.admin.analytics.tables.path.es}}"></span>
+  <span data-analytics-label="tblBrowser" data-en="{{pages.admin.analytics.tables.browser.en}}" data-es="{{pages.admin.analytics.tables.browser.es}}"></span>
+  <span data-analytics-label="tblOs" data-en="{{pages.admin.analytics.tables.os.en}}" data-es="{{pages.admin.analytics.tables.os.es}}"></span>
+  <span data-analytics-label="tblDevice" data-en="{{pages.admin.analytics.tables.device.en}}" data-es="{{pages.admin.analytics.tables.device.es}}"></span>
+  <span data-analytics-label="tblVisitorId" data-en="{{pages.admin.analytics.tables.visitorId.en}}" data-es="{{pages.admin.analytics.tables.visitorId.es}}"></span>
+  <span data-analytics-label="tblIpMasked" data-en="{{pages.admin.analytics.tables.maskedIp.en}}" data-es="{{pages.admin.analytics.tables.maskedIp.es}}"></span>
+  <span data-analytics-label="tblLocation" data-en="{{pages.admin.analytics.tables.location.en}}" data-es="{{pages.admin.analytics.tables.location.es}}"></span>
+  <span data-analytics-label="tblFirstSeen" data-en="{{pages.admin.analytics.tables.firstSeen.en}}" data-es="{{pages.admin.analytics.tables.firstSeen.es}}"></span>
+  <span data-analytics-label="tblLastSeen" data-en="{{pages.admin.analytics.tables.lastSeen.en}}" data-es="{{pages.admin.analytics.tables.lastSeen.es}}"></span>
+  <span data-analytics-label="tblPagesViewed" data-en="{{pages.admin.analytics.tables.pagesViewed.en}}" data-es="{{pages.admin.analytics.tables.pagesViewed.es}}"></span>
+  <span data-analytics-label="tblBooked" data-en="{{pages.admin.analytics.tables.booked.en}}" data-es="{{pages.admin.analytics.tables.booked.es}}"></span>
+  <span data-analytics-label="tblNotBooked" data-en="{{pages.admin.analytics.tables.notBooked.en}}" data-es="{{pages.admin.analytics.tables.notBooked.es}}"></span>
+  <span data-analytics-label="pageLabel" data-en="{{pages.admin.analytics.tables.page.en}}" data-es="{{pages.admin.analytics.tables.page.es}}"></span>
+  {{#each pages.admin.analytics.funnelSteps}}
+  <span data-funnel-step="{{id}}" data-en="{{en}}" data-es="{{es}}"></span>
+  {{/each}}
+  {{#each pages.admin.analytics.eventLabels}}
+  <span data-event-label="{{id}}" data-en="{{en}}" data-es="{{es}}"></span>
+  {{/each}}
+  {{#each pages.admin.analytics.deviceLabels}}
+  <span data-device-value="{{id}}" data-en="{{en}}" data-es="{{es}}"></span>
+  {{/each}}
+  {{#each pages.admin.analytics.days}}
+  <span data-dow-index="{{@index}}" data-en="{{en}}" data-es="{{es}}"></span>
+  {{/each}}
+</div>
+
+{{> admin-scripts}}
+</body>
+</html>

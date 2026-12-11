@@ -826,6 +826,134 @@ const site = {
         "error": { "en": "The password did not change. Try again.", "es": "La contraseña no cambió. Inténtalo otra vez." },
         "requiredHeading": { "en": "Change your password", "es": "Cambia tu contraseña" },
         "requiredBody": { "en": "This account still uses the first password. Pick a new one to continue.", "es": "Esta cuenta todavía usa la primera contraseña. Elige una nueva para continuar." }
+      },
+      "analytics": {
+        "seo": { "title": "Analytics | Gulf Standard admin", "description": "Website analytics for booking requests." },
+        "map": true,
+        "heading": { "en": "Analytics", "es": "Analítica" },
+        "intro": { "en": "How people find the site and move toward a booking.", "es": "Cómo llega la gente al sitio y avanza hacia una reserva." },
+        "range": {
+          "label": { "en": "Date range", "es": "Rango de fechas" },
+          "7d": { "en": "7 days", "es": "7 días" },
+          "30d": { "en": "30 days", "es": "30 días" },
+          "6m": { "en": "6 months", "es": "6 meses" },
+          "custom": { "en": "Custom", "es": "Personalizado" },
+          "start": { "en": "From", "es": "Desde" },
+          "end": { "en": "To", "es": "Hasta" },
+          "apply": { "en": "Apply", "es": "Aplicar" },
+          "invalid": { "en": "Choose both dates, with the end on or after the start.", "es": "Elige ambas fechas, con el fin igual o posterior al inicio." }
+        },
+        "stats": {
+          "visits": { "en": "Visits", "es": "Visitas" },
+          "visitors": { "en": "Unique visitors", "es": "Visitantes únicos" },
+          "sessions": { "en": "Sessions", "es": "Sesiones" },
+          "bookings": { "en": "Bookings", "es": "Reservas" },
+          "conversion": { "en": "Conversion", "es": "Conversión" },
+          "change": { "en": "vs previous period", "es": "vs. período anterior" }
+        },
+        "charts": {
+          "dailyTitle": { "en": "Daily visits", "es": "Visitas diarias" },
+          "locationsTitle": { "en": "Locations", "es": "Ubicaciones" },
+          "devicesTitle": { "en": "Devices", "es": "Dispositivos" },
+          "funnelTitle": { "en": "Funnel", "es": "Embudo" },
+          "dropoffTitle": { "en": "Drop-off", "es": "Abandono" }
+        },
+        "tables": {
+          "country": { "en": "Country", "es": "País" },
+          "region": { "en": "Region", "es": "Región" },
+          "city": { "en": "City", "es": "Ciudad" },
+          "lat": { "en": "Latitude", "es": "Latitud" },
+          "lng": { "en": "Longitude", "es": "Longitud" },
+          "path": { "en": "Page", "es": "Página" },
+          "source": { "en": "Source", "es": "Fuente" },
+          "medium": { "en": "Medium", "es": "Medio" },
+          "campaign": { "en": "Campaign", "es": "Campaña" },
+          "browser": { "en": "Browser", "es": "Navegador" },
+          "os": { "en": "Operating system", "es": "Sistema operativo" },
+          "device": { "en": "Device", "es": "Dispositivo" },
+          "pagesTitle": { "en": "Top pages", "es": "Páginas principales" },
+          "sourcesTitle": { "en": "Sources and campaigns", "es": "Fuentes y campañas" },
+          "browsersTitle": { "en": "Browsers", "es": "Navegadores" },
+          "osTitle": { "en": "Operating systems", "es": "Sistemas operativos" },
+          "visitorsTitle": { "en": "Visitors", "es": "Visitantes" },
+          "visitorId": { "en": "Visitor", "es": "Visitante" },
+          "maskedIp": { "en": "IP (masked)", "es": "IP (oculta)" },
+          "location": { "en": "Location", "es": "Ubicación" },
+          "firstSeen": { "en": "First seen", "es": "Primera visita" },
+          "lastSeen": { "en": "Last seen", "es": "Última visita" },
+          "pagesViewed": { "en": "Pages viewed", "es": "Páginas vistas" },
+          "booked": { "en": "Booked", "es": "Reservó" },
+          "notBooked": { "en": "Not booked", "es": "Sin reserva" },
+          "view": { "en": "View", "es": "Ver" },
+          "previous": { "en": "Previous", "es": "Anterior" },
+          "next": { "en": "Next", "es": "Siguiente" },
+          "page": { "en": "Page", "es": "Página" },
+          "noData": { "en": "No data yet.", "es": "Aún no hay datos." }
+        },
+        "visitor": {
+          "title": { "en": "Visitor", "es": "Visitante" },
+          "timeline": { "en": "Timeline", "es": "Historial" },
+          "noEvents": { "en": "No events in this range.", "es": "Sin eventos en este rango." },
+          "close": { "en": "Close", "es": "Cerrar" }
+        },
+        "heatmap": {
+          "title": { "en": "Busiest days and hours", "es": "Días y horas con más visitas" },
+          "caption": { "en": "Visits by day of week and hour (UTC). Darker cells mean more visits.", "es": "Visitas por día de la semana y hora (UTC). Las celdas oscuras tienen más visitas." }
+        },
+        "days": [
+          { "en": "Sunday", "es": "Domingo" },
+          { "en": "Monday", "es": "Lunes" },
+          { "en": "Tuesday", "es": "Martes" },
+          { "en": "Wednesday", "es": "Miércoles" },
+          { "en": "Thursday", "es": "Jueves" },
+          { "en": "Friday", "es": "Viernes" },
+          { "en": "Saturday", "es": "Sábado" }
+        ],
+        "funnelSteps": [
+          { "id": "visit", "en": "Visit", "es": "Visita" },
+          { "id": "quote_started", "en": "Quote started", "es": "Cotización iniciada" },
+          { "id": "quote_result", "en": "Quote result", "es": "Resultado de cotización" },
+          { "id": "booking_opened", "en": "Booking opened", "es": "Reserva abierta" },
+          { "id": "booking_submitted", "en": "Booking submitted", "es": "Reserva enviada" },
+          { "id": "confirmed", "en": "Confirmed", "es": "Confirmada" },
+          { "id": "completed", "en": "Completed", "es": "Completada" }
+        ],
+        "eventLabels": [
+          { "id": "pageview", "en": "Page view", "es": "Página vista" },
+          { "id": "click_call", "en": "Call click", "es": "Clic de llamada" },
+          { "id": "click_whatsapp", "en": "WhatsApp click", "es": "Clic de WhatsApp" },
+          { "id": "quote_start", "en": "Quote started", "es": "Cotización iniciada" },
+          { "id": "quote_result", "en": "Quote result", "es": "Resultado de cotización" },
+          { "id": "booking_open", "en": "Booking opened", "es": "Reserva abierta" },
+          { "id": "booking_submit", "en": "Booking submitted", "es": "Reserva enviada" },
+          { "id": "track_lookup", "en": "Tracking lookup", "es": "Consulta de seguimiento" }
+        ],
+        "deviceLabels": [
+          { "id": "desktop", "en": "Desktop", "es": "Escritorio" },
+          { "id": "mobile", "en": "Mobile", "es": "Móvil" },
+          { "id": "tablet", "en": "Tablet", "es": "Tableta" },
+          { "id": "other", "en": "Other", "es": "Otro" }
+        ],
+        "empty": { "en": "No visits yet. Accept the banner on the site to start tracking.", "es": "Aún no hay visitas. Acepta el banner en el sitio para empezar a registrar visitas." },
+        "error": { "en": "Analytics did not load. Check your connection and try again.", "es": "La analítica no cargó. Revisa tu conexión e inténtalo otra vez." },
+        "retry": { "en": "Try again", "es": "Inténtalo otra vez" },
+        "loading": { "en": "Loading analytics…", "es": "Cargando analítica…" },
+        "sample": { "en": "Sample analytics data. Nothing is sent to a server.", "es": "Datos de analítica de ejemplo. Nada se envía a un servidor." },
+        "csv": {
+          "button": { "en": "Export CSV", "es": "Exportar CSV" },
+          "section": { "en": "Section", "es": "Sección" },
+          "summary": { "en": "Summary", "es": "Resumen" },
+          "timeseries": { "en": "Daily", "es": "Diario" },
+          "geo": { "en": "Locations", "es": "Ubicaciones" },
+          "sources": { "en": "Sources", "es": "Fuentes" },
+          "pages": { "en": "Pages", "es": "Páginas" },
+          "devices": { "en": "Devices", "es": "Dispositivos" },
+          "visitors": { "en": "Visitors", "es": "Visitantes" },
+          "day": { "en": "Day", "es": "Día" },
+          "range": { "en": "Range", "es": "Rango" },
+          "metric": { "en": "Metric", "es": "Métrica" },
+          "value": { "en": "Value", "es": "Valor" }
+        }
       }
     }
   },

@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en" data-theme="gulf">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      try {
+        var query = new URLSearchParams(window.location.search).get('lang');
+        var saved = null;
+        try { saved = window.localStorage.getItem('lang'); } catch (e) {}
+        var lang = query === 'es' || query === 'en'
+          ? query
+          : saved === 'es' || saved === 'en'
+            ? saved
+            : 'en';
+        root.lang = lang;
+        root.setAttribute('data-lang', lang);
+        if (lang !== 'en') {
+          root.classList.add('lang-pending');
+          window.setTimeout(function () { root.classList.remove('lang-pending'); }, 1200);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <meta name="robots" content="noindex">
+  <title>Analytics | Gulf Standard admin</title>
+  <meta name="description" content="Website analytics for booking requests.">
+  <meta name="theme-color" content="#f1f2ec">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <!-- daisyUI 4.12.24 is the Tailwind 3 line; pinned and frozen on jsDelivr.
+       It loads before the Tailwind runtime so generated utilities can win. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@4.12.24/dist/styled.css">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/js/tailwind.config.js"></script>
+  <script>
+    /* The public reset in css/base.css is not loaded here, so the admin turns
+       Tailwind preflight back on and gives every bare border our hairline. */
+    tailwind.config.corePlugins.preflight = true;
+    tailwind.config.theme.extend.borderColor = Object.assign(
+      { DEFAULT: '#daddd3' },
+      tailwind.config.theme.extend.borderColor || {}
+    );
+    /* daisyUI's component classes need matching colour utilities. The values
+       stay CSS variables, so the one theme block is still the only palette. */
+    tailwind.config.theme.extend.colors = Object.assign({
+      primary: 'oklch(var(--p) / <alpha-value>)',
+      'primary-content': 'oklch(var(--pc) / <alpha-value>)',
+      secondary: 'oklch(var(--s) / <alpha-value>)',
+      'secondary-content': 'oklch(var(--sc) / <alpha-value>)',
+      accent: 'oklch(var(--a) / <alpha-value>)',
+      'accent-content': 'oklch(var(--ac) / <alpha-value>)',
+      neutral: 'oklch(var(--n) / <alpha-value>)',
+      'neutral-content': 'oklch(var(--nc) / <alpha-value>)',
+      'base-100': 'oklch(var(--b1) / <alpha-value>)',
+      'base-200': 'oklch(var(--b2) / <alpha-value>)',
+      'base-300': 'oklch(var(--b3) / <alpha-value>)',
+      'base-content': 'oklch(var(--bc) / <alpha-value>)',
+      info: 'oklch(var(--in) / <alpha-value>)',
+      'info-content': 'oklch(var(--inc) / <alpha-value>)',
+      success: 'oklch(var(--su) / <alpha-value>)',
+      'success-content': 'oklch(var(--suc) / <alpha-value>)',
+      warning: 'oklch(var(--wa) / <alpha-value>)',
+      'warning-content': 'oklch(var(--wac) / <alpha-value>)',
+      error: 'oklch(var(--er) / <alpha-value>)',
+      'error-content': 'oklch(var(--erc) / <alpha-value>)'
+    }, tailwind.config.theme.extend.colors || {});
+  </script>
+  <link rel="stylesheet" href="/css/brand.css">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/admin.css">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+
+</head>
+<body class="min-h-svh bg-base-100 font-body text-base-content antialiased" x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" data-preview-enabled="true" :class="{ 'overflow-hidden': navOpen || dialogOpen }" @keydown.escape.window="navOpen = false">
+<!-- Admin pages use absolute /css and /js paths because they live under /admin/. -->
+
+<div id="admin-preview-banner" class="border-b border-warning/40 bg-warning/15 px-3 py-2 sm:px-4 lg:px-6" x-show="preview" x-cloak data-preview-ui>
+  <div class="mx-auto flex max-w-[1400px] flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+    <p class="flex-1 text-sm leading-snug">
+      <span class="badge badge-secondary badge-sm mr-1 align-middle" :aria-label="lang === 'es' ? 'Datos de ejemplo' : 'Preview data'">PREVIEW</span>
+      <span data-en="Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database." data-es="Panel de ejemplo. Todo aquí son datos de ejemplo. Los cambios se guardan solo en este navegador. Entra como admin para ver tu base de datos real.">Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database.</span>
+    </p>
+    <div class="flex shrink-0 gap-2">
+      <button type="button" class="btn sm:btn-sm" @click="resetPreview()" data-en="Reset sample data" data-es="Reiniciar datos de ejemplo">Reset sample data</button>
+      <button type="button" class="btn btn-primary sm:btn-sm" @click="previewSignIn()" data-en="Sign in" data-es="Entrar">Sign in</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="admin-preview-welcome" class="modal" x-ref="previewWelcome" aria-labelledby="preview-welcome-title" data-preview-ui>
+  <div class="modal-box max-w-lg">
+    <h2 id="preview-welcome-title" class="font-display text-2xl font-medium tracking-tight" data-en="Welcome to the preview" data-es="Bienvenido al panel de ejemplo">Welcome to the preview</h2>
+    <p class="mt-3 text-sm leading-relaxed text-base-content/70" data-en="This is a sample detailing dashboard with made-up orders. Try changing a status, adding a note or resetting the data. Everything stays in this browser." data-es="Este es un panel de ejemplo con órdenes inventadas. Prueba cambiar un estado, agregar una nota o reiniciar los datos. Todo se queda en este navegador.">This is a sample detailing dashboard with made-up orders. Try changing a status, adding a note or resetting the data. Everything stays in this browser.</p>
+    <div class="modal-action flex-col gap-2 sm:flex-row">
+      <a class="btn btn-outline min-h-11" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener" data-en="Visit portfolio" data-es="Ver mi portafolio">Visit portfolio</a>
+      <button type="button" class="btn btn-primary min-h-11" @click="closePreviewWelcome()" data-en="Explore the preview" data-es="Explorar el ejemplo">Explore the preview</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button aria-label="Close">close</button>
+  </form>
+</dialog>
+
+<span hidden data-preview-message="password" data-en="Not available in the preview" data-es="No disponible en el ejemplo"></span>
+
+
+
+<div class="drawer lg:drawer-open" data-admin-page="analytics" x-data="analyticsPage">
+  <input id="admin-drawer" type="checkbox" class="drawer-toggle" x-model="navOpen">
+
+  <div class="drawer-content flex min-h-svh min-w-0 flex-col">
+    <header class="navbar z-40 min-h-16 gap-2 border-b border-base-300 bg-base-100/95 px-3 backdrop-blur sm:px-4 lg:px-6" :class="preview ? 'relative' : 'sticky top-0'">
+      <button class="btn btn-square btn-ghost lg:hidden" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
+        <i data-lucide="menu" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
+      </button>
+
+      <div class="min-w-0 flex-1">
+        <h1 class="truncate font-display text-lg font-semibold tracking-tight sm:text-xl" data-en="Analytics" data-es="Analítica">Analytics</h1>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-2">
+        <span class="admin-mode-badge badge gap-1.5" x-show="preview || health.loaded" x-cloak :class="preview ? 'border-secondary/40 bg-secondary/10 text-secondary' : (health.mode === 'demo' ? 'border-base-300 bg-base-200 text-base-content/70' : 'border-primary/30 bg-primary/10 text-primary')" :aria-label="preview ? (lang === 'es' ? 'Datos de ejemplo' : 'Preview data') : (health.mode === 'demo' ? (lang === 'es' ? 'Datos de demostración' : 'Demo data') : (lang === 'es' ? 'Datos en vivo' : 'Live data'))">
+          <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
+          <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
+        </span>
+
+        <button class="btn btn-square btn-ghost" type="button" @click="loadAll()" :disabled="loading" :aria-label="lang === 'es' ? 'Actualizar' : 'Refresh'">
+          <span class="inline-flex" :class="loading ? 'animate-spin' : ''">
+            <i data-lucide="refresh-cw" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only" data-en="Refresh" data-es="Actualizar">Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 space-y-4 p-3 sm:p-4 lg:p-6">
+      <section class="card border border-base-300 bg-base-200 shadow-sm">
+        <div class="card-body gap-3 p-3 sm:p-4">
+          <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div class="min-w-0">
+              <h2 class="font-display text-base font-semibold" data-en="Date range" data-es="Rango de fechas">Date range</h2>
+              <p class="text-sm text-base-content/60" data-en="How people find the site and move toward a booking." data-es="Cómo llega la gente al sitio y avanza hacia una reserva.">How people find the site and move toward a booking.</p>
+            </div>
+            <button type="button" class="btn btn-outline min-h-12 shrink-0" @click="exportCsv()" :disabled="loading">
+              <i data-lucide="download" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Export CSV" data-es="Exportar CSV">Export CSV</span>
+            </button>
+          </div>
+
+          <div class="tabs tabs-boxed w-full overflow-x-auto" role="group" data-aria-en="Date range" data-aria-es="Rango de fechas" aria-label="Date range">
+            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filters.range === '7d' ? 'tab-active' : ''" @click="setRange('7d')" :aria-pressed="filters.range === '7d'">
+              <span data-en="7 days" data-es="7 días">7 days</span>
+            </button>
+            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filters.range === '30d' ? 'tab-active' : ''" @click="setRange('30d')" :aria-pressed="filters.range === '30d'">
+              <span data-en="30 days" data-es="30 días">30 days</span>
+            </button>
+            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filters.range === '6m' ? 'tab-active' : ''" @click="setRange('6m')" :aria-pressed="filters.range === '6m'">
+              <span data-en="6 months" data-es="6 meses">6 months</span>
+            </button>
+            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filters.range === 'custom' ? 'tab-active' : ''" @click="setRange('custom')" :aria-pressed="filters.range === 'custom'">
+              <span data-en="Custom" data-es="Personalizado">Custom</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-end" x-show="filters.range === 'custom'" x-cloak>
+            <label class="form-control w-full sm:max-w-44">
+              <span class="label-text pb-1 text-xs font-medium" data-en="From" data-es="Desde">From</span>
+              <input class="input input-bordered min-h-12 w-full" type="date" x-model="filters.start">
+            </label>
+            <label class="form-control w-full sm:max-w-44">
+              <span class="label-text pb-1 text-xs font-medium" data-en="To" data-es="Hasta">To</span>
+              <input class="input input-bordered min-h-12 w-full" type="date" x-model="filters.end">
+            </label>
+            <button type="button" class="btn btn-primary min-h-12" @click="applyCustom()" data-en="Apply" data-es="Aplicar">Apply</button>
+          </div>
+          <p class="text-sm text-error" role="alert" x-show="rangeError" x-cloak data-en="Choose both dates, with the end on or after the start." data-es="Elige ambas fechas, con el fin igual o posterior al inicio.">Choose both dates, with the end on or after the start.</p>
+        </div>
+      </section>
+
+      <div class="alert alert-info items-start text-sm" x-show="isPreview" x-cloak role="note">
+        <i data-lucide="info" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="flex-1" data-en="Sample analytics data. Nothing is sent to a server." data-es="Datos de analítica de ejemplo. Nada se envía a un servidor.">Sample analytics data. Nothing is sent to a server.</span>
+      </div>
+
+      <div class="alert alert-error" x-show="error && !loading" x-cloak role="alert">
+        <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="flex-1" data-en="Analytics did not load. Check your connection and try again." data-es="La analítica no cargó. Revisa tu conexión e inténtalo otra vez.">Analytics did not load. Check your connection and try again.</span>
+        <button type="button" class="btn btn-sm min-h-11" @click="loadAll()" data-en="Try again" data-es="Inténtalo otra vez">Try again</button>
+      </div>
+
+      <div class="card border border-dashed border-base-300 bg-base-200" x-show="isEmpty && !loading" x-cloak>
+        <div class="card-body items-center gap-3 py-12 text-center">
+          <i data-lucide="inbox" class="size-8 text-base-content/40" aria-hidden="true"></i>
+          <p class="text-sm text-base-content/60" data-en="No visits yet. Accept the banner on the site to start tracking." data-es="Aún no hay visitas. Acepta el banner en el sitio para empezar a registrar visitas.">No visits yet. Accept the banner on the site to start tracking.</p>
+        </div>
+      </div>
+
+      <div class="space-y-4" x-show="!isEmpty">
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-5" x-show="loading" x-cloak aria-hidden="true">
+          <div class="skeleton h-28 w-full"></div>
+          <div class="skeleton h-28 w-full"></div>
+          <div class="skeleton h-28 w-full"></div>
+          <div class="skeleton h-28 w-full"></div>
+          <div class="skeleton h-28 w-full"></div>
+        </div>
+
+        <section class="stats stats-horizontal w-full overflow-x-auto border border-base-300 bg-base-200 shadow-sm" x-show="!loading" x-cloak>
+          <template x-for="tile in statTiles" :key="tile.key">
+            <div class="stat min-w-36 px-4 py-3">
+              <div class="stat-title text-xs" x-text="tile.label"></div>
+              <div class="stat-value text-2xl" x-text="tile.value"></div>
+              <div class="stat-desc flex items-center gap-1" :class="tile.direction === 'up' ? 'text-primary' : tile.direction === 'down' ? 'text-secondary' : 'text-base-content/50'">
+                <span aria-hidden="true" x-text="tile.direction === 'up' ? '↑' : tile.direction === 'down' ? '↓' : '—'"></span>
+                <span class="tabular-nums" x-text="tile.changeText"></span>
+                <span class="text-base-content/50" x-text="label('statsChange')"></span>
+              </div>
+            </div>
+          </template>
+        </section>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <h2 class="font-display text-base font-semibold" data-en="Daily visits" data-es="Visitas diarias">Daily visits</h2>
+            <div class="skeleton h-64 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+            <div class="relative h-64" x-show="!loading" x-cloak>
+              <canvas id="analytics-daily-chart" aria-label="Daily visits"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid gap-4 xl:grid-cols-2">
+          <section class="card border border-base-300 bg-base-200 shadow-sm">
+            <div class="card-body gap-4 p-3 sm:p-4">
+              <h2 class="font-display text-base font-semibold" data-en="Funnel" data-es="Embudo">Funnel</h2>
+              <div class="skeleton h-64 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+              <div class="space-y-4" x-show="!loading" x-cloak>
+                <div class="space-y-3">
+                  <template x-for="step in funnelSteps" :key="step.id">
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between gap-3 text-sm">
+                        <span class="min-w-0 truncate" x-text="step.label"></span>
+                        <span class="tabular-nums font-medium" x-text="fmtInt(step.count)"></span>
+                      </div>
+                      <div class="h-3 overflow-hidden rounded-full bg-base-300/60" aria-hidden="true">
+                        <div class="h-full rounded-full bg-primary" :style="`width:${step.pct}%`"></div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+                <div class="border-t border-base-300 pt-3">
+                  <h3 class="pb-2 text-sm font-semibold" data-en="Drop-off" data-es="Abandono">Drop-off</h3>
+                  <ul class="space-y-1.5 text-sm">
+                    <template x-for="drop in funnelDropoff" :key="drop.from + '-' + drop.to">
+                      <li class="flex items-center justify-between gap-3">
+                        <span class="min-w-0 truncate text-base-content/70"><span x-text="drop.fromLabel"></span> <span aria-hidden="true">→</span> <span x-text="drop.toLabel"></span></span>
+                        <span class="tabular-nums font-medium text-secondary" x-text="drop.rateText"></span>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card border border-base-300 bg-base-200 shadow-sm">
+            <div class="card-body gap-3 p-3 sm:p-4">
+              <h2 class="font-display text-base font-semibold" data-en="Devices" data-es="Dispositivos">Devices</h2>
+              <div class="skeleton h-64 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+              <div x-show="!loading" x-cloak>
+                <div class="relative h-64" x-show="devices.length">
+                  <canvas id="analytics-devices-chart" aria-label="Devices"></canvas>
+                </div>
+                <p class="py-10 text-center text-sm text-base-content/50" x-show="!devices.length" data-en="No data yet." data-es="Aún no hay datos.">No data yet.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-4 p-3 sm:p-4">
+            <h2 class="font-display text-base font-semibold" data-en="Locations" data-es="Ubicaciones">Locations</h2>
+            <div class="skeleton h-64 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+            <div class="space-y-4" x-show="!loading" x-cloak>
+              <div id="analytics-map" class="h-64 w-full rounded-box border border-base-300" data-aria-en="Locations" data-aria-es="Ubicaciones" aria-label="Locations"></div>
+
+              <div class="hidden overflow-x-auto md:block">
+                <table class="table table-sm w-full">
+                  <thead>
+                    <tr>
+                      <th data-en="Country" data-es="País">Country</th>
+                      <th data-en="Region" data-es="Región">Region</th>
+                      <th data-en="City" data-es="Ciudad">City</th>
+                      <th class="text-right" data-en="Visits" data-es="Visitas">Visits</th>
+                      <th class="text-right" data-en="Unique visitors" data-es="Visitantes únicos">Unique visitors</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="(v, i) in geo" :key="i">
+                      <tr>
+                        <td x-text="v.country || '—'"></td>
+                        <td x-text="v.region || '—'"></td>
+                        <td x-text="v.city || '—'"></td>
+                        <td class="text-right tabular-nums" x-text="fmtInt(v.visits)"></td>
+                        <td class="text-right tabular-nums" x-text="fmtInt(v.uniques)"></td>
+                      </tr>
+                    </template>
+                    <tr x-show="!geo.length"><td colspan="5" class="text-center text-base-content/50" data-en="No data yet." data-es="Aún no hay datos.">No data yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <ul class="grid gap-2 md:hidden">
+                <template x-for="(v, i) in geo" :key="'geo-' + i">
+                  <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                    <p class="font-medium" x-text="locationText(v)"></p>
+                    <p class="pt-1 text-sm text-base-content/60"><span x-text="label('statsVisits')"></span>: <span class="tabular-nums" x-text="fmtInt(v.visits)"></span> · <span x-text="label('statsVisitors')"></span>: <span class="tabular-nums" x-text="fmtInt(v.uniques)"></span></p>
+                  </li>
+                </template>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid gap-4 xl:grid-cols-2">
+          <section class="card border border-base-300 bg-base-200 shadow-sm">
+            <div class="card-body gap-3 p-3 sm:p-4">
+              <h2 class="font-display text-base font-semibold" data-en="Top pages" data-es="Páginas principales">Top pages</h2>
+              <div class="skeleton h-40 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+              <div class="hidden overflow-x-auto md:block" x-show="!loading" x-cloak>
+                <table class="table table-sm w-full">
+                  <thead>
+                    <tr>
+                      <th data-en="Page" data-es="Página">Page</th>
+                      <th class="text-right" data-en="Visits" data-es="Visitas">Visits</th>
+                      <th class="text-right" data-en="Unique visitors" data-es="Visitantes únicos">Unique visitors</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="(v, i) in pages" :key="i">
+                      <tr>
+                        <td class="max-w-56 truncate" x-text="v.path"></td>
+                        <td class="text-right tabular-nums" x-text="fmtInt(v.visits)"></td>
+                        <td class="text-right tabular-nums" x-text="fmtInt(v.uniques)"></td>
+                      </tr>
+                    </template>
+                    <tr x-show="!pages.length"><td colspan="3" class="text-center text-base-content/50" data-en="No data yet." data-es="Aún no hay datos.">No data yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <ul class="grid gap-2 md:hidden" x-show="!loading" x-cloak>
+                <template x-for="(v, i) in pages" :key="'page-' + i">
+                  <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                    <p class="break-all font-medium" x-text="v.path"></p>
+                    <p class="pt-1 text-sm text-base-content/60"><span x-text="label('statsVisits')"></span>: <span class="tabular-nums" x-text="fmtInt(v.visits)"></span> · <span x-text="label('statsVisitors')"></span>: <span class="tabular-nums" x-text="fmtInt(v.uniques)"></span></p>
+                  </li>
+                </template>
+              </ul>
+              <p class="text-sm text-base-content/50" x-show="!loading && !pages.length" x-cloak data-en="No data yet." data-es="Aún no hay datos.">No data yet.</p>
+            </div>
+          </section>
+
+          <section class="card border border-base-300 bg-base-200 shadow-sm">
+            <div class="card-body gap-3 p-3 sm:p-4">
+              <h2 class="font-display text-base font-semibold" data-en="Sources and campaigns" data-es="Fuentes y campañas">Sources and campaigns</h2>
+              <div class="skeleton h-40 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+              <div class="hidden overflow-x-auto md:block" x-show="!loading" x-cloak>
+                <table class="table table-sm w-full">
+                  <thead>
+                    <tr>
+                      <th data-en="Source" data-es="Fuente">Source</th>
+                      <th data-en="Medium" data-es="Medio">Medium</th>
+                      <th data-en="Campaign" data-es="Campaña">Campaign</th>
+                      <th class="text-right" data-en="Visits" data-es="Visitas">Visits</th>
+                      <th class="text-right" data-en="Unique visitors" data-es="Visitantes únicos">Unique visitors</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="(v, i) in sources" :key="i">
+                      <tr>
+                        <td x-text="v.source || '—'"></td>
+                        <td x-text="v.medium || '—'"></td>
+                        <td x-text="v.campaign || '—'"></td>
+                        <td class="text-right tabular-nums" x-text="fmtInt(v.visits)"></td>
+                        <td class="text-right tabular-nums" x-text="fmtInt(v.uniques)"></td>
+                      </tr>
+                    </template>
+                    <tr x-show="!sources.length"><td colspan="5" class="text-center text-base-content/50" data-en="No data yet." data-es="Aún no hay datos.">No data yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <ul class="grid gap-2 md:hidden" x-show="!loading" x-cloak>
+                <template x-for="(v, i) in sources" :key="'source-' + i">
+                  <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                    <p class="font-medium"><span x-text="v.source || '—'"></span><span class="text-base-content/50" x-show="v.medium"> · <span x-text="v.medium"></span></span></p>
+                    <p class="text-sm text-base-content/60" x-show="v.campaign" x-text="v.campaign"></p>
+                    <p class="pt-1 text-sm text-base-content/60"><span x-text="label('statsVisits')"></span>: <span class="tabular-nums" x-text="fmtInt(v.visits)"></span> · <span x-text="label('statsVisitors')"></span>: <span class="tabular-nums" x-text="fmtInt(v.uniques)"></span></p>
+                  </li>
+                </template>
+              </ul>
+              <p class="text-sm text-base-content/50" x-show="!loading && !sources.length" x-cloak data-en="No data yet." data-es="Aún no hay datos.">No data yet.</p>
+            </div>
+          </section>
+        </div>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-4 p-3 sm:p-4">
+            <h2 class="font-display text-base font-semibold" data-en="Device" data-es="Dispositivo">Device</h2>
+            <div class="skeleton h-40 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+            <div class="grid gap-5 md:grid-cols-2" x-show="!loading" x-cloak>
+              <div>
+                <h3 class="pb-2 text-sm font-semibold" data-en="Browsers" data-es="Navegadores">Browsers</h3>
+                <div class="hidden overflow-x-auto md:block">
+                  <table class="table table-sm w-full">
+                    <thead>
+                      <tr>
+                        <th data-en="Browser" data-es="Navegador">Browser</th>
+                        <th class="text-right" data-en="Visits" data-es="Visitas">Visits</th>
+                        <th class="text-right" data-en="Unique visitors" data-es="Visitantes únicos">Unique visitors</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <template x-for="(v, i) in browserRows" :key="i">
+                        <tr>
+                          <td x-text="v.name"></td>
+                          <td class="text-right tabular-nums" x-text="fmtInt(v.visits)"></td>
+                          <td class="text-right tabular-nums" x-text="fmtInt(v.uniques)"></td>
+                        </tr>
+                      </template>
+                      <tr x-show="!browserRows.length"><td colspan="3" class="text-center text-base-content/50" data-en="No data yet." data-es="Aún no hay datos.">No data yet.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <ul class="grid gap-2 md:hidden">
+                  <template x-for="(v, i) in browserRows" :key="'browser-' + i">
+                    <li class="flex items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-3"><span class="font-medium" x-text="v.name"></span><span class="tabular-nums text-sm text-base-content/60"><span x-text="fmtInt(v.visits)"></span> · <span x-text="fmtInt(v.uniques)"></span></span></li>
+                  </template>
+                </ul>
+              </div>
+              <div>
+                <h3 class="pb-2 text-sm font-semibold" data-en="Operating systems" data-es="Sistemas operativos">Operating systems</h3>
+                <div class="hidden overflow-x-auto md:block">
+                  <table class="table table-sm w-full">
+                    <thead>
+                      <tr>
+                        <th data-en="Operating system" data-es="Sistema operativo">Operating system</th>
+                        <th class="text-right" data-en="Visits" data-es="Visitas">Visits</th>
+                        <th class="text-right" data-en="Unique visitors" data-es="Visitantes únicos">Unique visitors</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <template x-for="(v, i) in osRows" :key="i">
+                        <tr>
+                          <td x-text="v.name"></td>
+                          <td class="text-right tabular-nums" x-text="fmtInt(v.visits)"></td>
+                          <td class="text-right tabular-nums" x-text="fmtInt(v.uniques)"></td>
+                        </tr>
+                      </template>
+                      <tr x-show="!osRows.length"><td colspan="3" class="text-center text-base-content/50" data-en="No data yet." data-es="Aún no hay datos.">No data yet.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <ul class="grid gap-2 md:hidden">
+                  <template x-for="(v, i) in osRows" :key="'os-' + i">
+                    <li class="flex items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-3"><span class="font-medium" x-text="v.name"></span><span class="tabular-nums text-sm text-base-content/60"><span x-text="fmtInt(v.visits)"></span> · <span x-text="fmtInt(v.uniques)"></span></span></li>
+                  </template>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <h2 class="font-display text-base font-semibold" data-en="Busiest days and hours" data-es="Días y horas con más visitas">Busiest days and hours</h2>
+            <p class="text-sm text-base-content/60" data-en="Visits by day of week and hour (UTC). Darker cells mean more visits." data-es="Visitas por día de la semana y hora (UTC). Las celdas oscuras tienen más visitas.">Visits by day of week and hour (UTC). Darker cells mean more visits.</p>
+            <div class="skeleton h-56 w-full" x-show="loading" x-cloak aria-hidden="true"></div>
+            <div class="overflow-x-auto" x-show="!loading" x-cloak>
+              <table class="table table-xs w-full min-w-[640px] table-fixed">
+                <colgroup><col class="w-24"><col span="24"></colgroup>
+                <thead>
+                  <tr>
+                    <th></th>
+                    <template x-for="h in hours" :key="h">
+                      <th class="text-center font-normal tabular-nums" x-text="fmtHour(h)"></th>
+                    </template>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="row in heatmapRows" :key="row.dow">
+                    <tr>
+                      <th scope="row" class="whitespace-nowrap font-medium" x-text="row.label"></th>
+                      <template x-for="cell in row.cells" :key="cell.hour">
+                        <td class="h-7 w-7 min-w-7 px-0 text-center text-[10px] tabular-nums" :style="cell.style" :title="cell.title" :aria-label="cell.ariaLabel" x-text="cell.text"></td>
+                      </template>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="font-display text-base font-semibold" data-en="Visitors" data-es="Visitantes">Visitors</h2>
+              <span class="loading loading-spinner loading-sm text-primary" x-show="loading || visitorsLoading" x-cloak aria-hidden="true"></span>
+            </div>
+
+            <div class="skeleton h-56 w-full" x-show="loading && !visitors.length" x-cloak aria-hidden="true"></div>
+
+            <div class="hidden overflow-x-auto md:block" x-show="!loading" x-cloak>
+              <table class="table table-sm w-full">
+                <thead>
+                  <tr>
+                    <th data-en="IP (masked)" data-es="IP (oculta)">IP (masked)</th>
+                    <th data-en="Location" data-es="Ubicación">Location</th>
+                    <th data-en="Device" data-es="Dispositivo">Device</th>
+                    <th data-en="Source" data-es="Fuente">Source</th>
+                    <th data-en="First seen" data-es="Primera visita">First seen</th>
+                    <th data-en="Last seen" data-es="Última visita">Last seen</th>
+                    <th data-en="Booked" data-es="Reservó">Booked</th>
+                    <th><span class="sr-only" data-en="View" data-es="Ver">View</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="(v, i) in visitors" :key="v.visitor_id || i">
+                    <tr>
+                      <td>
+                        <span class="font-medium tabular-nums" x-text="v.ip_masked || '—'"></span>
+                        <span class="block text-xs tabular-nums text-base-content/50" x-text="shortId(v.visitor_id)"></span>
+                      </td>
+                      <td x-text="locationText(v)"></td>
+                      <td x-text="deviceLabel(v.device)"></td>
+                      <td x-text="v.source || '—'"></td>
+                      <td class="whitespace-nowrap" x-text="fmtDateTime(v.first_seen)"></td>
+                      <td class="whitespace-nowrap" x-text="fmtDateTime(v.last_seen)"></td>
+                      <td><span class="badge badge-sm" :class="v.booked ? 'badge-success' : 'badge-ghost'" x-text="bookedLabel(v.booked)"></span></td>
+                      <td class="text-right">
+                        <button type="button" class="btn btn-outline btn-sm min-h-11" @click="openVisitor(v)" data-en="View" data-es="Ver">View</button>
+                      </td>
+                    </tr>
+                  </template>
+                  <tr x-show="!visitors.length"><td colspan="8" class="text-center text-base-content/50" data-en="No data yet." data-es="Aún no hay datos.">No data yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="grid gap-2 md:hidden" x-show="!loading" x-cloak>
+              <template x-for="(v, i) in visitors" :key="'visitor-' + (v.visitor_id || i)">
+                <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="font-medium tabular-nums" x-text="v.ip_masked || '—'"></p>
+                      <p class="text-xs tabular-nums text-base-content/50" x-text="shortId(v.visitor_id)"></p>
+                    </div>
+                    <span class="badge badge-sm shrink-0" :class="v.booked ? 'badge-success' : 'badge-ghost'" x-text="bookedLabel(v.booked)"></span>
+                  </div>
+                  <dl class="grid grid-cols-2 gap-x-3 gap-y-1 pt-2 text-sm">
+                    <dt class="text-base-content/50" x-text="label('tblLocation')"></dt><dd class="min-w-0 truncate" x-text="locationText(v)"></dd>
+                    <dt class="text-base-content/50" x-text="label('tblDevice')"></dt><dd x-text="deviceLabel(v.device)"></dd>
+                    <dt class="text-base-content/50" x-text="label('tblSource')"></dt><dd class="min-w-0 truncate" x-text="v.source || '—'"></dd>
+                    <dt class="text-base-content/50" x-text="label('tblFirstSeen')"></dt><dd x-text="fmtDateTime(v.first_seen)"></dd>
+                    <dt class="text-base-content/50" x-text="label('tblLastSeen')"></dt><dd x-text="fmtDateTime(v.last_seen)"></dd>
+                  </dl>
+                  <button type="button" class="btn btn-outline btn-sm mt-3 min-h-11 w-full" @click="openVisitor(v)" data-en="View" data-es="Ver">View</button>
+                </li>
+              </template>
+            </ul>
+            <p class="text-sm text-base-content/50" x-show="!loading && !visitors.length" x-cloak data-en="No data yet." data-es="Aún no hay datos.">No data yet.</p>
+
+            <div class="flex items-center justify-between gap-3 pt-1" x-show="!loading" x-cloak>
+              <button type="button" class="btn btn-outline min-h-12" @click="changePage(-1)" :disabled="visitorsPage <= 1 || visitorsLoading">
+                <span data-en="Previous" data-es="Anterior">Previous</span>
+              </button>
+              <span class="tabular-nums text-sm" x-text="label('pageLabel') + ' ' + visitorsPage"></span>
+              <button type="button" class="btn btn-outline min-h-12" @click="changePage(1)" :disabled="!visitorsHasMore || visitorsLoading">
+                <span data-en="Next" data-es="Siguiente">Next</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="drawer-side z-50" :class="navOpen ? 'visible' : 'invisible lg:visible'">
+    <label for="admin-drawer" class="drawer-overlay" aria-label="Close menu"></label>
+    <aside class="admin-side min-h-full w-72 border-r border-base-300 bg-base-200" id="admin-nav">
+      <div class="flex h-full flex-col">
+        <div class="flex items-center justify-between gap-3 border-b border-base-300 p-4">
+          <a class="inline-flex items-center gap-2 font-display text-lg font-semibold" href="/index.html" aria-label="Gulf Standard">
+            <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+            <span>Gulf Standard</span>
+          </a>
+          <button type="button" class="btn btn-square btn-ghost btn-sm lg:hidden" @click="toggleNav()" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
+            <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <ul class="menu w-full flex-1 gap-1 p-3">
+          <li>
+            <a class="min-h-12" href="/admin/index.html" @click="navOpen = false">
+              <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Orders" data-es="Órdenes">Orders</span>
+            </a>
+          </li>
+          <li>
+            <a class="menu-active min-h-12" href="/admin/analytics.html" aria-current="page" @click="navOpen = false">
+              <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Analytics" data-es="Analítica">Analytics</span>
+            </a>
+          </li>
+          <li>
+            <span class="menu-disabled">
+              <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Facebook" data-es="Facebook">Facebook</span>
+              <span class="badge badge-ghost badge-sm" data-en="Coming next" data-es="Próximamente">Coming next</span>
+            </span>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false">
+              <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Settings" data-es="Ajustes">Settings</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false">
+              <i data-lucide="external-link" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="View the site" data-es="Ver el sitio">View the site</span>
+            </a>
+          </li>
+
+          <li x-show="preview" x-cloak data-preview-ui>
+            <a class="min-h-12" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener">
+              <i data-lucide="palette" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Want this design for your shop? See my portfolio" data-es="¿Quieres este diseño para tu taller? Mira mi portafolio">Want this design for your shop? See my portfolio</span>
+            </a>
+          </li>
+
+        </ul>
+
+        <div class="space-y-3 border-t border-base-300 p-3">
+          <div class="join" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+          </div>
+          <p class="truncate px-1 text-xs text-base-content/60" x-show="!preview" x-text="session.email"></p>
+          <button class="btn btn-ghost btn-sm w-full justify-start" type="button" @click="adminLogout()">
+            <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+            <span data-en="Sign out" data-es="Salir">Sign out</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="analytics-visitor-dialog" class="modal" x-ref="visitorDialog" @close="resetVisitor()" aria-labelledby="analytics-visitor-title">
+    <div class="modal-box flex max-h-[92svh] w-[calc(100%-1.5rem)] max-w-3xl flex-col overflow-hidden p-0">
+      <header class="flex items-start justify-between gap-3 border-b border-base-300 bg-base-200 p-4 sm:p-5">
+        <div class="min-w-0">
+          <p class="text-xs font-medium uppercase tracking-wide text-base-content/50" data-en="Visitor" data-es="Visitante">Visitor</p>
+          <h2 class="truncate font-display text-xl font-semibold tracking-tight" id="analytics-visitor-title">
+            <span class="tabular-nums" x-text="detailVisitor().ip_masked || '—'"></span>
+            <span class="ml-2 badge badge-sm align-middle" :class="detailVisitor().booked ? 'badge-success' : 'badge-ghost'" x-text="bookedLabel(detailVisitor().booked)"></span>
+          </h2>
+        </div>
+        <button type="button" class="btn btn-square btn-ghost btn-sm" @click="closeVisitor()" :aria-label="lang === 'es' ? 'Cerrar' : 'Close'">
+          <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+        <div class="space-y-3" x-show="visitorLoading" x-cloak aria-hidden="true">
+          <div class="skeleton h-28 w-full"></div>
+          <div class="skeleton h-20 w-full"></div>
+          <div class="skeleton h-20 w-full"></div>
+        </div>
+
+        <div class="alert alert-error" role="alert" x-show="visitorError && !visitorLoading" x-cloak>
+          <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          <span class="flex-1" data-en="Analytics did not load. Check your connection and try again." data-es="La analítica no cargó. Revisa tu conexión e inténtalo otra vez.">Analytics did not load. Check your connection and try again.</span>
+          <button type="button" class="btn btn-sm min-h-11" @click="openVisitor(selectedVisitor)" data-en="Try again" data-es="Inténtalo otra vez">Try again</button>
+        </div>
+
+        <div class="space-y-4" x-show="!visitorLoading && (visitorDetail || selectedVisitor)" x-cloak>
+          <section class="card border border-base-300 bg-base-100">
+            <div class="card-body p-0">
+              <table class="table table-sm">
+                <tbody>
+                  <tr><th class="w-36 text-base-content/60" x-text="label('tblIpMasked')"></th><td class="tabular-nums" x-text="detailVisitor().ip_masked || '—'"></td></tr>
+                  <tr><th class="text-base-content/60" x-text="label('tblLocation')"></th><td x-text="locationText(detailVisitor())"></td></tr>
+                  <tr><th class="text-base-content/60" x-text="label('tblDevice')"></th><td x-text="deviceLabel(detailVisitor().device)"></td></tr>
+                  <tr><th class="text-base-content/60" x-text="label('tblSource')"></th><td x-text="detailVisitor().source || '—'"></td></tr>
+                  <tr><th class="text-base-content/60" x-text="label('tblFirstSeen')"></th><td x-text="fmtDateTime(detailVisitor().first_seen)"></td></tr>
+                  <tr><th class="text-base-content/60" x-text="label('tblLastSeen')"></th><td x-text="fmtDateTime(detailVisitor().last_seen)"></td></tr>
+                  <tr><th class="text-base-content/60" x-text="label('tblPagesViewed')"></th><td class="tabular-nums" x-text="fmtInt(detailVisitor().pages_viewed)"></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card border border-base-300 bg-base-100">
+            <div class="card-body gap-3 p-4">
+              <h3 class="font-display text-lg font-semibold" data-en="Timeline" data-es="Historial">Timeline</h3>
+              <ul class="space-y-3">
+                <template x-for="(ev, i) in visitorEvents" :key="i">
+                  <li class="rounded-box border border-base-300 p-3">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                      <p class="font-medium" x-text="eventLabel(ev.event)"></p>
+                      <p class="text-xs tabular-nums text-base-content/50" x-text="fmtDateTime(ev.ts)"></p>
+                    </div>
+                    <p class="break-all pt-1 text-sm"><span class="text-base-content/50" x-text="label('tblPath')"></span>: <span x-text="ev.path || '—'"></span></p>
+                    <p class="pt-0.5 text-xs text-base-content/60" x-text="[ev.browser, ev.os, deviceLabel(ev.device)].filter(Boolean).join(' · ')"></p>
+                    <p class="pt-0.5 text-xs text-base-content/60" x-text="locationText(ev) + (ev.ip_masked ? ' · ' + ev.ip_masked : '')"></p>
+                    <div class="flex flex-wrap gap-1 pt-2" x-show="extraEntries(ev.extra).length">
+                      <template x-for="entry in extraEntries(ev.extra)" :key="entry.key">
+                        <span class="badge badge-ghost badge-sm"><span class="text-base-content/60" x-text="entry.key"></span>:&nbsp;<span x-text="entry.value"></span></span>
+                      </template>
+                    </div>
+                  </li>
+                </template>
+              </ul>
+              <p class="text-sm text-base-content/50" x-show="!visitorEvents.length" data-en="No events in this range." data-es="Sin eventos en este rango.">No events in this range.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button aria-label="Close">close</button>
+    </form>
+  </dialog>
+</div>
+
+<div class="admin-labels-data" hidden aria-hidden="true">
+  <span data-analytics-label="statsVisits" data-en="Visits" data-es="Visitas"></span>
+  <span data-analytics-label="statsVisitors" data-en="Unique visitors" data-es="Visitantes únicos"></span>
+  <span data-analytics-label="statsSessions" data-en="Sessions" data-es="Sesiones"></span>
+  <span data-analytics-label="statsBookings" data-en="Bookings" data-es="Reservas"></span>
+  <span data-analytics-label="statsConversion" data-en="Conversion" data-es="Conversión"></span>
+  <span data-analytics-label="statsChange" data-en="vs previous period" data-es="vs. período anterior"></span>
+  <span data-analytics-label="csvSection" data-en="Section" data-es="Sección"></span>
+  <span data-analytics-label="csvSummary" data-en="Summary" data-es="Resumen"></span>
+  <span data-analytics-label="csvTimeseries" data-en="Daily" data-es="Diario"></span>
+  <span data-analytics-label="csvGeo" data-en="Locations" data-es="Ubicaciones"></span>
+  <span data-analytics-label="csvSources" data-en="Sources" data-es="Fuentes"></span>
+  <span data-analytics-label="csvPages" data-en="Pages" data-es="Páginas"></span>
+  <span data-analytics-label="csvDevices" data-en="Devices" data-es="Dispositivos"></span>
+  <span data-analytics-label="csvVisitors" data-en="Visitors" data-es="Visitantes"></span>
+  <span data-analytics-label="csvDay" data-en="Day" data-es="Día"></span>
+  <span data-analytics-label="csvRange" data-en="Range" data-es="Rango"></span>
+  <span data-analytics-label="csvMetric" data-en="Metric" data-es="Métrica"></span>
+  <span data-analytics-label="csvValue" data-en="Value" data-es="Valor"></span>
+  <span data-analytics-label="rangeStart" data-en="From" data-es="Desde"></span>
+  <span data-analytics-label="rangeEnd" data-en="To" data-es="Hasta"></span>
+  <span data-analytics-label="tblCountry" data-en="Country" data-es="País"></span>
+  <span data-analytics-label="tblRegion" data-en="Region" data-es="Región"></span>
+  <span data-analytics-label="tblCity" data-en="City" data-es="Ciudad"></span>
+  <span data-analytics-label="tblLat" data-en="Latitude" data-es="Latitud"></span>
+  <span data-analytics-label="tblLng" data-en="Longitude" data-es="Longitud"></span>
+  <span data-analytics-label="tblSource" data-en="Source" data-es="Fuente"></span>
+  <span data-analytics-label="tblMedium" data-en="Medium" data-es="Medio"></span>
+  <span data-analytics-label="tblCampaign" data-en="Campaign" data-es="Campaña"></span>
+  <span data-analytics-label="tblPath" data-en="Page" data-es="Página"></span>
+  <span data-analytics-label="tblBrowser" data-en="Browser" data-es="Navegador"></span>
+  <span data-analytics-label="tblOs" data-en="Operating system" data-es="Sistema operativo"></span>
+  <span data-analytics-label="tblDevice" data-en="Device" data-es="Dispositivo"></span>
+  <span data-analytics-label="tblVisitorId" data-en="Visitor" data-es="Visitante"></span>
+  <span data-analytics-label="tblIpMasked" data-en="IP (masked)" data-es="IP (oculta)"></span>
+  <span data-analytics-label="tblLocation" data-en="Location" data-es="Ubicación"></span>
+  <span data-analytics-label="tblFirstSeen" data-en="First seen" data-es="Primera visita"></span>
+  <span data-analytics-label="tblLastSeen" data-en="Last seen" data-es="Última visita"></span>
+  <span data-analytics-label="tblPagesViewed" data-en="Pages viewed" data-es="Páginas vistas"></span>
+  <span data-analytics-label="tblBooked" data-en="Booked" data-es="Reservó"></span>
+  <span data-analytics-label="tblNotBooked" data-en="Not booked" data-es="Sin reserva"></span>
+  <span data-analytics-label="pageLabel" data-en="Page" data-es="Página"></span>
+
+  <span data-funnel-step="visit" data-en="Visit" data-es="Visita"></span>
+
+  <span data-funnel-step="quote_started" data-en="Quote started" data-es="Cotización iniciada"></span>
+
+  <span data-funnel-step="quote_result" data-en="Quote result" data-es="Resultado de cotización"></span>
+
+  <span data-funnel-step="booking_opened" data-en="Booking opened" data-es="Reserva abierta"></span>
+
+  <span data-funnel-step="booking_submitted" data-en="Booking submitted" data-es="Reserva enviada"></span>
+
+  <span data-funnel-step="confirmed" data-en="Confirmed" data-es="Confirmada"></span>
+
+  <span data-funnel-step="completed" data-en="Completed" data-es="Completada"></span>
+
+
+  <span data-event-label="pageview" data-en="Page view" data-es="Página vista"></span>
+
+  <span data-event-label="click_call" data-en="Call click" data-es="Clic de llamada"></span>
+
+  <span data-event-label="click_whatsapp" data-en="WhatsApp click" data-es="Clic de WhatsApp"></span>
+
+  <span data-event-label="quote_start" data-en="Quote started" data-es="Cotización iniciada"></span>
+
+  <span data-event-label="quote_result" data-en="Quote result" data-es="Resultado de cotización"></span>
+
+  <span data-event-label="booking_open" data-en="Booking opened" data-es="Reserva abierta"></span>
+
+  <span data-event-label="booking_submit" data-en="Booking submitted" data-es="Reserva enviada"></span>
+
+  <span data-event-label="track_lookup" data-en="Tracking lookup" data-es="Consulta de seguimiento"></span>
+
+
+  <span data-device-value="desktop" data-en="Desktop" data-es="Escritorio"></span>
+
+  <span data-device-value="mobile" data-en="Mobile" data-es="Móvil"></span>
+
+  <span data-device-value="tablet" data-en="Tablet" data-es="Tableta"></span>
+
+  <span data-device-value="other" data-en="Other" data-es="Otro"></span>
+
+
+  <span data-dow-index="0" data-en="Sunday" data-es="Domingo"></span>
+
+  <span data-dow-index="1" data-en="Monday" data-es="Lunes"></span>
+
+  <span data-dow-index="2" data-en="Tuesday" data-es="Martes"></span>
+
+  <span data-dow-index="3" data-en="Wednesday" data-es="Miércoles"></span>
+
+  <span data-dow-index="4" data-en="Thursday" data-es="Jueves"></span>
+
+  <span data-dow-index="5" data-en="Friday" data-es="Viernes"></span>
+
+  <span data-dow-index="6" data-en="Saturday" data-es="Sábado"></span>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+<script src="/js/preview-store.js" defer></script>
+<script src="/js/admin-data.js" defer></script>
+<script src="/js/admin.js" defer></script>
+
+<script src="/js/preview-analytics.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<script src="/js/admin-analytics.js" defer></script>
+
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
+<!-- Admin pages load no GSAP, Swiper or main.js. -->
+</body>
+</html>

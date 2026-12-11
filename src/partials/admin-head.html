@@ -73,6 +73,9 @@
   <link rel="stylesheet" href="/css/brand.css">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/admin.css">
+  {{#if page.map}}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  {{/if}}
 </head>
 <body class="min-h-svh bg-base-100 font-body text-base-content antialiased" x-data="adminApp" data-shop="{{shop.name}}" data-wa="{{contact.whatsappDigits}}" data-preview-enabled="{{preview.enabled}}" :class="{ 'overflow-hidden': navOpen || dialogOpen }" @keydown.escape.window="navOpen = false">
 <!-- Admin pages use absolute /css and /js paths because they live under /admin/. -->
