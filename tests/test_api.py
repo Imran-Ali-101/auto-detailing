@@ -876,6 +876,8 @@ def test_health_in_demo_mode_reports_demo_and_no_tables(
     monkeypatch.setenv("VERCEL_ENV", "production")
     monkeypatch.delenv("JWT_SECRET", raising=False)
     monkeypatch.delenv("VERCEL_GIT_COMMIT_SHA", raising=False)
+    for env_name in ("ANALYTICS_SALT", "CRON_SECRET", "META_CAPI_TOKEN", "GTM_API_SECRET"):
+        monkeypatch.delenv(env_name, raising=False)
 
     response = check(client.get("/api/health"), 200)
     body = response.json()
@@ -887,6 +889,10 @@ def test_health_in_demo_mode_reports_demo_and_no_tables(
         "SUPABASE_URL": False,
         "SUPABASE_SERVICE_ROLE_KEY": False,
         "JWT_SECRET": False,
+        "ANALYTICS_SALT": False,
+        "CRON_SECRET": False,
+        "META_CAPI_TOKEN": False,
+        "GTM_API_SECRET": False,
         "DEMO_MODE": "unset",
     }
     assert body["vercel_env"] == "production"
@@ -919,6 +925,9 @@ def test_health_live_probes_each_table_independently(
         "booking_events": True,
         "admins": False,
         "rate_limits": True,
+        "analytics_events": True,
+        "facebook_events": True,
+        "settings": True,
     }
     # Live, but no JWT secret and no admins table, so admin is not ready.
     assert body["admin_ready"] is False
@@ -948,6 +957,9 @@ def test_health_live_returns_false_booleans_when_probes_raise(
         "booking_events": False,
         "admins": False,
         "rate_limits": False,
+        "analytics_events": False,
+        "facebook_events": False,
+        "settings": False,
     }
     assert body["admin_ready"] is False
     assert "error" not in response.text.lower()
@@ -981,6 +993,8 @@ def test_health_preview_diagnostics_show_reason_live(
 
     fake, _ = make_fake_db(select=select)
     monkeypatch.setattr(index, "SupabaseClient", fake)
+    for env_name in ("ANALYTICS_SALT", "CRON_SECRET", "META_CAPI_TOKEN", "GTM_API_SECRET"):
+        monkeypatch.delenv(env_name, raising=False)
 
     response = check(client.get("/api/health"), 200)
     body = response.json()
@@ -991,6 +1005,10 @@ def test_health_preview_diagnostics_show_reason_live(
         "SUPABASE_URL": True,
         "SUPABASE_SERVICE_ROLE_KEY": True,
         "JWT_SECRET": False,
+        "ANALYTICS_SALT": False,
+        "CRON_SECRET": False,
+        "META_CAPI_TOKEN": False,
+        "GTM_API_SECRET": False,
         "DEMO_MODE": "unset",
     }
     assert body["vercel_env"] == "preview"
@@ -1101,6 +1119,48 @@ def test_health_never_leaks_secrets(
     body = response.json()
     assert body["env"]["SUPABASE_SERVICE_ROLE_KEY"] is True
     assert body["env"]["JWT_SECRET"] is True
+
+
+def test_health_integration_env_booleans_never_leak_values(
+    client: TestClient,
+    db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sentinels = {
+        "ANALYTICS_SALT": "sentinel-analytics-salt-111",
+        "CRON_SECRET": "sentinel-cron-secret-222",
+        "META_CAPI_TOKEN": "sentinel-meta-token-333",
+        "GTM_API_SECRET": "sentinel-gtm-secret-444",
+    }
+    fake, _ = make_fake_db(select=lambda table, params: [{"ok": 1}])
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+
+    for env_name in sentinels:
+        monkeypatch.delenv(env_name, raising=False)
+    unset = check(client.get("/api/health"), 200)
+    unset_body = unset.json()
+    for env_name in sentinels:
+        assert unset_body["env"][env_name] is False
+    # All seven probed tables appear as booleans in live mode.
+    assert set(unset_body["tables"]) == {
+        "bookings",
+        "booking_events",
+        "admins",
+        "rate_limits",
+        "analytics_events",
+        "facebook_events",
+        "settings",
+    }
+    assert all(unset_body["tables"].values())
+
+    for env_name, sentinel in sentinels.items():
+        monkeypatch.setenv(env_name, sentinel)
+    response = check(client.get("/api/health"), 200)
+    body = response.json()
+    for env_name, sentinel in sentinels.items():
+        assert body["env"][env_name] is True
+        assert sentinel not in response.text
+        assert sentinel[:-4] not in response.text  # no prefix leaks either
 
 
 def test_health_demo_mode_flag_reason_and_state(

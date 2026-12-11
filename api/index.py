@@ -247,7 +247,15 @@ BOT_UA_TOKENS = (
 )
 
 # Tables /api/health probes; order is stable so the payload is easy to read.
-HEALTH_TABLES = ("bookings", "booking_events", "admins", "rate_limits")
+HEALTH_TABLES = (
+    "bookings",
+    "booking_events",
+    "admins",
+    "rate_limits",
+    "analytics_events",
+    "facebook_events",
+    "settings",
+)
 
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 PHONE_RE = re.compile(r"^[0-9+\-(). ]+$")
@@ -672,6 +680,10 @@ def _health_diagnostics() -> dict[str, Any]:
             "SUPABASE_URL": bool(url),
             "SUPABASE_SERVICE_ROLE_KEY": bool(key),
             "JWT_SECRET": bool(_clean_env(os.environ.get("JWT_SECRET", ""))),
+            "ANALYTICS_SALT": bool(_clean_env(os.environ.get("ANALYTICS_SALT", ""))),
+            "CRON_SECRET": bool(_clean_env(os.environ.get("CRON_SECRET", ""))),
+            "META_CAPI_TOKEN": bool(_clean_env(os.environ.get("META_CAPI_TOKEN", ""))),
+            "GTM_API_SECRET": bool(_clean_env(os.environ.get("GTM_API_SECRET", ""))),
             "DEMO_MODE": demo_mode_state,
         },
         "vercel_env": _vercel_env(),
