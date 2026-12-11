@@ -751,7 +751,8 @@ const site = {
         "nav": {
           "orders": { "en": "Orders", "es": "Órdenes" },
           "analytics": { "en": "Analytics", "es": "Analítica" },
-          "facebook": { "en": "Facebook", "es": "Facebook" },
+          "facebook": { "en": "Facebook Pixel", "es": "Facebook Pixel" },
+          "gtm": { "en": "Google Tag Manager", "es": "Google Tag Manager" },
           "settings": { "en": "Settings", "es": "Ajustes" },
           "viewSite": { "en": "View the site", "es": "Ver el sitio" }
         },
@@ -1149,6 +1150,63 @@ const site = {
           "sendSuccess": { "en": "Sent to Meta.", "es": "Enviado a Meta." },
           "sendSimulated": { "en": "Simulated in preview. Nothing was sent to Meta.", "es": "Simulado en la vista previa. No se envió nada a Meta." },
           "sendFailed": { "en": "Sending did not finish. Check the results below and try again.", "es": "El envío no terminó. Revisa los resultados abajo e inténtalo otra vez." }
+        }
+      },
+      "gtm": {
+        "gtm": true,
+        "seo": { "title": "Google Tag Manager | Gulf Standard admin", "description": "Google Tag Manager and GA4 settings." },
+        "heading": { "en": "Google Tag Manager", "es": "Google Tag Manager" },
+        "intro": { "en": "Connect Google Tag Manager and GA4 so accepted analytics events still reach Google when a browser tag is blocked.", "es": "Conecta Google Tag Manager y GA4 para que los eventos de analítica aceptados lleguen a Google aunque un navegador bloquee la etiqueta." },
+        "sample": { "en": "Sample Google Tag Manager data. Nothing is sent to Google in preview.", "es": "Datos de ejemplo de Google Tag Manager. En la vista previa no se envía nada a Google." },
+        "error": { "en": "Google Tag Manager settings did not load. Check your connection and try again.", "es": "Los ajustes de Google Tag Manager no cargaron. Revisa tu conexión e inténtalo otra vez." },
+        "retry": { "en": "Try again", "es": "Inténtalo otra vez" },
+        "loading": { "en": "Loading Google Tag Manager settings…", "es": "Cargando ajustes de Google Tag Manager…" },
+        "connection": {
+          "title": { "en": "Connection", "es": "Conexión" },
+          "containerId": { "en": "Container ID", "es": "ID del contenedor" },
+          "serverUrl": { "en": "Server container URL", "es": "URL del contenedor del servidor" },
+          "measurementId": { "en": "Measurement ID", "es": "ID de medición" },
+          "apiSecret": { "en": "API secret", "es": "Secreto de API" },
+          "set": { "en": "set", "es": "configurado" },
+          "notSet": { "en": "not set", "es": "sin configurar" },
+          "hintContainer": { "en": "Add your Container ID in Settings below.", "es": "Agrega tu ID de contenedor en Ajustes abajo." },
+          "hintServer": { "en": "Server URL is optional. Without it, events go directly to Google Analytics.", "es": "La URL del servidor es opcional. Sin ella, los eventos van directo a Google Analytics." },
+          "hintMeasurement": { "en": "Add your Measurement ID in Settings below.", "es": "Agrega tu ID de medición en Ajustes abajo." },
+          "hintSecret": { "en": "Add GTM_API_SECRET in Vercel.", "es": "Agrega GTM_API_SECRET en Vercel." }
+        },
+        "settings": {
+          "title": { "en": "Settings", "es": "Ajustes" },
+          "intro": { "en": "These values tell the server where to forward accepted analytics events. The API secret never goes here.", "es": "Estos valores le dicen al servidor a dónde reenviar los eventos de analítica aceptados. El secreto de API nunca va aquí." },
+          "containerLabel": { "en": "Container ID", "es": "ID del contenedor" },
+          "containerHint": { "en": "From Google Tag Manager, like GTM-XXXXXXX. Leave empty to leave the browser tag off.", "es": "Desde Google Tag Manager, como GTM-XXXXXXX. Déjalo vacío para no cargar la etiqueta del navegador." },
+          "serverUrlLabel": { "en": "Server container URL", "es": "URL del contenedor del servidor" },
+          "serverUrlHint": { "en": "Optional. Leave empty to send directly to Google Analytics instead of through your server container.", "es": "Opcional. Déjalo vacío para enviar directo a Google Analytics en lugar de usar tu contenedor del servidor." },
+          "serverUrlPlaceholder": "https://gtm.example.com",
+          "measurementLabel": { "en": "Measurement ID", "es": "ID de medición" },
+          "measurementHint": { "en": "Your GA4 Measurement ID, like G-XXXXXXX.", "es": "Tu ID de medición de GA4, como G-XXXXXXX." },
+          "save": { "en": "Save settings", "es": "Guardar ajustes" },
+          "saving": { "en": "Saving…", "es": "Guardando…" },
+          "saved": { "en": "Settings saved.", "es": "Ajustes guardados." },
+          "saveError": { "en": "Settings did not save. Try again.", "es": "Los ajustes no se guardaron. Inténtalo otra vez." },
+          "invalidContainer": { "en": "Use a Container ID like GTM-XXXXXXX, or leave it empty.", "es": "Usa un ID de contenedor como GTM-XXXXXXX, o déjalo vacío." },
+          "invalidServerUrl": { "en": "Use an https URL with no spaces, or leave it empty.", "es": "Usa una URL https sin espacios, o déjala vacía." },
+          "invalidMeasurement": { "en": "Use a Measurement ID like G-XXXXXXX, or leave it empty.", "es": "Usa un ID de medición como G-XXXXXXX, o déjalo vacío." }
+        },
+        "test": {
+          "title": { "en": "Send a test event", "es": "Enviar un evento de prueba" },
+          "intro": { "en": "Send one sample event through the same path as real analytics events.", "es": "Envía un evento de ejemplo por la misma ruta que los eventos de analítica reales." },
+          "button": { "en": "Send test event", "es": "Enviar evento de prueba" },
+          "sending": { "en": "Sending test…", "es": "Enviando prueba…" },
+          "success": { "en": "Test event sent.", "es": "Evento de prueba enviado." },
+          "error": { "en": "The test event did not go through.", "es": "El evento de prueba no pasó." },
+          "transport": { "en": "Transport", "es": "Transporte" },
+          "status": { "en": "Status", "es": "Estado" }
+        },
+        "how": {
+          "title": { "en": "How it works", "es": "Cómo funciona" },
+          "consent": { "en": "The browser container loads only after a visitor accepts analytics, and never when the browser sends Global Privacy Control (GPC) or Do Not Track. With GPC or DNT, analytics stays off.", "es": "El contenedor del navegador solo carga después de que el visitante acepta la analítica, y nunca cuando el navegador envía Global Privacy Control (GPC) o Do Not Track. Con GPC o DNT, la analítica permanece desactivada." },
+          "forward": { "en": "Every accepted analytics event is also forwarded from the server to the GA4 Measurement Protocol: through your GTM server container when a server URL is set, or directly to google-analytics.com when it is not. That way, adblocked browser tags still deliver.", "es": "Cada evento de analítica aceptado también se reenvía desde el servidor al Measurement Protocol de GA4: a través de tu contenedor del servidor de GTM cuando hay una URL del servidor, o directo a google-analytics.com cuando no la hay. Así, las etiquetas bloqueadas en el navegador igual llegan." },
+          "privacy": { "en": "No full IP address or user agent is forwarded with these events.", "es": "No se reenvía la dirección IP completa ni el user agent con estos eventos." }
         }
       }
     }

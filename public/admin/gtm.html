@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en" data-theme="gulf">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      try {
+        var query = new URLSearchParams(window.location.search).get('lang');
+        var saved = null;
+        try { saved = window.localStorage.getItem('lang'); } catch (e) {}
+        var lang = query === 'es' || query === 'en'
+          ? query
+          : saved === 'es' || saved === 'en'
+            ? saved
+            : 'en';
+        root.lang = lang;
+        root.setAttribute('data-lang', lang);
+        if (lang !== 'en') {
+          root.classList.add('lang-pending');
+          window.setTimeout(function () { root.classList.remove('lang-pending'); }, 1200);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <meta name="robots" content="noindex">
+  <title>Google Tag Manager | Gulf Standard admin</title>
+  <meta name="description" content="Google Tag Manager and GA4 settings.">
+  <meta name="theme-color" content="#f1f2ec">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <!-- daisyUI 4.12.24 is the Tailwind 3 line; pinned and frozen on jsDelivr.
+       It loads before the Tailwind runtime so generated utilities can win. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@4.12.24/dist/styled.css">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/js/tailwind.config.js"></script>
+  <script>
+    /* The public reset in css/base.css is not loaded here, so the admin turns
+       Tailwind preflight back on and gives every bare border our hairline. */
+    tailwind.config.corePlugins.preflight = true;
+    tailwind.config.theme.extend.borderColor = Object.assign(
+      { DEFAULT: '#daddd3' },
+      tailwind.config.theme.extend.borderColor || {}
+    );
+    /* daisyUI's component classes need matching colour utilities. The values
+       stay CSS variables, so the one theme block is still the only palette. */
+    tailwind.config.theme.extend.colors = Object.assign({
+      primary: 'oklch(var(--p) / <alpha-value>)',
+      'primary-content': 'oklch(var(--pc) / <alpha-value>)',
+      secondary: 'oklch(var(--s) / <alpha-value>)',
+      'secondary-content': 'oklch(var(--sc) / <alpha-value>)',
+      accent: 'oklch(var(--a) / <alpha-value>)',
+      'accent-content': 'oklch(var(--ac) / <alpha-value>)',
+      neutral: 'oklch(var(--n) / <alpha-value>)',
+      'neutral-content': 'oklch(var(--nc) / <alpha-value>)',
+      'base-100': 'oklch(var(--b1) / <alpha-value>)',
+      'base-200': 'oklch(var(--b2) / <alpha-value>)',
+      'base-300': 'oklch(var(--b3) / <alpha-value>)',
+      'base-content': 'oklch(var(--bc) / <alpha-value>)',
+      info: 'oklch(var(--in) / <alpha-value>)',
+      'info-content': 'oklch(var(--inc) / <alpha-value>)',
+      success: 'oklch(var(--su) / <alpha-value>)',
+      'success-content': 'oklch(var(--suc) / <alpha-value>)',
+      warning: 'oklch(var(--wa) / <alpha-value>)',
+      'warning-content': 'oklch(var(--wac) / <alpha-value>)',
+      error: 'oklch(var(--er) / <alpha-value>)',
+      'error-content': 'oklch(var(--erc) / <alpha-value>)'
+    }, tailwind.config.theme.extend.colors || {});
+  </script>
+  <link rel="stylesheet" href="/css/brand.css">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/admin.css">
+
+</head>
+<body class="min-h-svh bg-base-100 font-body text-base-content antialiased" x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" data-preview-enabled="true" :class="{ 'overflow-hidden': navOpen || dialogOpen }" @keydown.escape.window="navOpen = false">
+<!-- Admin pages use absolute /css and /js paths because they live under /admin/. -->
+
+<div id="admin-preview-banner" class="border-b border-warning/40 bg-warning/15 px-3 py-2 sm:px-4 lg:px-6" x-show="preview" x-cloak data-preview-ui>
+  <div class="mx-auto flex max-w-[1400px] flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+    <p class="flex-1 text-sm leading-snug">
+      <span class="badge badge-secondary badge-sm mr-1 align-middle" :aria-label="lang === 'es' ? 'Datos de ejemplo' : 'Preview data'">PREVIEW</span>
+      <span data-en="Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database." data-es="Panel de ejemplo. Todo aquí son datos de ejemplo. Los cambios se guardan solo en este navegador. Entra como admin para ver tu base de datos real.">Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database.</span>
+    </p>
+    <div class="flex shrink-0 gap-2">
+      <button type="button" class="btn sm:btn-sm" @click="resetPreview()" data-en="Reset sample data" data-es="Reiniciar datos de ejemplo">Reset sample data</button>
+      <button type="button" class="btn btn-primary sm:btn-sm" @click="previewSignIn()" data-en="Sign in" data-es="Entrar">Sign in</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="admin-preview-welcome" class="modal" x-ref="previewWelcome" aria-labelledby="preview-welcome-title" data-preview-ui>
+  <div class="modal-box max-w-lg">
+    <h2 id="preview-welcome-title" class="font-display text-2xl font-medium tracking-tight" data-en="Welcome to the preview" data-es="Bienvenido al panel de ejemplo">Welcome to the preview</h2>
+    <p class="mt-3 text-sm leading-relaxed text-base-content/70" data-en="This is a sample detailing dashboard with made-up orders. Try changing a status, adding a note or resetting the data. Everything stays in this browser." data-es="Este es un panel de ejemplo con órdenes inventadas. Prueba cambiar un estado, agregar una nota o reiniciar los datos. Todo se queda en este navegador.">This is a sample detailing dashboard with made-up orders. Try changing a status, adding a note or resetting the data. Everything stays in this browser.</p>
+    <div class="modal-action flex-col gap-2 sm:flex-row">
+      <a class="btn btn-outline min-h-11" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener" data-en="Visit portfolio" data-es="Ver mi portafolio">Visit portfolio</a>
+      <button type="button" class="btn btn-primary min-h-11" @click="closePreviewWelcome()" data-en="Explore the preview" data-es="Explorar el ejemplo">Explore the preview</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button aria-label="Close">close</button>
+  </form>
+</dialog>
+
+<span hidden data-preview-message="password" data-en="Not available in the preview" data-es="No disponible en el ejemplo"></span>
+
+
+
+<div class="drawer lg:drawer-open" data-admin-page="gtm" x-data="gtmPage">
+  <input id="admin-drawer" type="checkbox" class="drawer-toggle" x-model="navOpen">
+
+  <div class="drawer-content flex min-h-svh min-w-0 flex-col">
+    <header class="navbar z-40 min-h-16 gap-2 border-b border-base-300 bg-base-100/95 px-3 backdrop-blur sm:px-4 lg:px-6" :class="preview ? 'relative' : 'sticky top-0'">
+      <button class="btn btn-square btn-ghost lg:hidden" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
+        <i data-lucide="menu" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
+      </button>
+
+      <div class="min-w-0 flex-1">
+        <h1 class="truncate font-display text-lg font-semibold tracking-tight sm:text-xl" data-en="Google Tag Manager" data-es="Google Tag Manager">Google Tag Manager</h1>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-2">
+        <span class="admin-mode-badge badge gap-1.5" x-show="preview || health.loaded" x-cloak :class="preview ? 'border-secondary/40 bg-secondary/10 text-secondary' : (health.mode === 'demo' ? 'border-base-300 bg-base-200 text-base-content/70' : 'border-primary/30 bg-primary/10 text-primary')" :aria-label="preview ? (lang === 'es' ? 'Datos de ejemplo' : 'Preview data') : (health.mode === 'demo' ? (lang === 'es' ? 'Datos de demostración' : 'Demo data') : (lang === 'es' ? 'Datos en vivo' : 'Live data'))">
+          <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
+          <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
+        </span>
+
+        <button class="btn btn-square btn-ghost" type="button" @click="loadAll()" :disabled="loading" :aria-label="lang === 'es' ? 'Actualizar' : 'Refresh'">
+          <span class="inline-flex" :class="loading ? 'animate-spin' : ''">
+            <i data-lucide="refresh-cw" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only" data-en="Refresh" data-es="Actualizar">Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 space-y-4 p-3 sm:p-4 lg:p-6">
+      <p class="text-sm text-base-content/60" data-en="Connect Google Tag Manager and GA4 so accepted analytics events still reach Google when a browser tag is blocked." data-es="Conecta Google Tag Manager y GA4 para que los eventos de analítica aceptados lleguen a Google aunque un navegador bloquee la etiqueta.">Connect Google Tag Manager and GA4 so accepted analytics events still reach Google when a browser tag is blocked.</p>
+
+      <div class="alert alert-info items-start text-sm" x-show="isPreview" x-cloak role="note">
+        <i data-lucide="info" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="flex-1" data-en="Sample Google Tag Manager data. Nothing is sent to Google in preview." data-es="Datos de ejemplo de Google Tag Manager. En la vista previa no se envía nada a Google.">Sample Google Tag Manager data. Nothing is sent to Google in preview.</span>
+      </div>
+
+      <div class="alert alert-error" x-show="error && !loading" x-cloak role="alert">
+        <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="flex-1" data-en="Google Tag Manager settings did not load. Check your connection and try again." data-es="Los ajustes de Google Tag Manager no cargaron. Revisa tu conexión e inténtalo otra vez.">Google Tag Manager settings did not load. Check your connection and try again.</span>
+        <button type="button" class="btn btn-sm min-h-11" @click="loadAll()" data-en="Try again" data-es="Inténtalo otra vez">Try again</button>
+      </div>
+
+      <section class="card border border-base-300 bg-base-200 shadow-sm">
+        <div class="card-body gap-3 p-3 sm:p-4">
+          <h2 class="font-display text-base font-semibold" data-en="Connection" data-es="Conexión">Connection</h2>
+
+          <div class="skeleton h-28 w-full" x-show="loading && !settingsLoaded" x-cloak aria-hidden="true"></div>
+
+          <div class="space-y-3" x-show="settingsLoaded" x-cloak>
+            <dl class="grid gap-2 text-sm sm:grid-cols-2">
+              <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                <dt class="text-base-content/60" data-en="Container ID" data-es="ID del contenedor">Container ID</dt>
+                <dd class="break-all pt-1 font-medium" x-text="connectionValue('container_id')"></dd>
+              </div>
+              <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                <dt class="text-base-content/60" data-en="Server container URL" data-es="URL del contenedor del servidor">Server container URL</dt>
+                <dd class="break-all pt-1 font-medium" x-text="connectionValue('server_url')"></dd>
+              </div>
+              <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                <dt class="text-base-content/60" data-en="Measurement ID" data-es="ID de medición">Measurement ID</dt>
+                <dd class="break-all pt-1 font-medium" x-text="connectionValue('measurement_id')"></dd>
+              </div>
+              <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                <dt class="text-base-content/60" data-en="API secret" data-es="Secreto de API">API secret</dt>
+                <dd class="pt-1 font-medium"><span class="font-mono">GTM_API_SECRET:</span> <span x-text="apiSecretIsSet() ? label('set') : label('notSet')"></span></dd>
+              </div>
+            </dl>
+
+            <div class="space-y-2">
+              <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="!settings.container_id" x-cloak>
+                <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                <span data-en="Add your Container ID in Settings below." data-es="Agrega tu ID de contenedor en Ajustes abajo.">Add your Container ID in Settings below.</span>
+              </p>
+              <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="!settings.server_url" x-cloak>
+                <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                <span data-en="Server URL is optional. Without it, events go directly to Google Analytics." data-es="La URL del servidor es opcional. Sin ella, los eventos van directo a Google Analytics.">Server URL is optional. Without it, events go directly to Google Analytics.</span>
+              </p>
+              <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="!settings.measurement_id" x-cloak>
+                <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                <span data-en="Add your Measurement ID in Settings below." data-es="Agrega tu ID de medición en Ajustes abajo.">Add your Measurement ID in Settings below.</span>
+              </p>
+              <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="!apiSecretIsSet()" x-cloak>
+                <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                <span data-en="Add GTM_API_SECRET in Vercel." data-es="Agrega GTM_API_SECRET en Vercel.">Add GTM_API_SECRET in Vercel.</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card border border-base-300 bg-base-200 shadow-sm">
+        <div class="card-body gap-4 p-3 sm:p-4">
+          <div class="min-w-0">
+            <h2 class="font-display text-base font-semibold" data-en="Settings" data-es="Ajustes">Settings</h2>
+            <p class="pt-1 text-sm text-base-content/60" data-en="These values tell the server where to forward accepted analytics events. The API secret never goes here." data-es="Estos valores le dicen al servidor a dónde reenviar los eventos de analítica aceptados. El secreto de API nunca va aquí.">These values tell the server where to forward accepted analytics events. The API secret never goes here.</p>
+          </div>
+
+          <div class="skeleton h-56 w-full" x-show="loading && !settingsLoaded" x-cloak aria-hidden="true"></div>
+
+          <form class="flex flex-col gap-4" @submit.prevent="saveSettings()" novalidate x-show="settingsLoaded" x-cloak>
+            <label class="form-control w-full">
+              <span class="label-text pb-1.5 font-medium" data-en="Container ID" data-es="ID del contenedor">Container ID</span>
+              <input id="gtm-container-id" class="input input-bordered min-h-12 w-full" type="text" autocomplete="off" spellcheck="false" placeholder="GTM-XXXXXXX" x-model="form.container_id">
+              <span class="label-text-alt pt-1.5 text-base-content/60" data-en="From Google Tag Manager, like GTM-XXXXXXX. Leave empty to leave the browser tag off." data-es="Desde Google Tag Manager, como GTM-XXXXXXX. Déjalo vacío para no cargar la etiqueta del navegador.">From Google Tag Manager, like GTM-XXXXXXX. Leave empty to leave the browser tag off.</span>
+              <span class="pt-1.5 text-sm text-error" role="alert" x-show="formErrors.container_id" x-cloak x-text="label(formErrors.container_id)"></span>
+            </label>
+
+            <label class="form-control w-full">
+              <span class="label-text pb-1.5 font-medium" data-en="Server container URL" data-es="URL del contenedor del servidor">Server container URL</span>
+              <input id="gtm-server-url" class="input input-bordered min-h-12 w-full" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://gtm.example.com" x-model="form.server_url">
+              <span class="label-text-alt pt-1.5 text-base-content/60" data-en="Optional. Leave empty to send directly to Google Analytics instead of through your server container." data-es="Opcional. Déjalo vacío para enviar directo a Google Analytics en lugar de usar tu contenedor del servidor.">Optional. Leave empty to send directly to Google Analytics instead of through your server container.</span>
+              <span class="pt-1.5 text-sm text-error" role="alert" x-show="formErrors.server_url" x-cloak x-text="label(formErrors.server_url)"></span>
+            </label>
+
+            <label class="form-control w-full">
+              <span class="label-text pb-1.5 font-medium" data-en="Measurement ID" data-es="ID de medición">Measurement ID</span>
+              <input id="gtm-measurement-id" class="input input-bordered min-h-12 w-full" type="text" autocomplete="off" spellcheck="false" placeholder="G-XXXXXXX" x-model="form.measurement_id">
+              <span class="label-text-alt pt-1.5 text-base-content/60" data-en="Your GA4 Measurement ID, like G-XXXXXXX." data-es="Tu ID de medición de GA4, como G-XXXXXXX.">Your GA4 Measurement ID, like G-XXXXXXX.</span>
+              <span class="pt-1.5 text-sm text-error" role="alert" x-show="formErrors.measurement_id" x-cloak x-text="label(formErrors.measurement_id)"></span>
+            </label>
+
+            <p class="alert text-sm" :class="settingsMessageError ? 'alert-error' : 'alert-success'" x-show="settingsMessage" x-cloak role="status" x-text="settingsMessage"></p>
+
+            <button type="submit" class="btn btn-primary min-h-12 sm:self-start sm:px-8" :disabled="savingSettings">
+              <span class="loading loading-spinner loading-sm" x-show="savingSettings" x-cloak aria-hidden="true"></span>
+              <span x-show="!savingSettings" data-en="Save settings" data-es="Guardar ajustes">Save settings</span>
+              <span x-show="savingSettings" x-cloak data-en="Saving…" data-es="Guardando…">Saving…</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section class="card border border-base-300 bg-base-200 shadow-sm">
+        <div class="card-body gap-3 p-3 sm:p-4">
+          <div class="min-w-0">
+            <h2 class="font-display text-base font-semibold" data-en="Send a test event" data-es="Enviar un evento de prueba">Send a test event</h2>
+            <p class="pt-1 text-sm text-base-content/60" data-en="Send one sample event through the same path as real analytics events." data-es="Envía un evento de ejemplo por la misma ruta que los eventos de analítica reales.">Send one sample event through the same path as real analytics events.</p>
+          </div>
+          <button type="button" class="btn btn-outline min-h-12 sm:self-start sm:px-8" @click="sendTestEvent()" :disabled="testSending">
+            <span class="loading loading-spinner loading-sm" x-show="testSending" x-cloak aria-hidden="true"></span>
+            <span x-show="!testSending" data-en="Send test event" data-es="Enviar evento de prueba">Send test event</span>
+            <span x-show="testSending" x-cloak data-en="Sending test…" data-es="Enviando prueba…">Sending test…</span>
+          </button>
+          <p class="alert text-sm" :class="testResultError ? 'alert-error' : 'alert-success'" x-show="testResult" x-cloak role="status" x-text="testResult"></p>
+        </div>
+      </section>
+
+      <section class="card border border-base-300 bg-base-200 shadow-sm">
+        <div class="card-body gap-3 p-3 sm:p-4">
+          <h2 class="font-display text-base font-semibold" data-en="How it works" data-es="Cómo funciona">How it works</h2>
+          <p class="text-sm leading-relaxed text-base-content/70" data-en="The browser container loads only after a visitor accepts analytics, and never when the browser sends Global Privacy Control (GPC) or Do Not Track. With GPC or DNT, analytics stays off." data-es="El contenedor del navegador solo carga después de que el visitante acepta la analítica, y nunca cuando el navegador envía Global Privacy Control (GPC) o Do Not Track. Con GPC o DNT, la analítica permanece desactivada.">The browser container loads only after a visitor accepts analytics, and never when the browser sends Global Privacy Control (GPC) or Do Not Track. With GPC or DNT, analytics stays off.</p>
+          <p class="text-sm leading-relaxed text-base-content/70" data-en="Every accepted analytics event is also forwarded from the server to the GA4 Measurement Protocol: through your GTM server container when a server URL is set, or directly to google-analytics.com when it is not. That way, adblocked browser tags still deliver." data-es="Cada evento de analítica aceptado también se reenvía desde el servidor al Measurement Protocol de GA4: a través de tu contenedor del servidor de GTM cuando hay una URL del servidor, o directo a google-analytics.com cuando no la hay. Así, las etiquetas bloqueadas en el navegador igual llegan.">Every accepted analytics event is also forwarded from the server to the GA4 Measurement Protocol: through your GTM server container when a server URL is set, or directly to google-analytics.com when it is not. That way, adblocked browser tags still deliver.</p>
+          <p class="text-sm leading-relaxed text-base-content/70" data-en="No full IP address or user agent is forwarded with these events." data-es="No se reenvía la dirección IP completa ni el user agent con estos eventos.">No full IP address or user agent is forwarded with these events.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-side z-50" :class="navOpen ? 'visible' : 'invisible lg:visible'">
+    <label for="admin-drawer" class="drawer-overlay" aria-label="Close menu"></label>
+    <aside class="admin-side min-h-full w-72 border-r border-base-300 bg-base-200" id="admin-nav">
+      <div class="flex h-full flex-col">
+        <div class="flex items-center justify-between gap-3 border-b border-base-300 p-4">
+          <a class="inline-flex items-center gap-2 font-display text-lg font-semibold" href="/index.html" aria-label="Gulf Standard">
+            <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+            <span>Gulf Standard</span>
+          </a>
+          <button type="button" class="btn btn-square btn-ghost btn-sm lg:hidden" @click="toggleNav()" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
+            <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <ul class="menu w-full flex-1 gap-1 p-3">
+          <li>
+            <a class="min-h-12" href="/admin/index.html" @click="navOpen = false">
+              <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Orders" data-es="Órdenes">Orders</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/analytics.html" @click="navOpen = false">
+              <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Analytics" data-es="Analítica">Analytics</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/facebook.html" @click="navOpen = false">
+              <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Facebook Pixel" data-es="Facebook Pixel">Facebook Pixel</span>
+            </a>
+          </li>
+          <li>
+            <a class="menu-active min-h-12" href="/admin/gtm.html" aria-current="page" @click="navOpen = false">
+              <i data-lucide="tag" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Google Tag Manager" data-es="Google Tag Manager">Google Tag Manager</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false">
+              <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Settings" data-es="Ajustes">Settings</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false">
+              <i data-lucide="external-link" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="View the site" data-es="Ver el sitio">View the site</span>
+            </a>
+          </li>
+
+          <li x-show="preview" x-cloak data-preview-ui>
+            <a class="min-h-12" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener">
+              <i data-lucide="palette" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Want this design for your shop? See my portfolio" data-es="¿Quieres este diseño para tu taller? Mira mi portafolio">Want this design for your shop? See my portfolio</span>
+            </a>
+          </li>
+
+        </ul>
+
+        <div class="space-y-3 border-t border-base-300 p-3">
+          <div class="join" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+          </div>
+          <p class="truncate px-1 text-xs text-base-content/60" x-show="!preview" x-text="session.email"></p>
+          <button class="btn btn-ghost btn-sm w-full justify-start" type="button" @click="adminLogout()">
+            <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+            <span data-en="Sign out" data-es="Salir">Sign out</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="admin-labels-data" hidden aria-hidden="true">
+  <span data-gtm-label="set" data-en="set" data-es="configurado"></span>
+  <span data-gtm-label="notSet" data-en="not set" data-es="sin configurar"></span>
+  <span data-gtm-label="settingsSaved" data-en="Settings saved." data-es="Ajustes guardados."></span>
+  <span data-gtm-label="settingsError" data-en="Settings did not save. Try again." data-es="Los ajustes no se guardaron. Inténtalo otra vez."></span>
+  <span data-gtm-label="invalidContainer" data-en="Use a Container ID like GTM-XXXXXXX, or leave it empty." data-es="Usa un ID de contenedor como GTM-XXXXXXX, o déjalo vacío."></span>
+  <span data-gtm-label="invalidServerUrl" data-en="Use an https URL with no spaces, or leave it empty." data-es="Usa una URL https sin espacios, o déjala vacía."></span>
+  <span data-gtm-label="invalidMeasurement" data-en="Use a Measurement ID like G-XXXXXXX, or leave it empty." data-es="Usa un ID de medición como G-XXXXXXX, o déjalo vacío."></span>
+  <span data-gtm-label="testSuccess" data-en="Test event sent." data-es="Evento de prueba enviado."></span>
+  <span data-gtm-label="testError" data-en="The test event did not go through." data-es="El evento de prueba no pasó."></span>
+  <span data-gtm-label="transportLabel" data-en="Transport" data-es="Transporte"></span>
+  <span data-gtm-label="statusLabel" data-en="Status" data-es="Estado"></span>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+
+
+<script src="/js/preview-gtm.js" defer></script>
+
+<script src="/js/preview-store.js" defer></script>
+<script src="/js/admin-data.js" defer></script>
+<script src="/js/admin.js" defer></script>
+
+
+
+<script src="/js/admin-gtm.js" defer></script>
+
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
+<!-- Admin pages load no GSAP, Swiper or main.js. -->
+</body>
+</html>

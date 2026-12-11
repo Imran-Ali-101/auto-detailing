@@ -197,6 +197,28 @@
         method: 'DELETE',
         headers: { 'X-Admin-Action': '1' }
       });
+    },
+    gtmSettings: function () {
+      return requestJson('/api/admin/gtm/settings', { method: 'GET' });
+    },
+    gtmSaveSettings: function (payload) {
+      var body = payload || {};
+      return requestJson('/api/admin/gtm/settings', {
+        method: 'PUT',
+        headers: { 'X-Admin-Action': '1' },
+        body: JSON.stringify({
+          container_id: body.container_id || '',
+          server_url: body.server_url || '',
+          measurement_id: body.measurement_id || ''
+        })
+      });
+    },
+    gtmTest: function () {
+      return requestJson('/api/admin/gtm/test', {
+        method: 'POST',
+        headers: { 'X-Admin-Action': '1' },
+        body: JSON.stringify({})
+      });
     }
   };
 
@@ -616,6 +638,16 @@
     return { pixel_id: '123456789012345', mode: 'manual', test_event_code: '' };
   }
 
+  function gtmPreviewSettings() {
+    if (store && typeof store.gtmSettings === 'function') return store.gtmSettings();
+    return {
+      container_id: 'GTM-XXXXXXX',
+      server_url: '',
+      measurement_id: 'G-XXXXXXX',
+      api_secret_set: true
+    };
+  }
+
   function fbHashSample(value) {
     /* Preview-only sample hash placeholder (not a real SHA-256). */
     var raw = String(value || '');
@@ -863,6 +895,45 @@
         ? store.facebookClearMatchData(bookingId)
         : { ok: false, error: 'not_found', status: 404 };
       return Promise.resolve(previewResult(result));
+    },
+    gtmSettings: function () {
+      var settings = gtmPreviewSettings();
+      return Promise.resolve(previewResult({
+        ok: true,
+        container_id: settings.container_id || '',
+        server_url: settings.server_url || '',
+        measurement_id: settings.measurement_id || '',
+        api_secret_set: settings.api_secret_set !== false
+      }));
+    },
+    gtmSaveSettings: function (payload) {
+      var body = payload || {};
+      var saved = (store && typeof store.gtmSaveSettings === 'function')
+        ? store.gtmSaveSettings({
+            container_id: body.container_id || '',
+            server_url: body.server_url || '',
+            measurement_id: body.measurement_id || ''
+          })
+        : {
+            container_id: body.container_id || '',
+            server_url: body.server_url || '',
+            measurement_id: body.measurement_id || '',
+            api_secret_set: true
+          };
+      return Promise.resolve(previewResult({
+        ok: true,
+        container_id: saved.container_id || '',
+        server_url: saved.server_url || '',
+        measurement_id: saved.measurement_id || '',
+        api_secret_set: saved.api_secret_set !== false
+      }));
+    },
+    gtmTest: function () {
+      var result = { ok: true, transport: 'server', status: 204 };
+      if (store && typeof store.gtmRecordTest === 'function') {
+        store.gtmRecordTest({ transport: 'server', status: 204, ts: new Date().toISOString() });
+      }
+      return Promise.resolve(previewResult(result));
     }
   };
 
@@ -902,6 +973,9 @@
     fbSettings: function () { return call('fbSettings'); },
     fbSaveSettings: function (payload) { return call('fbSaveSettings', [payload]); },
     fbChecklist: function () { return call('fbChecklist'); },
-    fbDeleteMatchData: function (bookingId) { return call('fbDeleteMatchData', [bookingId]); }
+    fbDeleteMatchData: function (bookingId) { return call('fbDeleteMatchData', [bookingId]); },
+    gtmSettings: function () { return call('gtmSettings'); },
+    gtmSaveSettings: function (payload) { return call('gtmSaveSettings', [payload]); },
+    gtmTest: function () { return call('gtmTest'); }
   };
 })();

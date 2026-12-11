@@ -8,7 +8,7 @@
  *   gs_preview_v1 = {
  *     version: 1,
  *     seededAt, updatedAt,
- *     sections: { orders: { items, events }, analytics: {}, facebook: {}, settings: {} }
+ *     sections: { orders: { items, events }, analytics: {}, facebook: {}, gtm: {}, settings: {} }
  *   }
  *
  * Nothing here talks to the API. Real tracking codes never read this store.
@@ -90,7 +90,7 @@
   }
 
   function emptySections() {
-    return { orders: { items: [], events: {} }, analytics: { seededAt: null, events: [] }, facebook: {}, settings: {} };
+    return { orders: { items: [], events: {} }, analytics: { seededAt: null, events: [] }, facebook: {}, gtm: {}, settings: {} };
   }
 
   /* Migration path: keep orders written by an older flat shape, and fill any
@@ -105,7 +105,7 @@
         version: VERSION,
         seededAt: store.seededAt || new Date().toISOString(),
         updatedAt: store.updatedAt || new Date().toISOString(),
-        sections: { orders: { items: legacyItems, events: store.events && typeof store.events === 'object' ? store.events : {} }, analytics: {}, facebook: {}, settings: {} }
+        sections: { orders: { items: legacyItems, events: store.events && typeof store.events === 'object' ? store.events : {} }, analytics: {}, facebook: {}, gtm: {}, settings: {} }
       };
     }
     var defaults = emptySections();
@@ -127,6 +127,8 @@
     }
     /* Fill facebook on migration when empty and helper is present */
     ensureFacebook(store);
+    /* Fill gtm on migration when missing and helper is present */
+    ensureGtm(store);
     store.version = VERSION;
     return store;
   }
@@ -245,6 +247,48 @@
     return false;
   }
 
+  function gtmDefaultSettings() {
+    return { container_id: 'GTM-XXXXXXX', server_url: '', measurement_id: 'G-XXXXXXX' };
+  }
+
+  function seedGtm(sections, now) {
+    if (window.GulfPreviewGtm && typeof window.GulfPreviewGtm.seed === 'function') {
+      var seeded = window.GulfPreviewGtm.seed(now) || {};
+      sections.gtm = {
+        seededAt: new Date().toISOString(),
+        settings: seeded.settings || gtmDefaultSettings(),
+        apiSecretSet: true,
+        lastTest: null
+      };
+    }
+  }
+
+  var _seedingGtm = false;
+  function ensureGtm(store) {
+    if (!store.sections.gtm || typeof store.sections.gtm !== 'object') {
+      store.sections.gtm = {};
+    }
+    var gtm = store.sections.gtm;
+    var missing = !gtm.settings || typeof gtm.settings !== 'object';
+    if (missing && !_seedingGtm && window.GulfPreviewGtm && typeof window.GulfPreviewGtm.seed === 'function') {
+      _seedingGtm = true;
+      try {
+        seedGtm(store.sections, new Date());
+        write(store);
+      } finally {
+        _seedingGtm = false;
+      }
+      return true;
+    }
+    if (missing) gtm.settings = gtmDefaultSettings();
+    if (typeof gtm.settings.container_id !== 'string') gtm.settings.container_id = '';
+    if (typeof gtm.settings.server_url !== 'string') gtm.settings.server_url = '';
+    if (typeof gtm.settings.measurement_id !== 'string') gtm.settings.measurement_id = '';
+    if (typeof gtm.apiSecretSet !== 'boolean') gtm.apiSecretSet = true;
+    if (!Object.prototype.hasOwnProperty.call(gtm, 'lastTest')) gtm.lastTest = null;
+    return false;
+  }
+
   function seed() {
     var now = new Date();
     var sections = emptySections();
@@ -257,6 +301,8 @@
     seedAnalytics(sections, now);
     /* Seed facebook events if the helper is available */
     seedFacebook(sections, now);
+    /* Seed gtm settings if the helper is available */
+    seedGtm(sections, now);
     var store = {
       version: VERSION,
       seededAt: new Date().toISOString(),
@@ -571,6 +617,49 @@
     return { ok: true, booking_id: found.booking_id };
   }
 
+  function gtmSection() {
+    var store = read();
+    ensureGtm(store);
+    return store.sections.gtm;
+  }
+
+  function gtmSettings() {
+    var section = gtmSection();
+    var settings = section.settings || {};
+    return clone({
+      container_id: typeof settings.container_id === 'string' ? settings.container_id : '',
+      server_url: typeof settings.server_url === 'string' ? settings.server_url : '',
+      measurement_id: typeof settings.measurement_id === 'string' ? settings.measurement_id : '',
+      api_secret_set: section.apiSecretSet !== false
+    });
+  }
+
+  function gtmSaveSettings(patch) {
+    var store = read();
+    ensureGtm(store);
+    var section = store.sections.gtm;
+    var next = patch || {};
+    if (!section.settings || typeof section.settings !== 'object') {
+      section.settings = gtmDefaultSettings();
+    }
+    if (Object.prototype.hasOwnProperty.call(next, 'container_id')) section.settings.container_id = String(next.container_id || '').trim();
+    if (Object.prototype.hasOwnProperty.call(next, 'server_url')) section.settings.server_url = String(next.server_url || '').trim();
+    if (Object.prototype.hasOwnProperty.call(next, 'measurement_id')) section.settings.measurement_id = String(next.measurement_id || '').trim();
+    write(store);
+    return gtmSettings();
+  }
+
+  function gtmRecordTest(test) {
+    var store = read();
+    ensureGtm(store);
+    var section = store.sections.gtm;
+    var row = clone(test || {});
+    if (!row.ts) row.ts = new Date().toISOString();
+    section.lastTest = row;
+    write(store);
+    return clone(row);
+  }
+
   window.GulfPreviewStore = {
     KEY: KEY,
     VERSION: VERSION,
@@ -592,6 +681,9 @@
     facebookSaveSettings: facebookSaveSettings,
     facebookAppendEvent: facebookAppendEvent,
     facebookMarkSent: facebookMarkSent,
-    facebookClearMatchData: facebookClearMatchData
+    facebookClearMatchData: facebookClearMatchData,
+    gtmSettings: gtmSettings,
+    gtmSaveSettings: gtmSaveSettings,
+    gtmRecordTest: gtmRecordTest
   };
 })();

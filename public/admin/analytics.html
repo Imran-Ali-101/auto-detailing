@@ -623,11 +623,16 @@
             </a>
           </li>
           <li>
-            <span class="menu-disabled">
+            <a class="min-h-12" href="/admin/facebook.html" @click="navOpen = false">
               <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span data-en="Facebook" data-es="Facebook">Facebook</span>
-              <span class="badge badge-ghost badge-sm" data-en="Coming next" data-es="Próximamente">Coming next</span>
-            </span>
+              <span data-en="Facebook Pixel" data-es="Facebook Pixel">Facebook Pixel</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/gtm.html" @click="navOpen = false">
+              <i data-lucide="tag" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Google Tag Manager" data-es="Google Tag Manager">Google Tag Manager</span>
+            </a>
           </li>
           <li>
             <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false">
@@ -846,6 +851,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
 
+
 <script src="/js/preview-store.js" defer></script>
 <script src="/js/admin-data.js" defer></script>
 <script src="/js/admin.js" defer></script>
@@ -854,6 +860,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <script src="/js/admin-analytics.js" defer></script>
+
 
 
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>

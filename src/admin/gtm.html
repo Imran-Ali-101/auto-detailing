@@ -1,0 +1,256 @@
+{{> admin-head}}
+{{> admin-preview}}
+
+<div class="drawer lg:drawer-open" data-admin-page="gtm" x-data="gtmPage">
+  <input id="admin-drawer" type="checkbox" class="drawer-toggle" x-model="navOpen">
+
+  <div class="drawer-content flex min-h-svh min-w-0 flex-col">
+    <header class="navbar z-40 min-h-16 gap-2 border-b border-base-300 bg-base-100/95 px-3 backdrop-blur sm:px-4 lg:px-6" :class="preview ? 'relative' : 'sticky top-0'">
+      <button class="btn btn-square btn-ghost lg:hidden" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
+        <i data-lucide="menu" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="sr-only" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}">{{pages.admin.app.menu.en}}</span>
+      </button>
+
+      <div class="min-w-0 flex-1">
+        <h1 class="truncate font-display text-lg font-semibold tracking-tight sm:text-xl" data-en="{{pages.admin.gtm.heading.en}}" data-es="{{pages.admin.gtm.heading.es}}">{{pages.admin.gtm.heading.en}}</h1>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-2">
+        <span class="admin-mode-badge badge gap-1.5" x-show="preview || health.loaded" x-cloak :class="preview ? 'border-secondary/40 bg-secondary/10 text-secondary' : (health.mode === 'demo' ? 'border-base-300 bg-base-200 text-base-content/70' : 'border-primary/30 bg-primary/10 text-primary')" :aria-label="preview ? (lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}') : (health.mode === 'demo' ? (lang === 'es' ? '{{pages.admin.app.modeDemo.es}}' : '{{pages.admin.app.modeDemo.en}}') : (lang === 'es' ? '{{pages.admin.app.modeLive.es}}' : '{{pages.admin.app.modeLive.en}}'))">
+          <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
+          <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
+        </span>
+
+        <button class="btn btn-square btn-ghost" type="button" @click="loadAll()" :disabled="loading" :aria-label="lang === 'es' ? '{{pages.admin.app.refresh.es}}' : '{{pages.admin.app.refresh.en}}'">
+          <span class="inline-flex" :class="loading ? 'animate-spin' : ''">
+            <i data-lucide="refresh-cw" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only" data-en="{{pages.admin.app.refresh.en}}" data-es="{{pages.admin.app.refresh.es}}">{{pages.admin.app.refresh.en}}</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 space-y-4 p-3 sm:p-4 lg:p-6">
+      <p class="text-sm text-base-content/60" data-en="{{pages.admin.gtm.intro.en}}" data-es="{{pages.admin.gtm.intro.es}}">{{pages.admin.gtm.intro.en}}</p>
+
+      <div class="alert alert-info items-start text-sm" x-show="isPreview" x-cloak role="note">
+        <i data-lucide="info" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="flex-1" data-en="{{pages.admin.gtm.sample.en}}" data-es="{{pages.admin.gtm.sample.es}}">{{pages.admin.gtm.sample.en}}</span>
+      </div>
+
+      <div class="alert alert-error" x-show="error && !loading" x-cloak role="alert">
+        <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="flex-1" data-en="{{pages.admin.gtm.error.en}}" data-es="{{pages.admin.gtm.error.es}}">{{pages.admin.gtm.error.en}}</span>
+        <button type="button" class="btn btn-sm min-h-11" @click="loadAll()" data-en="{{pages.admin.gtm.retry.en}}" data-es="{{pages.admin.gtm.retry.es}}">{{pages.admin.gtm.retry.en}}</button>
+      </div>
+
+      <section class="card border border-base-300 bg-base-200 shadow-sm">
+        <div class="card-body gap-3 p-3 sm:p-4">
+          <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.gtm.connection.title.en}}" data-es="{{pages.admin.gtm.connection.title.es}}">{{pages.admin.gtm.connection.title.en}}</h2>
+
+          <div class="skeleton h-28 w-full" x-show="loading && !settingsLoaded" x-cloak aria-hidden="true"></div>
+
+          <div class="space-y-3" x-show="settingsLoaded" x-cloak>
+            <dl class="grid gap-2 text-sm sm:grid-cols-2">
+              <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                <dt class="text-base-content/60" data-en="{{pages.admin.gtm.connection.containerId.en}}" data-es="{{pages.admin.gtm.connection.containerId.es}}">{{pages.admin.gtm.connection.containerId.en}}</dt>
+                <dd class="break-all pt-1 font-medium" x-text="connectionValue('container_id')"></dd>
+              </div>
+              <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                <dt class="text-base-content/60" data-en="{{pages.admin.gtm.connection.serverUrl.en}}" data-es="{{pages.admin.gtm.connection.serverUrl.es}}">{{pages.admin.gtm.connection.serverUrl.en}}</dt>
+                <dd class="break-all pt-1 font-medium" x-text="connectionValue('server_url')"></dd>
+              </div>
+              <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                <dt class="text-base-content/60" data-en="{{pages.admin.gtm.connection.measurementId.en}}" data-es="{{pages.admin.gtm.connection.measurementId.es}}">{{pages.admin.gtm.connection.measurementId.en}}</dt>
+                <dd class="break-all pt-1 font-medium" x-text="connectionValue('measurement_id')"></dd>
+              </div>
+              <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                <dt class="text-base-content/60" data-en="{{pages.admin.gtm.connection.apiSecret.en}}" data-es="{{pages.admin.gtm.connection.apiSecret.es}}">{{pages.admin.gtm.connection.apiSecret.en}}</dt>
+                <dd class="pt-1 font-medium"><span class="font-mono">GTM_API_SECRET:</span> <span x-text="apiSecretIsSet() ? label('set') : label('notSet')"></span></dd>
+              </div>
+            </dl>
+
+            <div class="space-y-2">
+              <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="!settings.container_id" x-cloak>
+                <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                <span data-en="{{pages.admin.gtm.connection.hintContainer.en}}" data-es="{{pages.admin.gtm.connection.hintContainer.es}}">{{pages.admin.gtm.connection.hintContainer.en}}</span>
+              </p>
+              <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="!settings.server_url" x-cloak>
+                <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                <span data-en="{{pages.admin.gtm.connection.hintServer.en}}" data-es="{{pages.admin.gtm.connection.hintServer.es}}">{{pages.admin.gtm.connection.hintServer.en}}</span>
+              </p>
+              <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="!settings.measurement_id" x-cloak>
+                <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                <span data-en="{{pages.admin.gtm.connection.hintMeasurement.en}}" data-es="{{pages.admin.gtm.connection.hintMeasurement.es}}">{{pages.admin.gtm.connection.hintMeasurement.en}}</span>
+              </p>
+              <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="!apiSecretIsSet()" x-cloak>
+                <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                <span data-en="{{pages.admin.gtm.connection.hintSecret.en}}" data-es="{{pages.admin.gtm.connection.hintSecret.es}}">{{pages.admin.gtm.connection.hintSecret.en}}</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card border border-base-300 bg-base-200 shadow-sm">
+        <div class="card-body gap-4 p-3 sm:p-4">
+          <div class="min-w-0">
+            <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.gtm.settings.title.en}}" data-es="{{pages.admin.gtm.settings.title.es}}">{{pages.admin.gtm.settings.title.en}}</h2>
+            <p class="pt-1 text-sm text-base-content/60" data-en="{{pages.admin.gtm.settings.intro.en}}" data-es="{{pages.admin.gtm.settings.intro.es}}">{{pages.admin.gtm.settings.intro.en}}</p>
+          </div>
+
+          <div class="skeleton h-56 w-full" x-show="loading && !settingsLoaded" x-cloak aria-hidden="true"></div>
+
+          <form class="flex flex-col gap-4" @submit.prevent="saveSettings()" novalidate x-show="settingsLoaded" x-cloak>
+            <label class="form-control w-full">
+              <span class="label-text pb-1.5 font-medium" data-en="{{pages.admin.gtm.settings.containerLabel.en}}" data-es="{{pages.admin.gtm.settings.containerLabel.es}}">{{pages.admin.gtm.settings.containerLabel.en}}</span>
+              <input id="gtm-container-id" class="input input-bordered min-h-12 w-full" type="text" autocomplete="off" spellcheck="false" placeholder="GTM-XXXXXXX" x-model="form.container_id">
+              <span class="label-text-alt pt-1.5 text-base-content/60" data-en="{{pages.admin.gtm.settings.containerHint.en}}" data-es="{{pages.admin.gtm.settings.containerHint.es}}">{{pages.admin.gtm.settings.containerHint.en}}</span>
+              <span class="pt-1.5 text-sm text-error" role="alert" x-show="formErrors.container_id" x-cloak x-text="label(formErrors.container_id)"></span>
+            </label>
+
+            <label class="form-control w-full">
+              <span class="label-text pb-1.5 font-medium" data-en="{{pages.admin.gtm.settings.serverUrlLabel.en}}" data-es="{{pages.admin.gtm.settings.serverUrlLabel.es}}">{{pages.admin.gtm.settings.serverUrlLabel.en}}</span>
+              <input id="gtm-server-url" class="input input-bordered min-h-12 w-full" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="{{pages.admin.gtm.settings.serverUrlPlaceholder}}" x-model="form.server_url">
+              <span class="label-text-alt pt-1.5 text-base-content/60" data-en="{{pages.admin.gtm.settings.serverUrlHint.en}}" data-es="{{pages.admin.gtm.settings.serverUrlHint.es}}">{{pages.admin.gtm.settings.serverUrlHint.en}}</span>
+              <span class="pt-1.5 text-sm text-error" role="alert" x-show="formErrors.server_url" x-cloak x-text="label(formErrors.server_url)"></span>
+            </label>
+
+            <label class="form-control w-full">
+              <span class="label-text pb-1.5 font-medium" data-en="{{pages.admin.gtm.settings.measurementLabel.en}}" data-es="{{pages.admin.gtm.settings.measurementLabel.es}}">{{pages.admin.gtm.settings.measurementLabel.en}}</span>
+              <input id="gtm-measurement-id" class="input input-bordered min-h-12 w-full" type="text" autocomplete="off" spellcheck="false" placeholder="G-XXXXXXX" x-model="form.measurement_id">
+              <span class="label-text-alt pt-1.5 text-base-content/60" data-en="{{pages.admin.gtm.settings.measurementHint.en}}" data-es="{{pages.admin.gtm.settings.measurementHint.es}}">{{pages.admin.gtm.settings.measurementHint.en}}</span>
+              <span class="pt-1.5 text-sm text-error" role="alert" x-show="formErrors.measurement_id" x-cloak x-text="label(formErrors.measurement_id)"></span>
+            </label>
+
+            <p class="alert text-sm" :class="settingsMessageError ? 'alert-error' : 'alert-success'" x-show="settingsMessage" x-cloak role="status" x-text="settingsMessage"></p>
+
+            <button type="submit" class="btn btn-primary min-h-12 sm:self-start sm:px-8" :disabled="savingSettings">
+              <span class="loading loading-spinner loading-sm" x-show="savingSettings" x-cloak aria-hidden="true"></span>
+              <span x-show="!savingSettings" data-en="{{pages.admin.gtm.settings.save.en}}" data-es="{{pages.admin.gtm.settings.save.es}}">{{pages.admin.gtm.settings.save.en}}</span>
+              <span x-show="savingSettings" x-cloak data-en="{{pages.admin.gtm.settings.saving.en}}" data-es="{{pages.admin.gtm.settings.saving.es}}">{{pages.admin.gtm.settings.saving.en}}</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section class="card border border-base-300 bg-base-200 shadow-sm">
+        <div class="card-body gap-3 p-3 sm:p-4">
+          <div class="min-w-0">
+            <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.gtm.test.title.en}}" data-es="{{pages.admin.gtm.test.title.es}}">{{pages.admin.gtm.test.title.en}}</h2>
+            <p class="pt-1 text-sm text-base-content/60" data-en="{{pages.admin.gtm.test.intro.en}}" data-es="{{pages.admin.gtm.test.intro.es}}">{{pages.admin.gtm.test.intro.en}}</p>
+          </div>
+          <button type="button" class="btn btn-outline min-h-12 sm:self-start sm:px-8" @click="sendTestEvent()" :disabled="testSending">
+            <span class="loading loading-spinner loading-sm" x-show="testSending" x-cloak aria-hidden="true"></span>
+            <span x-show="!testSending" data-en="{{pages.admin.gtm.test.button.en}}" data-es="{{pages.admin.gtm.test.button.es}}">{{pages.admin.gtm.test.button.en}}</span>
+            <span x-show="testSending" x-cloak data-en="{{pages.admin.gtm.test.sending.en}}" data-es="{{pages.admin.gtm.test.sending.es}}">{{pages.admin.gtm.test.sending.en}}</span>
+          </button>
+          <p class="alert text-sm" :class="testResultError ? 'alert-error' : 'alert-success'" x-show="testResult" x-cloak role="status" x-text="testResult"></p>
+        </div>
+      </section>
+
+      <section class="card border border-base-300 bg-base-200 shadow-sm">
+        <div class="card-body gap-3 p-3 sm:p-4">
+          <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.gtm.how.title.en}}" data-es="{{pages.admin.gtm.how.title.es}}">{{pages.admin.gtm.how.title.en}}</h2>
+          <p class="text-sm leading-relaxed text-base-content/70" data-en="{{pages.admin.gtm.how.consent.en}}" data-es="{{pages.admin.gtm.how.consent.es}}">{{pages.admin.gtm.how.consent.en}}</p>
+          <p class="text-sm leading-relaxed text-base-content/70" data-en="{{pages.admin.gtm.how.forward.en}}" data-es="{{pages.admin.gtm.how.forward.es}}">{{pages.admin.gtm.how.forward.en}}</p>
+          <p class="text-sm leading-relaxed text-base-content/70" data-en="{{pages.admin.gtm.how.privacy.en}}" data-es="{{pages.admin.gtm.how.privacy.es}}">{{pages.admin.gtm.how.privacy.en}}</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-side z-50" :class="navOpen ? 'visible' : 'invisible lg:visible'">
+    <label for="admin-drawer" class="drawer-overlay" aria-label="Close menu"></label>
+    <aside class="admin-side min-h-full w-72 border-r border-base-300 bg-base-200" id="admin-nav">
+      <div class="flex h-full flex-col">
+        <div class="flex items-center justify-between gap-3 border-b border-base-300 p-4">
+          <a class="inline-flex items-center gap-2 font-display text-lg font-semibold" href="/index.html" aria-label="{{shop.name}}">
+            {{> brand-mark}}
+            <span>{{shop.name}}</span>
+          </a>
+          <button type="button" class="btn btn-square btn-ghost btn-sm lg:hidden" @click="toggleNav()" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
+            <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <ul class="menu w-full flex-1 gap-1 p-3">
+          <li>
+            <a class="min-h-12" href="/admin/index.html" @click="navOpen = false">
+              <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/analytics.html" @click="navOpen = false">
+              <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.analytics.en}}" data-es="{{pages.admin.app.nav.analytics.es}}">{{pages.admin.app.nav.analytics.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/facebook.html" @click="navOpen = false">
+              <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.facebook.en}}" data-es="{{pages.admin.app.nav.facebook.es}}">{{pages.admin.app.nav.facebook.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="menu-active min-h-12" href="/admin/gtm.html" aria-current="page" @click="navOpen = false">
+              <i data-lucide="tag" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.gtm.en}}" data-es="{{pages.admin.app.nav.gtm.es}}">{{pages.admin.app.nav.gtm.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false">
+              <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.settings.en}}" data-es="{{pages.admin.app.nav.settings.es}}">{{pages.admin.app.nav.settings.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false">
+              <i data-lucide="external-link" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.viewSite.en}}" data-es="{{pages.admin.app.nav.viewSite.es}}">{{pages.admin.app.nav.viewSite.en}}</span>
+            </a>
+          </li>
+          {{#if preview.enabled}}
+          <li x-show="preview" x-cloak data-preview-ui>
+            <a class="min-h-12" href="{{preview.portfolioUrl}}" target="_blank" rel="noopener">
+              <i data-lucide="palette" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{preview.sidebarPortfolio.en}}" data-es="{{preview.sidebarPortfolio.es}}">{{preview.sidebarPortfolio.en}}</span>
+            </a>
+          </li>
+          {{/if}}
+        </ul>
+
+        <div class="space-y-3 border-t border-base-300 p-3">
+          <div class="join" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+          </div>
+          <p class="truncate px-1 text-xs text-base-content/60" x-show="!preview" x-text="session.email"></p>
+          <button class="btn btn-ghost btn-sm w-full justify-start" type="button" @click="adminLogout()">
+            <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+            <span data-en="{{pages.admin.app.logout.en}}" data-es="{{pages.admin.app.logout.es}}">{{pages.admin.app.logout.en}}</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="admin-labels-data" hidden aria-hidden="true">
+  <span data-gtm-label="set" data-en="{{pages.admin.gtm.connection.set.en}}" data-es="{{pages.admin.gtm.connection.set.es}}"></span>
+  <span data-gtm-label="notSet" data-en="{{pages.admin.gtm.connection.notSet.en}}" data-es="{{pages.admin.gtm.connection.notSet.es}}"></span>
+  <span data-gtm-label="settingsSaved" data-en="{{pages.admin.gtm.settings.saved.en}}" data-es="{{pages.admin.gtm.settings.saved.es}}"></span>
+  <span data-gtm-label="settingsError" data-en="{{pages.admin.gtm.settings.saveError.en}}" data-es="{{pages.admin.gtm.settings.saveError.es}}"></span>
+  <span data-gtm-label="invalidContainer" data-en="{{pages.admin.gtm.settings.invalidContainer.en}}" data-es="{{pages.admin.gtm.settings.invalidContainer.es}}"></span>
+  <span data-gtm-label="invalidServerUrl" data-en="{{pages.admin.gtm.settings.invalidServerUrl.en}}" data-es="{{pages.admin.gtm.settings.invalidServerUrl.es}}"></span>
+  <span data-gtm-label="invalidMeasurement" data-en="{{pages.admin.gtm.settings.invalidMeasurement.en}}" data-es="{{pages.admin.gtm.settings.invalidMeasurement.es}}"></span>
+  <span data-gtm-label="testSuccess" data-en="{{pages.admin.gtm.test.success.en}}" data-es="{{pages.admin.gtm.test.success.es}}"></span>
+  <span data-gtm-label="testError" data-en="{{pages.admin.gtm.test.error.en}}" data-es="{{pages.admin.gtm.test.error.es}}"></span>
+  <span data-gtm-label="transportLabel" data-en="{{pages.admin.gtm.test.transport.en}}" data-es="{{pages.admin.gtm.test.transport.es}}"></span>
+  <span data-gtm-label="statusLabel" data-en="{{pages.admin.gtm.test.status.en}}" data-es="{{pages.admin.gtm.test.status.es}}"></span>
+</div>
+
+{{> admin-scripts}}
+</body>
+</html>
