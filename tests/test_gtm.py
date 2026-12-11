@@ -12,6 +12,7 @@ import json
 import logging
 import urllib.parse
 import uuid
+from datetime import datetime, timezone
 from typing import Any
 
 import pytest
@@ -45,11 +46,13 @@ def seed_settings(
     container: str = CONTAINER,
     server_url: str = "",
     measurement: str = MEASUREMENT,
+    server_forward: str = "true",
 ) -> None:
     store["settings"] = [
         {"key": "gtm_container_id", "value": container, "updated_at": "2026-12-01T00:00:00Z"},
         {"key": "gtm_server_url", "value": server_url, "updated_at": "2026-12-01T00:00:00Z"},
         {"key": "gtm_measurement_id", "value": measurement, "updated_at": "2026-12-01T00:00:00Z"},
+        {"key": "gtm_server_forward", "value": server_forward, "updated_at": "2026-12-01T00:00:00Z"},
     ]
 
 
@@ -359,6 +362,7 @@ def test_gtm_settings_put_happy_path_upserts_and_trims_server_url(
                 "container_id": "GTM-NEW1234",
                 "server_url": "https://gtm.example.com///",
                 "measurement_id": "G-NEW12345",
+                "server_forward": True,
             },
             headers=auth_csrf_headers(admin_headers),
         ),
@@ -370,6 +374,7 @@ def test_gtm_settings_put_happy_path_upserts_and_trims_server_url(
         "container_id": "GTM-NEW1234",
         "server_url": "https://gtm.example.com",
         "measurement_id": "G-NEW12345",
+        "server_forward": True,
         "api_secret_set": True,
     }
     stored = {row["key"]: row["value"] for row in store["settings"]}
@@ -377,6 +382,7 @@ def test_gtm_settings_put_happy_path_upserts_and_trims_server_url(
         "gtm_container_id": "GTM-NEW1234",
         "gtm_server_url": "https://gtm.example.com",
         "gtm_measurement_id": "G-NEW12345",
+        "gtm_server_forward": "true",
     }
 
     # Insert path on an empty table, then GET reflects it.
@@ -384,7 +390,12 @@ def test_gtm_settings_put_happy_path_upserts_and_trims_server_url(
     put = check_admin(
         client.put(
             "/api/admin/gtm/settings",
-            json={"container_id": CONTAINER, "server_url": "", "measurement_id": MEASUREMENT},
+            json={
+                "container_id": CONTAINER,
+                "server_url": "",
+                "measurement_id": MEASUREMENT,
+                "server_forward": False,
+            },
             headers=auth_csrf_headers(admin_headers),
         ),
         200,
@@ -394,9 +405,11 @@ def test_gtm_settings_put_happy_path_upserts_and_trims_server_url(
         "gtm_container_id",
         "gtm_server_url",
         "gtm_measurement_id",
+        "gtm_server_forward",
     }
     got = check_admin(client.get("/api/admin/gtm/settings", headers=admin_headers), 200)
     assert got.json()["measurement_id"] == MEASUREMENT
+    assert got.json()["server_forward"] is False
     assert got.json()["api_secret_set"] is True
     assert SECRET not in got.text
 
@@ -412,6 +425,8 @@ def test_gtm_settings_put_happy_path_upserts_and_trims_server_url(
         ("server_url", "http://gtm.example.com"),
         ("server_url", "https://gtm .example.com"),
         ("server_url", "https://" + "a" * 281),
+        ("server_forward", "yes"),
+        ("server_forward", 1),
     ],
 )
 def test_gtm_settings_put_invalid_values_are_400(
@@ -457,9 +472,17 @@ def test_gtm_ga4_payload_mapping_params_and_extra_flattening(
         "event": "pageview",
         "visitor_id": "",
         "session_id": "sess-1",
+        "ts": "2026-12-01T12:00:00Z",
         "path": "/pricing",
         "referrer_host": "google.com",
         "lang": "es",
+        "country": "us",
+        "region": "FL",
+        "city": "Tampa",
+        "device": "mobile",
+        "os": "iOS",
+        "browser": "Mobile Safari",
+        "browser_version": "17.4",
         "utm_source": "news",
         "utm_medium": "",
         "utm_campaign": None,
@@ -485,6 +508,43 @@ def test_gtm_ga4_payload_mapping_params_and_extra_flattening(
     # At most 10 scalar extras: long/count/flag + k0..k6, and no more.
     assert "k0" in params and "k6" in params
     assert "k7" not in params and "k11" not in params
+
+    assert payload["user_location"] == {
+        "country_id": "US",
+        "region_id": "US-FL",
+        "city": "Tampa",
+    }
+    assert payload["device"] == {
+        "category": "mobile",
+        "language": "es",
+        "operating_system": "iOS",
+        "browser": "Mobile Safari",
+        "browser_version": "17.4",
+    }
+    assert payload["timestamp_micros"] == int(
+        datetime(2026, 12, 1, 12, tzinfo=timezone.utc).timestamp() * 1_000_000
+    )
+    assert "ip_override" not in payload
+    assert "user_agent" not in json.dumps(payload)
+
+
+@pytest.mark.parametrize(
+    "country,region,expected",
+    [
+        ("us", "FL", {"country_id": "US", "region_id": "US-FL"}),
+        ("USA", "Florida", {"country_id": "US"}),
+        ("us", "", {"country_id": "US"}),
+        ("", "FL", {}),
+    ],
+)
+def test_gtm_ga4_payload_region_rules(country: str, region: str, expected: dict[str, str]) -> None:
+    payload = index._gtm_ga4_payload(
+        {"event": "pageview", "path": "/", "country": country, "region": region}
+    )
+    if expected:
+        assert payload["user_location"] == expected
+    else:
+        assert "user_location" not in payload
 
 
 def test_gtm_ga4_payload_page_location_uses_site_origin(
@@ -526,7 +586,7 @@ def test_gtm_forward_direct_ga4_after_beacon_stores_event(
     assert SECRET not in response.text
     assert len(store["analytics_rows"]) == 1
 
-    assert captured["timeout"] == 2.5
+    assert captured["timeout"] == 1.5
     assert len(captured["calls"]) == 1
     call = captured["calls"][0]
     assert call["url"] == (
@@ -549,6 +609,13 @@ def test_gtm_forward_direct_ga4_after_beacon_stores_event(
     assert params["vehicle"] == "suv"
     assert params["count"] == 3
     assert params["flag"] is True
+    assert payload["device"]["category"] == "desktop"
+    assert payload["device"]["language"] == "en"
+    assert payload["device"]["operating_system"] == "Windows"
+    assert payload["device"]["browser"] == "Chrome"
+    assert payload["device"]["browser_version"].startswith("124")
+    assert isinstance(payload["timestamp_micros"], int) and payload["timestamp_micros"] > 0
+    assert "ip_override" not in payload
     serialized = json.dumps(payload)
     assert FULL_IP not in serialized
     assert UA not in serialized
@@ -610,6 +677,29 @@ def test_gtm_no_forward_without_measurement_or_secret(
 
     seed_settings(store, measurement=MEASUREMENT)
     monkeypatch.delenv("GTM_API_SECRET", raising=False)
+    check_no_content(post_beacon(client, analytics_body()))
+    assert captured["calls"] == []
+    assert len(store["analytics_rows"]) == 2
+
+
+def test_gtm_no_forward_when_server_forward_off_or_unset(
+    client: TestClient,
+    db_env: None,
+    store: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_settings(store, measurement=MEASUREMENT, server_forward="false")
+    use_store(monkeypatch, store)
+    captured = install_fake_httpx(monkeypatch, outcome=200)
+
+    check_no_content(post_beacon(client, analytics_body()))
+    assert captured["calls"] == []
+    assert len(store["analytics_rows"]) == 1
+
+    # Absent key means off too (default), not just an explicit false.
+    store["settings"] = [
+        row for row in store["settings"] if row["key"] != "gtm_server_forward"
+    ]
     check_no_content(post_beacon(client, analytics_body()))
     assert captured["calls"] == []
     assert len(store["analytics_rows"]) == 2

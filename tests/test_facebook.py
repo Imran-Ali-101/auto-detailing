@@ -553,7 +553,7 @@ def test_fb_send_event_success(monkeypatch: pytest.MonkeyPatch) -> None:
     assert status == "sent"
     assert response == {"events_received": 1, "fbtrace_id": "trace-9"}
     assert error == ""
-    assert captured["timeout"] == 8.0
+    assert captured["timeout"] == 3.0
     assert captured["url"] == f"https://graph.facebook.com/v27.0/{PIXEL}/events"
     assert captured["json"] == {
         "data": [event],
@@ -600,7 +600,7 @@ def test_fb_send_event_missing_config(monkeypatch: pytest.MonkeyPatch) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_booking_without_marketing_consent_stores_no_ip_or_ua_and_sends_nothing(
+def test_booking_without_marketing_consent_stores_no_match_data_and_sends_nothing(
     client: TestClient, db_env: None, store: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     seed_settings(store, mode="auto")
@@ -627,6 +627,8 @@ def test_booking_without_marketing_consent_stores_no_ip_or_ua_and_sends_nothing(
     assert row["consent_at"] is None
     assert row["client_ip"] is None
     assert row["client_user_agent"] is None
+    assert row["fbp"] is None
+    assert row["fbc"] is None
     assert row["fb_status"] == "not_sent"
 
 
@@ -671,6 +673,8 @@ def test_booking_with_consent_auto_sends_with_posted_event_id(
     assert row["consent_at"] is not None
     assert row["client_ip"] == FULL_IP
     assert row["client_user_agent"] == UA
+    assert row["fbp"] == "fb.1.1700000000.123"
+    assert row["fbc"] == "fb.1.1700000000.AbC"
     assert row["fb_status"] == "sent"
     assert row["fb_sent_at"] is not None
     assert row["fb_last_error"] is None
@@ -1685,3 +1689,62 @@ def test_facebook_send_dry_run_still_requires_auth_and_csrf(
     assert no_csrf.json() == {"ok": False, "error": "forbidden"}
     assert sent == []
     assert store["facebook_events"] == []
+
+
+# ---------------------------------------------------------------------------
+# Booking-event note sanitizer (system-generated notes are never stored)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "note,expected",
+    [
+        ("Moved to confirmed", None),
+        ("moved to confirmed", None),
+        ("Moved to   completed", None),
+        ("Confirmed by call", None),
+        ("CONFIRMED BY CALL", None),
+        ("Request received", None),
+        ("Called the customer back", "Called the customer back"),
+    ],
+)
+def test_booking_event_system_notes_are_dropped_on_insert(
+    client: TestClient,
+    admin_headers: dict[str, str],
+    store: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    note: str,
+    expected: Any,
+) -> None:
+    booking = booking_row(fb_status="not_sent")
+    store["bookings"] = [booking]
+    calls = use_store(monkeypatch, store)
+
+    response = check_admin(
+        client.patch(
+            f"/api/admin/bookings/{booking['id']}",
+            json={"status": "confirmed", "customerNote": note, "customerVisible": True},
+            headers=auth_csrf_headers(admin_headers),
+        ),
+        200,
+    )
+    assert response.json()["booking"]["status"] == "confirmed"
+    event_inserts = calls_of(calls, "insert", "booking_events")
+    assert len(event_inserts) == 1
+    assert event_inserts[0][2]["note"] == expected
+
+
+def test_booking_initial_event_note_is_not_stored(
+    client: TestClient,
+    db_env: None,
+    store: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_settings(store, mode="off")
+    calls = use_store(monkeypatch, store)
+
+    response = check_json(post_booking(client, booking_body(marketing_consent=False)), 200)
+    assert response.json()["ok"] is True
+    event_inserts = calls_of(calls, "insert", "booking_events")
+    assert len(event_inserts) == 1
+    assert event_inserts[0][2]["note"] is None

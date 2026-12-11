@@ -206,12 +206,17 @@ FB_MATCH_KEYS = FB_HASHED_USER_DATA_KEYS + (
 # (gtm_container_id, gtm_server_url, gtm_measurement_id); the GA4 API secret
 # lives only in the GTM_API_SECRET environment variable and is never stored,
 # returned, or logged (responses expose api_secret_set only).
-GTM_SETTINGS_KEYS = ("gtm_container_id", "gtm_server_url", "gtm_measurement_id")
+GTM_SETTINGS_KEYS = (
+    "gtm_container_id",
+    "gtm_server_url",
+    "gtm_measurement_id",
+    "gtm_server_forward",
+)
 GTM_CONTAINER_RE = re.compile(r"^GTM-[A-Z0-9]{4,12}$")
 GTM_MEASUREMENT_RE = re.compile(r"^G-[A-Z0-9]{4,14}$")
 GTM_SERVER_URL_RE = re.compile(r"^https://[^ ]{1,280}$")
 GTM_DIRECT_BASE = "https://www.google-analytics.com"
-GTM_FORWARD_TIMEOUT_SECONDS = 2.5
+GTM_FORWARD_TIMEOUT_SECONDS = 1.5
 GTM_EXTRA_MAX_KEYS = 10
 GTM_EXTRA_MAX_CHARS = 100
 
@@ -263,6 +268,25 @@ STATUS_NOTES = {
     "ready": "Ready for pickup",
     "completed": "Picked up",
 }
+
+
+def _booking_event_note(note: Any) -> str | None:
+    """Booking-event note safe to store, or None for system-generated text.
+
+    Timeline rows are labelled by status in the UI, so storing the system's
+    own wording ("Moved to confirmed", "Request received", ...) only ever
+    duplicates the status. Such notes are dropped at insert time.
+    """
+    if not isinstance(note, str):
+        return None
+    text = note.strip()
+    if not text:
+        return None
+    if re.match(r"^Moved to\s", text, re.IGNORECASE):
+        return None
+    if text.lower() in {value.lower() for value in STATUS_NOTES.values()}:
+        return None
+    return text
 
 # code, name, vehicle, service, location_type, statuses, hours ago, ready in days
 _DemoRow = tuple[str, str, str, str, str, tuple[str, ...], tuple[int, ...], int]
@@ -2153,7 +2177,8 @@ async def _fb_send_event(
         body["test_event_code"] = code
     url = f"{META_GRAPH_BASE}/{META_GRAPH_VERSION}/{pixel}/events"
     try:
-        async with httpx.AsyncClient(timeout=8.0) as client:
+        # Awaited on purpose: Vercel's Python runtime may not run work after the response is sent.
+        async with httpx.AsyncClient(timeout=3.0) as client:
             response = await client.post(url, json=body)
     except Exception as exc:
         return "failed", {}, f"network:{type(exc).__name__}"
@@ -2344,13 +2369,24 @@ def _gtm_api_secret() -> str:
     return _clean_env(os.environ.get("GTM_API_SECRET", ""))
 
 
-async def _gtm_fetch_settings(db: SupabaseClient) -> dict[str, str]:
-    """Read the three gtm_* settings keys (server_url trailing slash trimmed)."""
+def _gtm_server_forward_value(value: Any) -> bool:
+    """Parse a stored/ supplied gtm_server_forward value; default is off."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "1")
+    return False
+
+
+async def _gtm_fetch_settings(db: SupabaseClient) -> dict[str, Any]:
+    """Read the gtm_* settings keys (server_url trimmed, server_forward bool)."""
     rows = await db.select(
         "settings",
         {
             "select": "key,value",
-            "key": "in.(gtm_container_id,gtm_server_url,gtm_measurement_id)",
+            "key": "in.(gtm_container_id,gtm_server_url,gtm_measurement_id,gtm_server_forward)",
         },
     )
     values: dict[str, str] = {}
@@ -2361,16 +2397,18 @@ async def _gtm_fetch_settings(db: SupabaseClient) -> dict[str, str]:
         "container_id": values.get("gtm_container_id", ""),
         "server_url": values.get("gtm_server_url", "").rstrip("/"),
         "measurement_id": values.get("gtm_measurement_id", ""),
+        "server_forward": _gtm_server_forward_value(values.get("gtm_server_forward", "")),
     }
 
 
-async def _gtm_save_settings(db: SupabaseClient, values: dict[str, str]) -> None:
-    """Upsert the three gtm_* settings keys by select-then-insert/update."""
+async def _gtm_save_settings(db: SupabaseClient, values: dict[str, Any]) -> None:
+    """Upsert the gtm_* settings keys by select-then-insert/update."""
     now = _iso_timestamp(_now_utc())
     stored = {
         "gtm_container_id": values.get("container_id", ""),
         "gtm_server_url": values.get("server_url", "").rstrip("/"),
         "gtm_measurement_id": values.get("measurement_id", ""),
+        "gtm_server_forward": "true" if _gtm_server_forward_value(values.get("server_forward")) else "false",
     }
     for key, value in stored.items():
         existing = await db.select(
@@ -2418,7 +2456,9 @@ def _gtm_ga4_payload(event_row: dict[str, Any]) -> dict[str, Any]:
     """GA4 Measurement Protocol payload for one stored analytics event.
 
     Only page/engagement/UTM facts and flattened scalar extras travel:
-    never a full IP, user agent, email, phone, or hashed match data.
+    never ip_override, a full IP, a raw user agent, email, phone, or hashed
+    match data. GA4 may still geolocate from the request IP, so the
+    explicit user_location below is what keeps reports correct.
     """
     visitor_id = _text(event_row.get("visitor_id"))
     session_id = _text(event_row.get("session_id"))
@@ -2465,23 +2505,76 @@ def _gtm_ga4_payload(event_row: dict[str, Any]) -> dict[str, Any]:
                 included += 1
             # Nested/list/null extras are skipped and do not consume a slot.
 
-    return {"client_id": client_id, "events": [{"name": mapped_name, "params": params}]}
+    payload: dict[str, Any] = {
+        "client_id": client_id,
+        "events": [{"name": mapped_name, "params": params}],
+    }
+
+    # Explicit location from the stored geo headers (never ip_override: see
+    # the docstring note on request-IP geolocation).
+    country_id = "".join(
+        ch for ch in _text(event_row.get("country")).upper() if ch.isalpha()
+    )[:2]
+    user_location: dict[str, Any] = {}
+    if len(country_id) == 2:
+        user_location["country_id"] = country_id
+        region = _text(event_row.get("region")).upper()
+        if re.fullmatch(r"[A-Z]{2}", region):
+            user_location["region_id"] = f"{country_id}-{region}"
+    city = _text(event_row.get("city"))
+    if city:
+        user_location["city"] = city
+    if user_location:
+        payload["user_location"] = user_location
+
+    device: dict[str, Any] = {}
+    for row_key, device_key in (
+        ("device", "category"),
+        ("lang", "language"),
+        ("os", "operating_system"),
+        ("browser", "browser"),
+        ("browser_version", "browser_version"),
+    ):
+        device_value = _text(event_row.get(row_key))
+        if device_value:
+            device[device_key] = device_value
+    if device:
+        payload["device"] = device
+
+    ts_raw = event_row.get("ts")
+    parsed_ts = _parse_timestamp(ts_raw) if isinstance(ts_raw, str) else None
+    if parsed_ts is None and isinstance(ts_raw, datetime):
+        parsed_ts = ts_raw
+    if parsed_ts is not None:
+        if parsed_ts.tzinfo is None:
+            parsed_ts = parsed_ts.replace(tzinfo=timezone.utc)
+        payload["timestamp_micros"] = int(parsed_ts.timestamp() * 1_000_000)
+
+    return payload
 
 
-async def _gtm_forward_event(event_row: dict[str, Any], settings: dict[str, Any]) -> int | None:
+async def _gtm_forward_event(
+    event_row: dict[str, Any], settings: dict[str, Any], *, force: bool = False
+) -> int | None:
     """Forward one accepted analytics event to GTM/GA4. Returns HTTP status.
 
     Returns None when forwarding is skipped (demo, consent not granted,
-    measurement id or secret missing) or when the send fails; failures are
-    logged by error class only and never change the caller's response.
+    server_forward off, measurement id or secret missing) or when the send
+    fails; failures are logged by error class only and never change the
+    caller's response. ``force`` is for the admin test send only: an admin
+    explicitly testing the pipeline bypasses the server_forward toggle,
+    while beacon forwarding always requires it to be on.
     """
     if is_demo():
         return None
     if _text(event_row.get("consent")) != "granted":
         return None
+    if not force and not _gtm_server_forward_value(settings.get("server_forward")):
+        return None
     if not _text(settings.get("measurement_id")) or not _gtm_api_secret():
         return None
     try:
+        # Awaited on purpose: Vercel's Python runtime may not run work after the response is sent.
         async with httpx.AsyncClient(timeout=GTM_FORWARD_TIMEOUT_SECONDS) as client:
             response = await client.post(
                 _gtm_endpoint(settings), json=_gtm_ga4_payload(event_row)
@@ -2594,12 +2687,12 @@ async def create_booking(request: Request) -> JSONResponse:
         "estimated_ready": None,
         "lang": values["lang"],
         "visitor_id": values["visitor_id"],
-        # Meta match data: IP/UA are stored only with marketing consent.
+        # Meta match data: fbp/fbc and IP/UA are stored only with consent.
         "marketing_consent": values["marketing_consent"],
         "consent_at": _iso_timestamp(_now_utc()) if values["marketing_consent"] else None,
         "fb_event_id": values["fb_event_id"],
-        "fbp": values["fbp"],
-        "fbc": values["fbc"],
+        "fbp": values["fbp"] if values["marketing_consent"] else None,
+        "fbc": values["fbc"] if values["marketing_consent"] else None,
         "client_ip": client_ip(request) if values["marketing_consent"] else None,
         "client_user_agent": (
             _text(request.headers.get("user-agent", ""))[:FB_USER_AGENT_MAX] or None
@@ -2626,7 +2719,7 @@ async def create_booking(request: Request) -> JSONResponse:
                 {
                     "booking_id": booking_id,
                     "status": "new",
-                    "note": "Request received",
+                    "note": _booking_event_note(STATUS_NOTES["new"]),
                     "customer_visible": True,
                     "changed_by": "system",
                 },
@@ -3342,7 +3435,7 @@ async def admin_booking_update(booking_id: str, request: Request) -> JSONRespons
                     {
                         "booking_id": booking_id,
                         "status": next_status,
-                        "note": customer_note,
+                        "note": _booking_event_note(customer_note),
                         "customer_visible": customer_visible_bool,
                         "changed_by": str(admin.get("email") or "admin"),
                     },
@@ -4532,6 +4625,7 @@ def _gtm_settings_payload(settings: dict[str, Any]) -> dict[str, Any]:
         "container_id": _text(settings.get("container_id")),
         "server_url": _text(settings.get("server_url")).rstrip("/"),
         "measurement_id": _text(settings.get("measurement_id")),
+        "server_forward": _gtm_server_forward_value(settings.get("server_forward")),
         "api_secret_set": bool(_gtm_api_secret()),
     }
 
@@ -4563,7 +4657,7 @@ async def admin_gtm_settings_get(request: Request) -> JSONResponse:
 
 @app.put("/api/admin/gtm/settings")
 async def admin_gtm_settings_put(request: Request) -> JSONResponse:
-    """Validate and upsert the three gtm_* settings keys."""
+    """Validate and upsert the gtm_* settings keys."""
     csrf_error = _require_admin_csrf(request)
     if csrf_error is not None:
         return csrf_error
@@ -4596,6 +4690,13 @@ async def admin_gtm_settings_put(request: Request) -> JSONResponse:
         fields["measurement_id"] = "invalid"
     elif measurement_id and not GTM_MEASUREMENT_RE.fullmatch(measurement_id):
         fields["measurement_id"] = "invalid"
+
+    server_forward_raw = body.get("server_forward", False)
+    if not isinstance(server_forward_raw, bool):
+        fields["server_forward"] = "invalid"
+        server_forward = False
+    else:
+        server_forward = server_forward_raw
     if fields:
         return _analytics_validation_error(fields)
 
@@ -4603,6 +4704,7 @@ async def admin_gtm_settings_put(request: Request) -> JSONResponse:
         "container_id": container_id,
         "server_url": server_url,
         "measurement_id": measurement_id,
+        "server_forward": server_forward,
     }
     try:
         async with SupabaseClient.from_env() as db:
@@ -4640,6 +4742,7 @@ async def admin_gtm_test(request: Request) -> JSONResponse:
         "event": "test_event",
         "visitor_id": str(uuid.uuid4()),
         "session_id": str(uuid.uuid4()),
+        "ts": _iso_timestamp(_now_utc()),
         "path": "/",
         "page_location": _admin_origin(request) + "/",
         "referrer_host": "",
@@ -4647,7 +4750,9 @@ async def admin_gtm_test(request: Request) -> JSONResponse:
         "consent": "granted",
         "extra": {},
     }
-    status = await _gtm_forward_event(sample_row, settings)
+    # An explicit admin test bypasses the server_forward toggle (the beacon
+    # gate); measurement/secret/demo checks still apply inside the helper.
+    status = await _gtm_forward_event(sample_row, settings, force=True)
     if status is None or not (200 <= status < 300):
         return json_response({"ok": False, "error": "forward_failed"}, 502)
     return json_response(
