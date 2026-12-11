@@ -165,6 +165,7 @@ Add these env var names in Vercel project settings (names only, never values):
 - `ANALYTICS_SALT` (long random string; required for daily-salted IP/UA hashing. If unset, no hashes are stored)
 - `CRON_SECRET` (protects `GET /api/cron/analytics-purge`; Vercel Cron sends it as a bearer token)
 - `META_CAPI_TOKEN` (server-only Conversions API token from Meta Events Manager, never commit or store in the DB)
+- `GTM_API_SECRET` (server-only GA4 Measurement Protocol secret; Vercel env var only, never committed to DB or shown in UI; the UI shows set/not set)
 
 Without the Supabase pair the API runs in demo mode: `POST /api/bookings`
 returns a sample tracking code with `demo: true`, nothing is written, and the tracking page offers
@@ -198,6 +199,17 @@ Admin pages live under `/admin/` and are never public: the HTML carries
 `<meta name="robots" content="noindex">`, `vercel.json` adds `X-Robots-Tag: noindex, nofollow`, and
 `public/robots.txt` disallows `/admin/`. `adminLink` only controls the convenience link; it does not
 change those rules.
+
+## Google Tag Manager setup per shop
+
+To enable the Google Tag Manager and server-side GA4 forwarding for a shop:
+
+1. **Create a GTM web container** in Google Tag Manager, add the standard PageView trigger on all pages, and the following custom events: `click_call`, `click_whatsapp`, `booking_open`, `quote_start`, `quote_result`, `booking_submit` (with `event_id`), `track_lookup` (with `has_code` flag). Paste the container ID in Admin > Google Tag Manager.
+2. **(Optionally) Create a GA4 property and server container** — set the `gtm_server_url` and `gtm_measurement_id` in the admin settings. The server container forwards events to GA4 via the Measurement Protocol when browser tags are blocked.
+3. **Add `GTM_API_SECRET`** to the Vercel env vars (server-only, never committed to the DB or shown in the UI; the UI displays set/not set).
+4. **Send a test event** from the Admin > Google Tag Manager page and verify the event appears in GA4 Real-time reports and the GTM Preview mode.
+5. **Note that server-side forwarding still works when browser tags are blocked** — this is the primary privacy benefit: no full IP or User-Agent is forwarded to GA4, only the hashed/client-id, page location, referrer, language, UTM and scalar extras.
+6. **Keep the privacy copy honest** — the site's consent banner and privacy page already state that no full IP/UA is forwarded; GTM server forwarding respects this by design (only `client_id` = `visitor_id`, never raw IP or UA).
 
 Local dev: `python3 scripts/dev.py` runs uvicorn and serves the static site (css/js/assets and `public/`
 HTML pages) on `0.0.0.0:8000` for phone testing. `vercel.json` provides security headers only

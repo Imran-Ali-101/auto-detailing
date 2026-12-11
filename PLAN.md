@@ -347,6 +347,21 @@ Dark theme. The token layer keeps a slot for dark mode. Analytics (first-party c
 - Pytest: normalization/hash vectors, consent gating, event_id propagation, token never in response/log, too-old handling, auto/manual flows with mocked Meta, auth/CSRF (257 passing)
 - Playwright: `tests/e2e/facebook.spec.js` (five tabs in preview, no admin API calls in preview, send flow, payload modal, mocked live API, 401 redirect)
 
+### Done (GTM)
+
+- Consent-gated GTM container implemented (loads only after `gs_consent = granted`, GPC/DNT decline respected)
+- Browser GTM (`public/js/gtm.js`) pushes dataLayer events mirroring analytics: `consent_update`, `pageview`, `click_call`, `click_whatsapp`, `booking_open`, `quote_start`, `quote_result`, `booking_submit` (with `event_id`), `track_lookup` (with `has_code`)
+- Revoking consent removes the GTM script, clears dataLayer and deletes `_ga`/`_ga_*` cookies
+- Server-side GA4 forwarding via Measurement Protocol: `pageview` → `page_view`, other names unchanged, `client_id` = `visitor_id`, up to 10 scalar extras, `page_location`, `page_referrer`, `language`, `engagement_time_msec`, UTM parameters
+- Forwarding posts to `<gtm_server_url>/g/collect` (configured) or `https://www.google-analytics.com/mp/collect` (fallback), consent-gated with 2.5s timeout, never changes the 204 beacon or fails a booking
+- Survives adblockers because the send is server-side
+- Settings table keys: `gtm_container_id`, `gtm_server_url`, `gtm_measurement_id`
+- GA4 API secret lives only as Vercel env var `GTM_API_SECRET` (UI shows set/not set, never in DB)
+- Admin page `/admin/gtm.html` with connection status, settings form, Send test event button and how-it-works card; admin sidebar "Facebook" renamed to "Facebook Pixel", "Google Tag Manager" placed directly below
+- Preview mode uses deterministic sample settings; nothing leaves the browser
+- Pytest: 281 passing at the GTM backend commit (public config, settings validation, auth/CSRF, forwarding URL/payload with mocked transport, failure isolation, secret never in responses or logs)
+- Playwright: `tests/e2e/gtm.spec.js` (admin page, consent gating, event forwarding, privacy)
+
 ### Known issues
 
 - Tailwind Play CDN prints its production warning. Expected for this static template; a compiled
