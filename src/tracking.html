@@ -72,6 +72,7 @@
             <p class="tracking-current" x-text="trackingStatusLabel()"></p>
             <p class="tracking-meta" x-text="trackingMeta()"></p>
           </header>
+          <p class="tracking-demo-note" x-show="tracking.result && tracking.result.demo" x-cloak data-en="{{preview.trackingNote.en}}" data-es="{{preview.trackingNote.es}}">{{preview.trackingNote.en}}</p>
 
           <div class="tracking-cancelled" x-show="trackingIsCancelled()">
             <h2 data-en="{{pages.tracking.result.cancelledTitle.en}}" data-es="{{pages.tracking.result.cancelledTitle.es}}">{{pages.tracking.result.cancelledTitle.en}}</h2>

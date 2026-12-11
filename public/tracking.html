@@ -197,6 +197,7 @@
             <p class="tracking-current" x-text="trackingStatusLabel()"></p>
             <p class="tracking-meta" x-text="trackingMeta()"></p>
           </header>
+          <p class="tracking-demo-note" x-show="tracking.result && tracking.result.demo" x-cloak data-en="Preview code: this status comes from the sample dashboard in this browser." data-es="Código de ejemplo: este estado viene del panel de ejemplo en este navegador.">Preview code: this status comes from the sample dashboard in this browser.</p>
 
           <div class="tracking-cancelled" x-show="trackingIsCancelled()">
             <h2 data-en="This request was cancelled" data-es="Esta solicitud fue cancelada">This request was cancelled</h2>
