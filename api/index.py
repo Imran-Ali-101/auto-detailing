@@ -6,12 +6,16 @@ Routes (the function sees the full request path):
     GET  /api/track/{code}  public status for one booking, never personal data
     GET  /api/config        demo flag and sample tracking codes
     GET  /api/health        demo/live mode and a boolean per database table
+    POST /api/t             privacy-safe analytics beacon (stage 1: collection)
+    GET  /api/cron/analytics-purge  delete analytics older than the retention
 
 Environment (read on every request, never cached at import time):
 
     SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   enable saving; both required
     DEMO_MODE                                 1/true/yes/on forces demo mode
     SITE_ORIGIN                               enables CORS for the static site
+    ANALYTICS_SALT                            daily salt for analytics IP/UA hashes
+    CRON_SECRET                               bearer secret for the purge cron
 
 Missing Supabase settings put the API in demo mode, where nothing is written
 and the seeded sample orders are returned instead. Public docs and the OpenAPI
@@ -20,15 +24,20 @@ schema are disabled so the function only answers the three routes above.
 
 from __future__ import annotations
 
+import hashlib
+import ipaddress
 import json
 import logging
 import os
 import random
 import re
 import secrets
+import uuid
+from collections import deque
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, unquote, urlparse
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -37,8 +46,13 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+try:
+    from user_agents import parse as _parse_user_agent_string
+except Exception:  # pragma: no cover - requirements.txt pins user-agents
+    _parse_user_agent_string = None  # type: ignore[assignment]
 
 logger = logging.getLogger("gulf_standard")
 
@@ -123,6 +137,51 @@ CODE_ATTEMPTS = 5
 IDEMPOTENCY_KEY_MAX = 80
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O/1/I/L: readable on paper
 LANGS = ("en", "es")
+
+# Analytics (stage 1). Events older than the retention window are purged by the
+# daily cron; the beacon is deliberately tiny and drops almost everything.
+ANALYTICS_RETENTION_DAYS = 190
+ANALYTICS_EVENTS = (
+    "pageview",
+    "click_call",
+    "click_whatsapp",
+    "quote_start",
+    "quote_result",
+    "booking_open",
+    "booking_submit",
+    "track_lookup",
+)
+ANALYTICS_RATE_LIMIT_PER_MINUTE = 120
+ANALYTICS_RATE_WINDOW_SECONDS = 60
+ANALYTICS_EXTRA_MAX_BYTES = 1024
+ANALYTICS_PATH_MAX = 300
+ANALYTICS_TEXT_MAX = 200
+
+# Substrings that mark a user agent as a bot/crawler/monitor rather than a
+# person. Intentionally small and maintained here; "bot" alone catches most.
+BOT_UA_TOKENS = (
+    "bot",
+    "crawler",
+    "spider",
+    "slurp",
+    "headless",
+    "lighthouse",
+    "pagespeed",
+    "pingdom",
+    "uptime",
+    "curl",
+    "wget",
+    "python-requests",
+    "httpx",
+    "go-http-client",
+    "facebookexternalhit",
+    "whatsapp",
+    "telegrambot",
+    "discordbot",
+    "googlebot",
+    "bingbot",
+    "yandex",
+)
 
 # Tables /api/health probes; order is stable so the payload is easy to read.
 HEALTH_TABLES = ("bookings", "booking_events", "admins", "rate_limits")
@@ -1220,6 +1279,20 @@ def validate_booking(body: dict[str, Any]) -> tuple[dict[str, Any], dict[str, st
     if lang not in LANGS:
         fields["lang"] = "invalid"
 
+    # Optional analytics visitor link. Absent/empty means "no visitor"; any
+    # other present value must be a real UUID or the booking is rejected.
+    visitor_raw = body.get("visitor_id", body.get("visitorId"))
+    visitor_id: str | None = None
+    if visitor_raw is None or (isinstance(visitor_raw, str) and not visitor_raw.strip()):
+        visitor_id = None
+    elif not isinstance(visitor_raw, str):
+        fields["visitor_id"] = "invalid"
+    else:
+        try:
+            visitor_id = str(uuid.UUID(visitor_raw.strip()))
+        except ValueError:
+            fields["visitor_id"] = "invalid"
+
     values = {
         "name": name,
         "phone": phone,
@@ -1233,6 +1306,7 @@ def validate_booking(body: dict[str, Any]) -> tuple[dict[str, Any], dict[str, st
         "timeWindow": time_window,
         "notes": notes or None,
         "lang": lang,
+        "visitor_id": visitor_id,
     }
     return values, fields
 
@@ -1361,6 +1435,329 @@ def _tracking_payload(order: dict[str, Any], *, demo: bool) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# Analytics helpers (stage 1: collection)
+#
+# Privacy rules baked in here: the full IP and the raw UA are never stored,
+# returned or logged. Only a masked IP and a daily-salted hash of each leave
+# this process. The salt itself is read from ANALYTICS_SALT on every call and
+# is never logged.
+# ---------------------------------------------------------------------------
+
+
+def _analytics_no_content() -> Response:
+    """204 with no body: the beacon's answer for accepted and dropped alike."""
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
+
+def _is_bot_ua(user_agent: Any) -> bool:
+    """True when a user-agent string matches the maintained bot token list."""
+    ua = _text(user_agent).lower()
+    if not ua:
+        return False
+    return any(token in ua for token in BOT_UA_TOKENS)
+
+
+def _is_prefetch_request(source: Any) -> bool:
+    """True for prefetch requests (Sec-Purpose/Purpose/X-Moz say "prefetch").
+
+    Accepts a Request or any mapping with a ``.get`` like headers.
+    """
+    headers = getattr(source, "headers", source)
+    try:
+        for name in ("sec-purpose", "purpose", "x-moz"):
+            value = _text(headers.get(name, "")).lower()
+            if "prefetch" in value:
+                return True
+    except Exception:
+        return False
+    return False
+
+
+def _mask_ip(raw: Any) -> str:
+    """Mask an IP for storage: IPv4 zeroes the last octet, IPv6 keeps /48.
+
+    Invalid input (including empty and "unknown") returns ''.
+    """
+    text = _text(raw).split("%", 1)[0]  # drop any IPv6 zone id
+    if not text:
+        return ""
+    try:
+        address = ipaddress.ip_address(text)
+    except ValueError:
+        return ""
+    if isinstance(address, ipaddress.IPv4Address):
+        return str(ipaddress.IPv4Address(int(address) & 0xFFFFFF00))
+    keep48 = ((1 << 128) - 1) ^ ((1 << 80) - 1)
+    return ipaddress.IPv6Address(int(address) & keep48).compressed
+
+
+def _analytics_client_ip(request: Request) -> str:
+    """Client IP for analytics: first XFF hop, then X-Real-IP, then the peer."""
+    forwarded = request.headers.get("x-forwarded-for", "")
+    first = forwarded.split(",")[0].strip()
+    if first:
+        return first
+    real_ip = _text(request.headers.get("x-real-ip", ""))
+    if real_ip:
+        return real_ip
+    if request.client and request.client.host:
+        return request.client.host
+    return ""
+
+
+def _analytics_daily_salt(day: date | datetime | None = None) -> str:
+    """SHA-256 of "ANALYTICS_SALT:YYYY-MM-DD" for one day.
+
+    ``day`` may be a date or datetime; omitting it uses today (UTC). Passing
+    an explicit day lets a caller derive yesterday's salt too (e.g. for
+    sessions that straddle midnight) without ever storing the salt itself.
+    """
+    if day is None:
+        day_value = _now_utc().date()
+    elif isinstance(day, datetime):
+        day_value = day.date()
+    else:
+        day_value = day
+    secret = _clean_env(os.environ.get("ANALYTICS_SALT", ""))
+    if not secret:
+        # Never hash with an empty secret: callers store no hash at all.
+        return ""
+    return hashlib.sha256(f"{secret}:{day_value.isoformat()}".encode("utf-8")).hexdigest()
+
+
+def _analytics_hash(value: Any, day: date | datetime | None = None) -> str:
+    """Daily-salted SHA-256 of a value (IP or UA).
+
+    Returns '' for empty input or when ANALYTICS_SALT is unset/empty.
+    """
+    text = value if isinstance(value, str) else ""
+    if not text:
+        return ""
+    salt = _analytics_daily_salt(day)
+    if not salt:
+        return ""
+    return hashlib.sha256(f"{salt}:{text}".encode("utf-8")).hexdigest()
+
+
+def _parse_user_agent(user_agent: Any) -> dict[str, Any]:
+    """Browser/OS/device from the maintained `user-agents` package.
+
+    Never a hand-written UA parser: when the package (or the string) is
+    unavailable the result is simply unknown/other.
+    """
+    fallback: dict[str, Any] = {
+        "browser": None,
+        "browser_version": None,
+        "os": None,
+        "device": "other",
+    }
+    ua_text = _text(user_agent)
+    if not ua_text or _parse_user_agent_string is None:
+        return fallback
+    try:
+        parsed = _parse_user_agent_string(ua_text)
+    except Exception:
+        return fallback
+
+    def _family(obj: Any) -> str | None:
+        family = _text(getattr(obj, "family", ""))
+        if not family or family.lower() == "other":
+            return None
+        return family[:100]
+
+    browser_family = _family(getattr(parsed, "browser", None))
+    version_parts = [
+        str(part)
+        for part in (getattr(getattr(parsed, "browser", None), "version", ()) or ())
+        if part is not None and str(part) != ""
+    ]
+    browser_version = ".".join(version_parts)[:100] or None
+    if getattr(parsed, "is_mobile", False):
+        device = "mobile"
+    elif getattr(parsed, "is_tablet", False):
+        device = "tablet"
+    elif getattr(parsed, "is_desktop", False) or getattr(parsed, "is_pc", False):
+        device = "desktop"
+    else:
+        device = "other"
+    return {
+        "browser": browser_family,
+        "browser_version": browser_version,
+        "os": _family(getattr(parsed, "os", None)),
+        "device": device,
+    }
+
+
+def _parse_coordinate(raw: Any, low: float, high: float) -> float | None:
+    """A rounded (2dp) latitude/longitude, or None when missing/out of range."""
+    try:
+        value = float(_text(raw))
+    except (TypeError, ValueError):
+        return None
+    if not (low <= value <= high):
+        return None
+    return round(value, 2)
+
+
+def _analytics_geo(request: Request) -> dict[str, Any]:
+    """Geolocation from Vercel headers only; missing headers become None.
+
+    The city header is RFC 3986 URL-encoded by Vercel, so it is decoded here.
+    """
+    headers = getattr(request, "headers", {}) or {}
+
+    def _header(name: str) -> str | None:
+        value = _text(headers.get(name, ""))
+        return value[:100] or None
+
+    city_raw = _text(headers.get("x-vercel-ip-city", ""))
+    city = unquote(city_raw).strip()[:100] if city_raw else None
+    region_raw = _text(headers.get("x-vercel-ip-country-region", ""))
+    region = unquote(region_raw).strip()[:100] if region_raw else None
+    return {
+        "country": _header("x-vercel-ip-country"),
+        "region": region or None,
+        "city": city or None,
+        "lat": _parse_coordinate(headers.get("x-vercel-ip-latitude", ""), -90.0, 90.0),
+        "lng": _parse_coordinate(headers.get("x-vercel-ip-longitude", ""), -180.0, 180.0),
+        "tz": _header("x-vercel-ip-timezone"),
+    }
+
+
+# In-memory analytics rate limit. This is best effort ONLY: serverless
+# instances do not share memory, so 120/min/IP is enforced per warm instance,
+# not globally. It slows a runaway beacon; it is not a strict quota (that
+# belongs at the edge). The buckets hold timestamps, never anything written
+# to the database or logs.
+_ANALYTICS_RATE_BUCKETS: dict[str, deque[datetime]] = {}
+
+
+def _analytics_rate_limit_allowed(key: str, *, now: datetime | None = None) -> bool:
+    """Sliding-window check: at most 120 events/minute for one key."""
+    moment = now or _now_utc()
+    bucket_key = key or "unknown"
+    bucket = _ANALYTICS_RATE_BUCKETS.setdefault(bucket_key, deque())
+    cutoff = moment - timedelta(seconds=ANALYTICS_RATE_WINDOW_SECONDS)
+    while bucket and bucket[0] <= cutoff:
+        bucket.popleft()
+    if len(bucket) >= ANALYTICS_RATE_LIMIT_PER_MINUTE:
+        return False
+    bucket.append(moment)
+    if len(_ANALYTICS_RATE_BUCKETS) > 10000:  # bound a long-lived warm instance
+        for stale, stamps in list(_ANALYTICS_RATE_BUCKETS.items()):
+            while stamps and stamps[0] <= cutoff:
+                stamps.popleft()
+            if not stamps:
+                del _ANALYTICS_RATE_BUCKETS[stale]
+    return True
+
+
+def _reset_analytics_rate_limit() -> None:
+    """Clear the in-memory buckets (used by tests)."""
+    _ANALYTICS_RATE_BUCKETS.clear()
+
+
+def _analytics_consent_granted(value: Any) -> bool:
+    """True only when consent is explicitly granted (True or "granted")."""
+    if value is True:
+        return True
+    if isinstance(value, str):
+        return value.strip().lower() == "granted"
+    if isinstance(value, dict):
+        if value.get("granted") is True or value.get("analytics") is True:
+            return True
+        status = value.get("status")
+        return isinstance(status, str) and status.strip().lower() == "granted"
+    return False
+
+
+def _analytics_origin_allowed(request: Request) -> bool:
+    """Same-origin check: the request's own origin or SITE_ORIGIN."""
+    origin = _text(request.headers.get("origin", "")).rstrip("/")
+    if not origin:
+        return False
+    allowed = {f"{request.url.scheme}://{request.url.netloc}".rstrip("/").lower()}
+    configured = _clean_env(os.environ.get("SITE_ORIGIN", "")).rstrip("/")
+    if configured:
+        allowed.add(configured.lower())
+    return origin.lower() in allowed
+
+
+def _referrer_host(referrer: Any) -> str | None:
+    """Host only from a referrer URL, or None when there is none."""
+    text = _text(referrer)
+    if not text:
+        return None
+    try:
+        host = urlparse(text).hostname
+    except ValueError:
+        return None
+    return host.lower()[:ANALYTICS_TEXT_MAX] if host else None
+
+
+def _utm_field(values: dict[str, Any], *names: str) -> str | None:
+    for name in names:
+        raw = values.get(name)
+        if isinstance(raw, str) and raw.strip():
+            return raw.strip()[:ANALYTICS_TEXT_MAX]
+    return None
+
+
+def _analytics_utm(utm_raw: Any, referrer: str) -> tuple[str | None, str | None, str | None]:
+    """UTM source/medium/campaign from the body utm object or referrer query."""
+    source = medium = campaign = None
+    if isinstance(utm_raw, dict):
+        source = _utm_field(utm_raw, "utm_source", "source")
+        medium = _utm_field(utm_raw, "utm_medium", "medium")
+        campaign = _utm_field(utm_raw, "utm_campaign", "campaign")
+    if referrer and (source is None or medium is None or campaign is None):
+        try:
+            query = parse_qs(urlparse(referrer).query)
+        except ValueError:
+            query = {}
+
+        def _from_query(name: str) -> str | None:
+            values = query.get(name) or []
+            for value in values:
+                if isinstance(value, str) and value.strip():
+                    return value.strip()[:ANALYTICS_TEXT_MAX]
+            return None
+
+        source = source or _from_query("utm_source")
+        medium = medium or _from_query("utm_medium")
+        campaign = campaign or _from_query("utm_campaign")
+    return source, medium, campaign
+
+
+def _analytics_uuid(value: Any) -> str | None:
+    """Normalised UUID string, or None for anything that is not a UUID."""
+    if not isinstance(value, str):
+        return None
+    try:
+        return str(uuid.UUID(value.strip()))
+    except ValueError:
+        return None
+
+
+def _analytics_lang(request: Request, body: dict[str, Any]) -> str | None:
+    """Body lang first, then the first Accept-Language token."""
+    text = _text(body.get("lang"))
+    if not text:
+        try:
+            text = _text(request.headers.get("accept-language", ""))
+            text = text.split(",")[0].split(";")[0].strip()
+        except Exception:
+            text = ""
+    return text[:35] or None
+
+
+# Friendly aliases so callers/tests do not need to guess the private names.
+is_bot_ua = _is_bot_ua
+_is_prefetch = _is_prefetch_request
+_daily_salt = _analytics_daily_salt
+
+
+# ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
 
@@ -1461,6 +1858,7 @@ async def create_booking(request: Request) -> JSONResponse:
         "status": "new",
         "estimated_ready": None,
         "lang": values["lang"],
+        "visitor_id": values["visitor_id"],
     }
 
     try:
@@ -1494,6 +1892,165 @@ async def create_booking(request: Request) -> JSONResponse:
         return _server_error()
 
     return json_response({"ok": True, "tracking_code": tracking_code})
+
+
+@app.post("/api/t")
+async def collect_analytics(request: Request) -> Response:
+    """Privacy-safe analytics beacon: collect one event or silently drop it.
+
+    Accepted and dropped both answer 204 with no body, so a dropped event is
+    indistinguishable from a stored one. Only a bad Origin (403), a non-JSON
+    Content-Type (415), an oversize body (413) and the per-instance rate
+    limit (429) answer differently. Nothing here ever returns internal
+    details, and neither the full IP, the raw UA, nor the salt is logged.
+    """
+    if not _analytics_origin_allowed(request):
+        return json_response({"ok": False, "error": "forbidden"}, 403)
+
+    media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    if media_type != "application/json" and not media_type.endswith("+json"):
+        return json_response({"ok": False, "error": "content_type"}, 415)
+
+    declared = _content_length(request)
+    if declared is not None and declared > MAX_BODY_BYTES:
+        return json_response({"ok": False, "error": "too_large"}, 413)
+
+    analytics_ip = _analytics_client_ip(request)
+    if not _analytics_rate_limit_allowed(analytics_ip):
+        return json_response({"ok": False, "error": "rate_limited"}, 429)
+
+    try:
+        raw = await request.body()
+    except Exception:
+        return _analytics_no_content()
+    if len(raw) > MAX_BODY_BYTES:
+        return json_response({"ok": False, "error": "too_large"}, 413)
+    try:
+        body = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return _analytics_no_content()
+    if not isinstance(body, dict):
+        return _analytics_no_content()
+
+    user_agent = request.headers.get("user-agent", "")
+    if _is_bot_ua(user_agent) or _is_prefetch_request(request):
+        return _analytics_no_content()
+    # Our own admin browsing must not pollute the numbers.
+    if _decode_admin_token(request.cookies.get(ADMIN_COOKIE, "")):
+        return _analytics_no_content()
+    if not _analytics_consent_granted(body.get("consent")):
+        return _analytics_no_content()
+
+    event = _text(body.get("event"))
+    if event not in ANALYTICS_EVENTS:
+        return _analytics_no_content()
+
+    visitor_id = _analytics_uuid(body.get("visitor_id"))
+    session_id = _analytics_uuid(body.get("session_id"))
+    if visitor_id is None or session_id is None:
+        return _analytics_no_content()
+
+    path_raw = body.get("path")
+    if not isinstance(path_raw, str):
+        return _analytics_no_content()
+    path = path_raw.strip()
+    if not path.startswith("/") or len(path) > ANALYTICS_PATH_MAX:
+        return _analytics_no_content()
+    lowered_path = path.lower()
+    if lowered_path == "/admin" or lowered_path.startswith("/admin/"):
+        return _analytics_no_content()
+
+    if "referrer" in body:
+        referrer_raw: Any = body.get("referrer")
+    else:
+        referrer_raw = body.get("referer")
+    if referrer_raw is None:
+        referrer = ""
+    elif not isinstance(referrer_raw, str) or len(referrer_raw.strip()) > ANALYTICS_TEXT_MAX:
+        return _analytics_no_content()
+    else:
+        referrer = referrer_raw.strip()
+
+    utm_raw = body.get("utm")
+    if utm_raw is not None:
+        if not isinstance(utm_raw, dict):
+            return _analytics_no_content()
+        for utm_key in ("utm_source", "source", "utm_medium", "medium", "utm_campaign", "campaign"):
+            if utm_key in utm_raw and utm_raw[utm_key] is not None:
+                utm_value = utm_raw[utm_key]
+                if not isinstance(utm_value, str) or len(utm_value.strip()) > ANALYTICS_TEXT_MAX:
+                    return _analytics_no_content()
+
+    extra_raw = body.get("extra")
+    if extra_raw is None:
+        extra: dict[str, Any] = {}
+    elif not isinstance(extra_raw, dict):
+        return _analytics_no_content()
+    else:
+        try:
+            extra_encoded = json.dumps(
+                extra_raw, ensure_ascii=False, separators=(",", ":")
+            ).encode("utf-8")
+        except (TypeError, ValueError):
+            return _analytics_no_content()
+        if len(extra_encoded) > ANALYTICS_EXTRA_MAX_BYTES:
+            return _analytics_no_content()
+        extra = dict(extra_raw)
+
+    if event == "quote_result":
+        for extra_key, allowed_ids in (("vehicle", VEHICLES), ("service", SERVICES)):
+            if extra_key in extra:
+                extra_value = extra[extra_key]
+                if not isinstance(extra_value, str) or extra_value.strip().lower() not in allowed_ids:
+                    return _analytics_no_content()
+                extra[extra_key] = extra_value.strip().lower()
+
+    geo = _analytics_geo(request)
+    ua_info = _parse_user_agent(user_agent)
+    utm_source, utm_medium, utm_campaign = _analytics_utm(utm_raw, referrer)
+    ip_masked = _mask_ip(analytics_ip)
+    # Without a configured salt there is no hash to store (NULL, not '').
+    salt_configured = bool(_analytics_daily_salt())
+
+    row = {
+        "ts": _iso_timestamp(_now_utc()),
+        "visitor_id": visitor_id,
+        "session_id": session_id,
+        "event": event,
+        "path": path,
+        "referrer_host": _referrer_host(referrer),
+        "utm_source": utm_source,
+        "utm_medium": utm_medium,
+        "utm_campaign": utm_campaign,
+        "country": geo["country"],
+        "region": geo["region"],
+        "city": geo["city"],
+        "lat": geo["lat"],
+        "lng": geo["lng"],
+        "tz": geo["tz"],
+        "browser": ua_info["browser"],
+        "browser_version": ua_info["browser_version"],
+        "os": ua_info["os"],
+        "device": ua_info["device"],
+        "lang": _analytics_lang(request, body),
+        "ip_masked": ip_masked,
+        "ip_hash": (_analytics_hash(analytics_ip) if ip_masked else "") if salt_configured else None,
+        "ua_hash": _analytics_hash(_text(user_agent)) if salt_configured else None,
+        "consent": "granted",
+        "extra": extra,
+    }
+
+    if is_demo():
+        # Demo/no-Supabase mode: accept and drop without touching a database.
+        return _analytics_no_content()
+
+    try:
+        async with SupabaseClient.from_env() as db:
+            await db.insert("analytics_events", row, returning=False)
+    except Exception as exc:
+        # The beacon stays silent either way; only the error type is logged.
+        logger.warning("analytics insert failed (%s)", type(exc).__name__)
+    return _analytics_no_content()
 
 
 @app.get("/api/track/{code}")
@@ -1631,6 +2188,35 @@ async def health() -> JSONResponse:
         **diagnostics,
     }
     return json_response(payload, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/cron/analytics-purge")
+async def purge_analytics(request: Request) -> Response:
+    """Delete analytics events older than ANALYTICS_RETENTION_DAYS.
+
+    Protected by the CRON_SECRET bearer token Vercel Cron sends: unset secret
+    is a 503, a missing/wrong token a 403. Demo mode and success both answer
+    204; every response is no-store and carries no body details.
+    """
+    secret = _clean_env(os.environ.get("CRON_SECRET", ""))
+    if not secret:
+        return json_response({"ok": False, "error": "cron_not_configured"}, 503)
+    auth = _text(request.headers.get("authorization", ""))
+    scheme, _, token = auth.partition(" ")
+    if scheme.lower() != "bearer" or not token or not secrets.compare_digest(token.strip(), secret):
+        return json_response({"ok": False, "error": "forbidden"}, 403)
+
+    if is_demo():
+        return _analytics_no_content()
+
+    cutoff = _iso_timestamp(_now_utc() - timedelta(days=ANALYTICS_RETENTION_DAYS))
+    try:
+        async with SupabaseClient.from_env() as db:
+            await db.delete("analytics_events", {"ts": f"lt.{cutoff}"})
+    except Exception as exc:
+        logger.warning("analytics purge failed (%s)", type(exc).__name__)
+        return _server_error()
+    return _analytics_no_content()
 
 
 # ---------------------------------------------------------------------------
