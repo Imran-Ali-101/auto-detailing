@@ -138,6 +138,65 @@
       var params = buildAnalyticsParams(filters);
       var url = '/api/admin/analytics/visitors/' + encodeURIComponent(String(id));
       return requestJson(url + (params ? '?' + params : ''), { method: 'GET' });
+    },
+    fbOverview: function () {
+      return requestJson('/api/admin/facebook/overview', { method: 'GET' });
+    },
+    fbCustomers: function (filters) {
+      var options = filters || {};
+      var params = new URLSearchParams();
+      if (options.page && Number(options.page) > 1) params.set('page', String(options.page));
+      if (options.perPage) params.set('perPage', String(options.perPage));
+      var query = params.toString();
+      return requestJson('/api/admin/facebook/customers' + (query ? '?' + query : ''), { method: 'GET' });
+    },
+    fbEvents: function (filters) {
+      var options = filters || {};
+      var params = new URLSearchParams();
+      if (options.page && Number(options.page) > 1) params.set('page', String(options.page));
+      if (options.perPage) params.set('perPage', String(options.perPage));
+      var query = params.toString();
+      return requestJson('/api/admin/facebook/events' + (query ? '?' + query : ''), { method: 'GET' });
+    },
+    fbSend: function (bookingIds, options) {
+      var payload = { booking_ids: Array.isArray(bookingIds) ? bookingIds : [] };
+      if (options && options.dryRun) payload.dry_run = true;
+      return requestJson('/api/admin/facebook/send', {
+        method: 'POST',
+        headers: { 'X-Admin-Action': '1' },
+        body: JSON.stringify(payload)
+      });
+    },
+    fbTest: function () {
+      return requestJson('/api/admin/facebook/test', {
+        method: 'POST',
+        headers: { 'X-Admin-Action': '1' },
+        body: JSON.stringify({})
+      });
+    },
+    fbSettings: function () {
+      return requestJson('/api/admin/facebook/settings', { method: 'GET' });
+    },
+    fbSaveSettings: function (payload) {
+      var body = payload || {};
+      return requestJson('/api/admin/facebook/settings', {
+        method: 'PUT',
+        headers: { 'X-Admin-Action': '1' },
+        body: JSON.stringify({
+          pixel_id: body.pixel_id || '',
+          mode: body.mode || 'manual',
+          test_event_code: body.test_event_code || ''
+        })
+      });
+    },
+    fbChecklist: function () {
+      return requestJson('/api/admin/facebook/checklist', { method: 'GET' });
+    },
+    fbDeleteMatchData: function (bookingId) {
+      return requestJson('/api/admin/facebook/booking/' + encodeURIComponent(String(bookingId)) + '/match-data', {
+        method: 'DELETE',
+        headers: { 'X-Admin-Action': '1' }
+      });
     }
   };
 
@@ -516,6 +575,69 @@
     };
   }
 
+  function fbIsTooOld(createdAt, now) {
+    var t = new Date(createdAt).getTime();
+    if (!t) return false;
+    return ((now || new Date()).getTime() - t) > 7 * 24 * 60 * 60 * 1000;
+  }
+
+  function paginateItems(items, filters, defaultPerPage) {
+    var options = filters || {};
+    var page = Math.max(1, parseInt(options.page, 10) || 1);
+    var perPage = Math.min(100, Math.max(1, parseInt(options.perPage, 10) || defaultPerPage || 20));
+    var offset = (page - 1) * perPage;
+    return {
+      items: items.slice(offset, offset + perPage),
+      page: page,
+      perPage: perPage,
+      hasMore: items.length > offset + perPage
+    };
+  }
+
+  function fbPreviewCustomers() {
+    var now = new Date();
+    var customers = (store && typeof store.facebookCustomers === 'function') ? store.facebookCustomers() : [];
+    return customers.map(function (c) {
+      var copy = JSON.parse(JSON.stringify(c));
+      copy.too_old = fbIsTooOld(copy.created_at, now);
+      return copy;
+    });
+  }
+
+  function fbPreviewEvents() {
+    var events = (store && typeof store.facebookEvents === 'function') ? store.facebookEvents() : [];
+    return events.slice().sort(function (a, b) {
+      return String(b.ts).localeCompare(String(a.ts));
+    });
+  }
+
+  function fbPreviewSettings() {
+    if (store && typeof store.facebookSettings === 'function') return store.facebookSettings();
+    return { pixel_id: '123456789012345', mode: 'manual', test_event_code: '' };
+  }
+
+  function fbHashSample(value) {
+    /* Preview-only sample hash placeholder (not a real SHA-256). */
+    var raw = String(value || '');
+    var out = '';
+    for (var i = 0; i < raw.length && out.length < 16; i++) {
+      out += raw.charCodeAt(i).toString(16);
+    }
+    return (out + '0000000000000000').slice(0, 16) + '...';
+  }
+
+  function fbDryRunPayload(customer) {
+    return {
+      event_name: 'Lead',
+      action_source: 'website',
+      user_data: {
+        em: fbHashSample(customer && (customer.email || 'sample@example.com')),
+        ph: fbHashSample(customer && (customer.phone || '+18135550100'))
+      },
+      note: 'simulated'
+    };
+  }
+
   var preview = {
     listBookings: function (filters) {
       return Promise.resolve(previewResult(store.listOrders(filters)));
@@ -585,6 +707,162 @@
       var detail = visitorDetail(events, id);
       if (!detail) return Promise.resolve(previewResult({ ok: false, error: 'not_found', status: 404 }));
       return Promise.resolve(previewResult({ ok: true, visitor: detail.visitor, events: detail.events }));
+    },
+    fbOverview: function () {
+      var settings = fbPreviewSettings();
+      var customers = fbPreviewCustomers();
+      var events = fbPreviewEvents();
+      var counts = { sent: 0, failed: 0, skipped: 0, not_sent: 0 };
+      customers.forEach(function (c) {
+        if (counts[c.fb_status] != null) counts[c.fb_status] += 1;
+      });
+      var last = events.length ? events[0] : null;
+      return Promise.resolve(previewResult({
+        ok: true,
+        pixel_id: settings.pixel_id || '',
+        token_set: true, /* preview: fixed sample boolean (no real token stored) */
+        mode: settings.mode || 'manual',
+        counts: counts,
+        last_event: last ? {
+          ts: last.ts,
+          event_name: last.event_name,
+          status: last.status,
+          event_id: last.event_id
+        } : null
+      }));
+    },
+    fbCustomers: function (filters) {
+      var customers = fbPreviewCustomers();
+      var paged = paginateItems(customers, filters, 20);
+      return Promise.resolve(previewResult({
+        ok: true,
+        items: paged.items,
+        page: paged.page,
+        perPage: paged.perPage,
+        hasMore: paged.hasMore
+      }));
+    },
+    fbEvents: function (filters) {
+      var events = fbPreviewEvents();
+      var paged = paginateItems(events, filters, 20);
+      return Promise.resolve(previewResult({
+        ok: true,
+        items: paged.items,
+        page: paged.page,
+        perPage: paged.perPage,
+        hasMore: paged.hasMore
+      }));
+    },
+    fbSend: function (bookingIds, options) {
+      var ids = Array.isArray(bookingIds) ? bookingIds.slice() : [];
+      var customers = fbPreviewCustomers();
+      var byId = {};
+      customers.forEach(function (c) { byId[String(c.booking_id)] = c; });
+
+      if (options && options.dryRun) {
+        return Promise.resolve(previewResult({
+          ok: true,
+          results: ids.map(function (id) {
+            return {
+              booking_id: id,
+              status: 'preview',
+              payload: fbDryRunPayload(byId[String(id)])
+            };
+          })
+        }));
+      }
+
+      var results = [];
+      var nowIso = new Date().toISOString();
+      ids.forEach(function (id, index) {
+        var customer = byId[String(id)];
+        var eventId = 'preview-' + Date.now().toString(36) + '-' + index + '-' + Math.random().toString(36).slice(2, 8);
+        var row = {
+          id: 'fb-ev-sim-' + Date.now().toString(36) + '-' + index,
+          ts: nowIso,
+          booking_id: id,
+          event_name: 'Lead',
+          event_id: eventId,
+          source: 'simulated',
+          status: 'simulated',
+          response: { events_received: 1, fbtrace_id: 'preview' },
+          error: null
+        };
+        if (store && typeof store.facebookAppendEvent === 'function') {
+          store.facebookAppendEvent(row);
+        }
+        results.push({ booking_id: id, status: 'sent' });
+      });
+      if (store && typeof store.facebookMarkSent === 'function') {
+        store.facebookMarkSent(ids);
+      }
+      return Promise.resolve(previewResult({ ok: true, results: results }));
+    },
+    fbTest: function () {
+      var nowIso = new Date().toISOString();
+      var eventId = 'preview-test-' + Date.now().toString(36);
+      var row = {
+        id: 'fb-ev-test-' + Date.now().toString(36),
+        ts: nowIso,
+        booking_id: null,
+        event_name: 'TestEvent',
+        event_id: eventId,
+        source: 'simulated',
+        status: 'simulated',
+        response: { events_received: 1, fbtrace_id: 'preview' },
+        error: null
+      };
+      if (store && typeof store.facebookAppendEvent === 'function') {
+        store.facebookAppendEvent(row);
+      }
+      return Promise.resolve(previewResult({ ok: true, events_received: 1, fbtrace_id: 'preview' }));
+    },
+    fbSettings: function () {
+      var settings = fbPreviewSettings();
+      return Promise.resolve(previewResult({
+        ok: true,
+        pixel_id: settings.pixel_id || '',
+        mode: settings.mode || 'manual',
+        test_event_code: settings.test_event_code || '',
+        token_set: true /* preview: fixed sample boolean (no real token stored) */
+      }));
+    },
+    fbSaveSettings: function (payload) {
+      var body = payload || {};
+      var saved = (store && typeof store.facebookSaveSettings === 'function')
+        ? store.facebookSaveSettings({
+            pixel_id: body.pixel_id || '',
+            mode: body.mode || 'manual',
+            test_event_code: body.test_event_code || ''
+          })
+        : { pixel_id: body.pixel_id || '', mode: body.mode || 'manual', test_event_code: body.test_event_code || '' };
+      return Promise.resolve(previewResult({
+        ok: true,
+        pixel_id: saved.pixel_id || '',
+        mode: saved.mode || 'manual',
+        test_event_code: saved.test_event_code || '',
+        token_set: true /* preview: fixed sample boolean (no real token stored) */
+      }));
+    },
+    fbChecklist: function () {
+      return Promise.resolve(previewResult({
+        ok: true,
+        steps: [
+          { id: 'pixel_created', done: true, note: 'Sample pixel created in preview.' },
+          { id: 'pixel_id_copied', done: true, note: 'Using sample pixel ID 123456789012345.' },
+          { id: 'token_added', done: true, note: 'Preview uses a fixed sample token_set flag.' },
+          { id: 'test_code', done: false, note: 'Add a test event code to verify live delivery.' },
+          { id: 'test_event_sent', done: true, note: 'Simulated test event available in preview.' },
+          { id: 'domain_verified', done: false, note: 'Verify your domain in Meta Business settings.' },
+          { id: 'consent_banner_live', done: true, note: 'Consent banner is shown on the public site.' }
+        ]
+      }));
+    },
+    fbDeleteMatchData: function (bookingId) {
+      var result = (store && typeof store.facebookClearMatchData === 'function')
+        ? store.facebookClearMatchData(bookingId)
+        : { ok: false, error: 'not_found', status: 404 };
+      return Promise.resolve(previewResult(result));
     }
   };
 
@@ -615,6 +893,15 @@
     analyticsFunnel: function (filters) { return call('analyticsFunnel', [filters]); },
     analyticsHeatmap: function (filters) { return call('analyticsHeatmap', [filters]); },
     analyticsVisitors: function (filters) { return call('analyticsVisitors', [filters]); },
-    analyticsVisitor: function (id, filters) { return call('analyticsVisitor', [id, filters]); }
+    analyticsVisitor: function (id, filters) { return call('analyticsVisitor', [id, filters]); },
+    fbOverview: function () { return call('fbOverview'); },
+    fbCustomers: function (filters) { return call('fbCustomers', [filters]); },
+    fbEvents: function (filters) { return call('fbEvents', [filters]); },
+    fbSend: function (bookingIds, options) { return call('fbSend', [bookingIds, options]); },
+    fbTest: function () { return call('fbTest'); },
+    fbSettings: function () { return call('fbSettings'); },
+    fbSaveSettings: function (payload) { return call('fbSaveSettings', [payload]); },
+    fbChecklist: function () { return call('fbChecklist'); },
+    fbDeleteMatchData: function (bookingId) { return call('fbDeleteMatchData', [bookingId]); }
   };
 })();

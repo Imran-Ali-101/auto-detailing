@@ -125,6 +125,16 @@
       var hasTied = store.sections.orders.items.some(function (o) { return !!o.visitor_id; });
       if (!hasTied) tieBookedVisitors(store.sections);
     }
+    /* Fill facebook on migration when empty and helper is present */
+    var fb = store.sections.facebook;
+    var fbNeedsSeed = !fb || typeof fb !== 'object' || !Array.isArray(fb.customers) || !Array.isArray(fb.events) || !fb.settings;
+    if (fbNeedsSeed && window.GulfPreviewFacebook && typeof window.GulfPreviewFacebook.seed === 'function') {
+      seedFacebook(store.sections, new Date());
+    } else if (fb && typeof fb === 'object') {
+      if (!fb.settings) fb.settings = { pixel_id: '123456789012345', mode: 'manual', test_event_code: '' };
+      if (!Array.isArray(fb.customers)) fb.customers = [];
+      if (!Array.isArray(fb.events)) fb.events = [];
+    }
     store.version = VERSION;
     return store;
   }
@@ -208,6 +218,34 @@
     }
   }
 
+  function seedFacebook(sections, now) {
+    if (window.GulfPreviewFacebook && typeof window.GulfPreviewFacebook.seed === 'function') {
+      var seeded = window.GulfPreviewFacebook.seed(now) || {};
+      sections.facebook = {
+        seededAt: new Date().toISOString(),
+        settings: seeded.settings || { pixel_id: '123456789012345', mode: 'manual', test_event_code: '' },
+        customers: Array.isArray(seeded.customers) ? seeded.customers : [],
+        events: Array.isArray(seeded.events) ? seeded.events : []
+      };
+    }
+  }
+
+  function ensureFacebookSection(store) {
+    if (!store.sections.facebook || typeof store.sections.facebook !== 'object') {
+      store.sections.facebook = {};
+    }
+    var fb = store.sections.facebook;
+    var needsSeed = !Array.isArray(fb.customers) || !Array.isArray(fb.events) || !fb.settings;
+    if (needsSeed && window.GulfPreviewFacebook && typeof window.GulfPreviewFacebook.seed === 'function') {
+      seedFacebook(store.sections, new Date());
+      return true;
+    }
+    if (!fb.settings) fb.settings = { pixel_id: '123456789012345', mode: 'manual', test_event_code: '' };
+    if (!Array.isArray(fb.customers)) fb.customers = [];
+    if (!Array.isArray(fb.events)) fb.events = [];
+    return false;
+  }
+
   function seed() {
     var now = new Date();
     var sections = emptySections();
@@ -218,6 +256,8 @@
     }
     /* Seed analytics events if the helper is available */
     seedAnalytics(sections, now);
+    /* Seed facebook events if the helper is available */
+    seedFacebook(sections, now);
     var store = {
       version: VERSION,
       seededAt: new Date().toISOString(),
@@ -439,6 +479,100 @@
     };
   }
 
+  function facebookSection() {
+    var store = read();
+    var changed = ensureFacebookSection(store);
+    if (changed) write(store);
+    return store.sections.facebook;
+  }
+
+  function facebookEvents() {
+    var fb = facebookSection();
+    return clone(Array.isArray(fb.events) ? fb.events : []);
+  }
+
+  function facebookCustomers() {
+    var fb = facebookSection();
+    return clone(Array.isArray(fb.customers) ? fb.customers : []);
+  }
+
+  function facebookSettings() {
+    var fb = facebookSection();
+    var settings = fb.settings || {};
+    return clone({
+      pixel_id: settings.pixel_id || '',
+      mode: settings.mode || 'manual',
+      test_event_code: settings.test_event_code || ''
+    });
+  }
+
+  function facebookSaveSettings(patch) {
+    var store = read();
+    ensureFacebookSection(store);
+    var fb = store.sections.facebook;
+    var next = patch || {};
+    if (!fb.settings || typeof fb.settings !== 'object') {
+      fb.settings = { pixel_id: '', mode: 'manual', test_event_code: '' };
+    }
+    if (Object.prototype.hasOwnProperty.call(next, 'pixel_id')) fb.settings.pixel_id = String(next.pixel_id || '').trim();
+    if (Object.prototype.hasOwnProperty.call(next, 'mode')) fb.settings.mode = String(next.mode || 'manual').trim() || 'manual';
+    if (Object.prototype.hasOwnProperty.call(next, 'test_event_code')) fb.settings.test_event_code = String(next.test_event_code || '').trim();
+    write(store);
+    return facebookSettings();
+  }
+
+  function facebookAppendEvent(event) {
+    var store = read();
+    ensureFacebookSection(store);
+    var fb = store.sections.facebook;
+    if (!Array.isArray(fb.events)) fb.events = [];
+    var row = clone(event || {});
+    if (!row.id) row.id = 'fb-ev-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+    if (!row.ts) row.ts = new Date().toISOString();
+    fb.events.unshift(row);
+    write(store);
+    return clone(row);
+  }
+
+  function facebookMarkSent(bookingIds) {
+    var store = read();
+    ensureFacebookSection(store);
+    var fb = store.sections.facebook;
+    var ids = Array.isArray(bookingIds) ? bookingIds.map(function (v) { return String(v); }) : [];
+    var nowIso = new Date().toISOString();
+    var changed = [];
+    (fb.customers || []).forEach(function (customer) {
+      if (ids.indexOf(String(customer.booking_id)) === -1) return;
+      customer.fb_status = 'sent';
+      customer.fb_sent_at = nowIso;
+      customer.fb_last_error = null;
+      customer.has_event_id = true;
+      changed.push(String(customer.booking_id));
+    });
+    write(store);
+    return { ok: true, updated: changed };
+  }
+
+  function facebookClearMatchData(bookingId) {
+    var store = read();
+    ensureFacebookSection(store);
+    var fb = store.sections.facebook;
+    var id = String(bookingId);
+    var found = null;
+    (fb.customers || []).forEach(function (customer) {
+      if (String(customer.booking_id) !== id) return;
+      /* Clear fbp/fbc-like match flags/values for this customer. */
+      customer.fbp = null;
+      customer.fbc = null;
+      customer.fb_match_cleared = true;
+      customer.fb_match_cleared_at = new Date().toISOString();
+      found = customer;
+    });
+    if (!found) return { ok: false, error: 'not_found', status: 404 };
+    write(store);
+    return { ok: true, booking_id: found.booking_id };
+  }
+
   window.GulfPreviewStore = {
     KEY: KEY,
     VERSION: VERSION,
@@ -453,6 +587,13 @@
     summary: summary,
     analyticsEvents: analyticsEvents,
     isDemoCode: isDemoCode,
-    trackingFor: trackingFor
+    trackingFor: trackingFor,
+    facebookEvents: facebookEvents,
+    facebookCustomers: facebookCustomers,
+    facebookSettings: facebookSettings,
+    facebookSaveSettings: facebookSaveSettings,
+    facebookAppendEvent: facebookAppendEvent,
+    facebookMarkSent: facebookMarkSent,
+    facebookClearMatchData: facebookClearMatchData
   };
 })();
