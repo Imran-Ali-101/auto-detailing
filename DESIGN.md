@@ -369,6 +369,29 @@ vertical steps timeline, toast, alert, inputs, selects and textareas. Lucide ico
 the existing behaviour: login, the Orders board, search, status moves, notes, password change,
 EN/ES, the PREVIEW, LIVE or DEMO badge and the 30-second refresh.
 
+### Admin visual polish
+
+- **Responsive admin shell:** Below 768px a slide-out drawer with the hamburger; 768–1023px a
+  persistent ~72px icon-only rail with tooltips, active marker and icon-only language/sign-out; 1024px+
+  a ~256px full sidebar with icon+label, LIVE/PREVIEW badge, user email, language toggle and sign out.
+  A desktop collapse/expand toggle is remembered in `localStorage` under `gs_admin_nav_collapsed`
+  (default expanded). The sidebar is sticky/fixed and the content scrolls on its own, with no
+  horizontal page scroll.
+- **daisyUI drawer caveat:** the prebuilt daisyUI styled.css used here has no `.drawer-open` rule
+  (it is a Tailwind-plugin feature), so the persistent layout is implemented with Tailwind
+  utilities (`md:!flex`, `md:!sticky`, `transform-none`, order and width utilities). Note this so a
+  future compiled-daisy build does not double-apply.
+- **Alerts and notices (all admin pages, JS notices and toasts):** always horizontal flex rows —
+  icon left, aligned to the first text line, left-aligned text, action wrapping under on narrow
+  screens; calm 10% tinted backgrounds with a thin same-hue border and dark readable text (teal
+  info, copper warning, muted red error, green success), never solid dark fills.
+- **Small-screen fixes:** the Facebook payload modal footer stacks reversed with a full-width button
+  on phones; toasts use tinted rows with a viewport max width.
+- **Preview banner:** a slim single-row bar (PREVIEW badge, one short sentence, small Reset/Sign-in
+  actions or an overflow menu on phones), with the full explanation behind an info toggle.
+- **Order-dialog timeline rows are horizontal:** a fixed dot column, a gap, then the status label,
+  date/time and note.
+
 The admin stack is isolated. Its pages load the Tailwind Play CDN with an admin-only inline config
 (preflight on, the brand hairline as the default border colour, and the daisyUI colour names mapped
 to CSS variables), daisyUI, the brand tokens and the admin script. They do not load the public

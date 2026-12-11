@@ -385,6 +385,10 @@ Dark theme. The token layer keeps a slot for dark mode. Analytics (first-party c
 - /api/health now reports booleans for the analytics_events, facebook_events and settings tables
   and for ANALYTICS_SALT, CRON_SECRET, META_CAPI_TOKEN and GTM_API_SECRET (set or not set, never
   values)
+- Admin visual polish: responsive admin shell (slide-out drawer below 768px, icon-only rail at 768–1023px,
+  full sidebar at 1024px+ with collapse toggle remembered in localStorage), daisyUI drawer caveat
+  (no .drawer-open rule, implemented with Tailwind utilities), tinted alert/toast rows, small-screen
+  Facebook modal fixes, preview banner with info toggle, and horizontal order-dialog timeline rows.
 
 ### Known issues
 
