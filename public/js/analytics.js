@@ -193,14 +193,14 @@
     if (state.gpc) {
       if (state.gpcNote) state.gpcNote.hidden = false;
       if (state.acceptBtn) {
-        state.acceptBtn.hidden = true;
+        state.acceptBtn.style.display = 'none';
         state.acceptBtn.setAttribute('aria-hidden', 'true');
         state.acceptBtn.disabled = true;
       }
     } else {
       if (state.gpcNote) state.gpcNote.hidden = true;
       if (state.acceptBtn) {
-        state.acceptBtn.hidden = false;
+        state.acceptBtn.style.display = '';
         state.acceptBtn.removeAttribute('aria-hidden');
         state.acceptBtn.disabled = false;
       }
