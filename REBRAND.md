@@ -164,10 +164,23 @@ Add these env var names in Vercel project settings (names only, never values):
 - `SITE_ORIGIN` (optional; enables CORS when the site and API are on different hosts)
 - `ANALYTICS_SALT` (long random string; required for daily-salted IP/UA hashing. If unset, no hashes are stored)
 - `CRON_SECRET` (protects `GET /api/cron/analytics-purge`; Vercel Cron sends it as a bearer token)
+- `META_CAPI_TOKEN` (server-only Conversions API token from Meta Events Manager, never commit or store in the DB)
 
 Without the Supabase pair the API runs in demo mode: `POST /api/bookings`
 returns a sample tracking code with `demo: true`, nothing is written, and the tracking page offers
 sample codes as chips.
+
+## Facebook Pixel setup per shop
+
+To enable the Facebook Pixel and Conversions API for a shop:
+
+1. **Create a Pixel in Meta Events Manager** — add a new data source, select "Web" as the connection method, and name it after the shop.
+2. **Paste the Pixel ID in Admin > Facebook > Setup** — the admin page will read the `fb_pixel_id` setting from the settings table.
+3. **Generate a Conversions API token** in Meta Events Manager and add it to Vercel as the `META_CAPI_TOKEN` env var (server-only, never committed to the DB or UI).
+4. **(Optional) Set a test event code** in the `fb_test_event_code` setting if you want to test events without sending real data.
+5. **Send a test event** from the admin Customers tab to verify the payload reaches Meta.
+6. **Verify the domain** — the shop must own a verifiable domain; a `vercel.app` subdomain cannot be verified by Meta.
+7. **Confirm the consent banner/privacy page** — ensure the consent banner (EN/ES, equal-weight Accept/Decline) and `privacy.html` copy are in place; privacy copy in `data/site.js` is sample text to review with a lawyer before launch.
 
 The admin pages use daisyUI 4.12.24 (pinned from jsDelivr, the Tailwind 3 line) plus Tailwind
 utilities, with preflight enabled in an admin-only inline config. The admin CSS is the

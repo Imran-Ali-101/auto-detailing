@@ -335,6 +335,18 @@ Dark theme. The token layer keeps a slot for dark mode. Analytics (first-party c
 - **Config.** New env vars: `ANALYTICS_SALT` (long random string; required for hashing) and
   `CRON_SECRET` (protects the purge endpoint).
 
+### Done (Facebook)
+
+- Facebook Pixel and consent gating implemented (loads only after `gs_consent = granted`, GPC/DNT decline respected)
+- Server Conversions API integration with Graph API v27.0, token from `META_CAPI_TOKEN` env var only
+- Settings table (`fb_pixel_id`, `fb_mode`, `fb_test_event_code`) and bookings with `fb_status`, `fb_event_id`, `fbp`, `fbc`
+- Normalization and SHA-256 hashing pipeline (email, phone, name, city, state, ZIP, country, external_id)
+- Auto mode sends Lead after consented booking; Meta failure does not fail the booking
+- Admin page `/admin/facebook.html` with five tabs: Overview, What Meta needs, Customers, Events log, Setup
+- Preview/demo uses deterministic sample customers/events; nothing leaves the browser
+- Pytest: normalization/hash vectors, consent gating, event_id propagation, token never in response/log, too-old handling, auto/manual flows with mocked Meta, auth/CSRF (257 passing)
+- Playwright: `tests/e2e/facebook.spec.js` (five tabs in preview, no admin API calls in preview, send flow, payload modal, mocked live API, 401 redirect)
+
 ### Known issues
 
 - Tailwind Play CDN prints its production warning. Expected for this static template; a compiled
