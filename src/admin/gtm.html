@@ -68,6 +68,10 @@
                 <dt class="text-base-content/60" data-en="{{pages.admin.gtm.connection.apiSecret.en}}" data-es="{{pages.admin.gtm.connection.apiSecret.es}}">{{pages.admin.gtm.connection.apiSecret.en}}</dt>
                 <dd class="pt-1 font-medium"><span class="font-mono">GTM_API_SECRET:</span> <span x-text="apiSecretIsSet() ? label('set') : label('notSet')"></span></dd>
               </div>
+              <div class="rounded-box border border-base-300 bg-base-100 p-3 sm:col-span-2">
+                <dt class="text-base-content/60" data-en="{{pages.admin.gtm.connection.serverForward.en}}" data-es="{{pages.admin.gtm.connection.serverForward.es}}">{{pages.admin.gtm.connection.serverForward.en}}</dt>
+                <dd class="pt-1 font-medium" x-text="settings.server_forward ? label('on') : label('off')"></dd>
+              </div>
             </dl>
 
             <div class="space-y-2">
@@ -122,6 +126,16 @@
               <span class="label-text-alt pt-1.5 text-base-content/60" data-en="{{pages.admin.gtm.settings.measurementHint.en}}" data-es="{{pages.admin.gtm.settings.measurementHint.es}}">{{pages.admin.gtm.settings.measurementHint.en}}</span>
               <span class="pt-1.5 text-sm text-error" role="alert" x-show="formErrors.measurement_id" x-cloak x-text="label(formErrors.measurement_id)"></span>
             </label>
+
+            <div class="rounded-box border border-base-300 bg-base-100 p-3">
+              <label class="flex min-h-12 cursor-pointer items-start gap-3">
+                <input id="gtm-server-forward" type="checkbox" class="toggle toggle-primary mt-0.5 shrink-0" x-model="form.server_forward">
+                <span class="min-w-0">
+                  <span class="block text-sm font-medium" data-en="{{pages.admin.gtm.settings.serverForwardLabel.en}}" data-es="{{pages.admin.gtm.settings.serverForwardLabel.es}}">{{pages.admin.gtm.settings.serverForwardLabel.en}}</span>
+                  <span class="mt-1 block text-sm leading-relaxed text-base-content/60" data-en="{{pages.admin.gtm.settings.serverForwardHint.en}}" data-es="{{pages.admin.gtm.settings.serverForwardHint.es}}">{{pages.admin.gtm.settings.serverForwardHint.en}}</span>
+                </span>
+              </label>
+            </div>
 
             <p class="alert text-sm" :class="settingsMessageError ? 'alert-error' : 'alert-success'" x-show="settingsMessage" x-cloak role="status" x-text="settingsMessage"></p>
 
@@ -240,6 +254,8 @@
 <div class="admin-labels-data" hidden aria-hidden="true">
   <span data-gtm-label="set" data-en="{{pages.admin.gtm.connection.set.en}}" data-es="{{pages.admin.gtm.connection.set.es}}"></span>
   <span data-gtm-label="notSet" data-en="{{pages.admin.gtm.connection.notSet.en}}" data-es="{{pages.admin.gtm.connection.notSet.es}}"></span>
+  <span data-gtm-label="on" data-en="{{pages.admin.gtm.connection.on.en}}" data-es="{{pages.admin.gtm.connection.on.es}}"></span>
+  <span data-gtm-label="off" data-en="{{pages.admin.gtm.connection.off.en}}" data-es="{{pages.admin.gtm.connection.off.es}}"></span>
   <span data-gtm-label="settingsSaved" data-en="{{pages.admin.gtm.settings.saved.en}}" data-es="{{pages.admin.gtm.settings.saved.es}}"></span>
   <span data-gtm-label="settingsError" data-en="{{pages.admin.gtm.settings.saveError.en}}" data-es="{{pages.admin.gtm.settings.saveError.es}}"></span>
   <span data-gtm-label="invalidContainer" data-en="{{pages.admin.gtm.settings.invalidContainer.en}}" data-es="{{pages.admin.gtm.settings.invalidContainer.es}}"></span>

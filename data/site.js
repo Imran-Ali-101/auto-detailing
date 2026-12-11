@@ -13,6 +13,7 @@ const site = {
     "kickerEs": "Detallado automotriz en Tampa",
     "descriptionEs": "Trabajo de pintura, interiores y protección para autos que viven afuera, bajo este sol y cerca de esta agua. Un estudio de detallado en Tampa.",
     "city": "Tampa, FL",
+    "timezone": "America/New_York",
     "studioLineEs": "Estudio en Sample Street, con servicio móvil en el condado de Hillsborough",
     "taglineEs": "Pintura, interiores y protección para autos de Tampa"
   },
@@ -27,8 +28,8 @@ const site = {
         "es": "Usamos analítica sencilla en este sitio"
       },
       "body": {
-        "en": "It helps us see which pages and links are useful, such as calls and WhatsApp messages. Nothing is sold and nothing identifies you.",
-        "es": "Nos ayuda a ver qué páginas y enlaces resultan útiles, como llamadas y mensajes de WhatsApp. No se vende nada y nada te identifica."
+        "en": "It helps us see which pages and links are useful. If you accept, we also load Google Tag Manager / Google Analytics and the Meta Pixel for measurement and advertising. If you decline, none of them load.",
+        "es": "Nos ayuda a ver qué páginas y enlaces son útiles. Si aceptas, también cargamos Google Tag Manager / Google Analytics y el Meta Pixel para medición y publicidad. Si rechazas, ninguno se carga."
       },
       "accept": {
         "en": "Accept",
@@ -680,6 +681,18 @@ const site = {
         },
         {
           "title": {
+            "en": "Analytics and advertising tools",
+            "es": "Herramientas de analítica y publicidad"
+          },
+          "body": [
+            {
+              "en": "If you accept, we may load Google Tag Manager, Google Analytics, and the Meta (Facebook) Pixel for measurement and advertising. These tools may set their own cookies (such as _ga or _fbp) and may share data with those providers for measurement and advertising. If you decline, none of them load.",
+              "es": "Si aceptas, podemos cargar Google Tag Manager, Google Analytics y el Meta (Facebook) Pixel para medición y publicidad. Estas herramientas pueden colocar sus propias cookies (como _ga o _fbp) y pueden compartir datos con esos proveedores para medición y publicidad. Si rechazas, ninguno se carga."
+            }
+          ]
+        },
+        {
+          "title": {
             "en": "GPC and Do Not Track",
             "es": "GPC y Do Not Track"
           },
@@ -1167,6 +1180,9 @@ const site = {
           "serverUrl": { "en": "Server container URL", "es": "URL del contenedor del servidor" },
           "measurementId": { "en": "Measurement ID", "es": "ID de medición" },
           "apiSecret": { "en": "API secret", "es": "Secreto de API" },
+          "serverForward": { "en": "Server forwarding", "es": "Reenvío del servidor" },
+          "on": { "en": "On", "es": "Activado" },
+          "off": { "en": "Off", "es": "Desactivado" },
           "set": { "en": "set", "es": "configurado" },
           "notSet": { "en": "not set", "es": "sin configurar" },
           "hintContainer": { "en": "Add your Container ID in Settings below.", "es": "Agrega tu ID de contenedor en Ajustes abajo." },
@@ -1184,6 +1200,8 @@ const site = {
           "serverUrlPlaceholder": "https://gtm.example.com",
           "measurementLabel": { "en": "Measurement ID", "es": "ID de medición" },
           "measurementHint": { "en": "Your GA4 Measurement ID, like G-XXXXXXX.", "es": "Tu ID de medición de GA4, como G-XXXXXXX." },
+          "serverForwardLabel": { "en": "Forward events from the server", "es": "Reenviar eventos desde el servidor" },
+          "serverForwardHint": { "en": "Turn this on only when your GTM container does not already send the same events to GA4. If both send them, events are counted twice.", "es": "Actívalo solo cuando tu contenedor de GTM no envíe ya los mismos eventos a GA4. Si ambos los envían, los eventos se cuentan dos veces." },
           "save": { "en": "Save settings", "es": "Guardar ajustes" },
           "saving": { "en": "Saving…", "es": "Guardando…" },
           "saved": { "en": "Settings saved.", "es": "Ajustes guardados." },
@@ -1205,7 +1223,7 @@ const site = {
         "how": {
           "title": { "en": "How it works", "es": "Cómo funciona" },
           "consent": { "en": "The browser container loads only after a visitor accepts analytics, and never when the browser sends Global Privacy Control (GPC) or Do Not Track. With GPC or DNT, analytics stays off.", "es": "El contenedor del navegador solo carga después de que el visitante acepta la analítica, y nunca cuando el navegador envía Global Privacy Control (GPC) o Do Not Track. Con GPC o DNT, la analítica permanece desactivada." },
-          "forward": { "en": "Every accepted analytics event is also forwarded from the server to the GA4 Measurement Protocol: through your GTM server container when a server URL is set, or directly to google-analytics.com when it is not. That way, adblocked browser tags still deliver.", "es": "Cada evento de analítica aceptado también se reenvía desde el servidor al Measurement Protocol de GA4: a través de tu contenedor del servidor de GTM cuando hay una URL del servidor, o directo a google-analytics.com cuando no la hay. Así, las etiquetas bloqueadas en el navegador igual llegan." },
+          "forward": { "en": "If server forwarding is on, accepted analytics events are also sent from the server to GA4 (through your GTM server container when a server URL is set, or directly to google-analytics.com when it is not). Turn it on only when your GTM container does not already send the same events to GA4, or events will be counted twice.", "es": "Si el reenvío del servidor está activado, los eventos de analítica aceptados también se envían desde el servidor a GA4 (a través de tu contenedor del servidor de GTM cuando hay una URL del servidor, o directo a google-analytics.com cuando no la hay). Actívalo solo cuando tu contenedor de GTM no envíe ya los mismos eventos a GA4, o los eventos se contarán dos veces." },
           "privacy": { "en": "No full IP address or user agent is forwarded with these events.", "es": "No se reenvía la dirección IP completa ni el user agent con estos eventos." }
         }
       }

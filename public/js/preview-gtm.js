@@ -14,7 +14,8 @@
       settings: {
         container_id: 'GTM-XXXXXXX',
         server_url: '',
-        measurement_id: 'G-XXXXXXX'
+        measurement_id: 'G-XXXXXXX',
+        server_forward: false
       }
     };
   }

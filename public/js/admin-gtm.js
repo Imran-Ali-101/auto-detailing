@@ -53,8 +53,8 @@
         error: false,
         settingsLoaded: false,
 
-        settings: { container_id: '', server_url: '', measurement_id: '', api_secret_set: false },
-        form: { container_id: '', server_url: '', measurement_id: '' },
+        settings: { container_id: '', server_url: '', measurement_id: '', api_secret_set: false, server_forward: false },
+        form: { container_id: '', server_url: '', measurement_id: '', server_forward: false },
         formErrors: { container_id: '', server_url: '', measurement_id: '' },
 
         savingSettings: false,
@@ -163,12 +163,18 @@
               ? source.api_secret_set
               : (typeof source.apiSecretSet === 'boolean'
                 ? source.apiSecretSet
-                : !!(this.settings && this.settings.api_secret_set))
+                : !!(this.settings && this.settings.api_secret_set)),
+            server_forward: typeof source.server_forward === 'boolean'
+              ? source.server_forward
+              : (typeof source.gtm_server_forward === 'boolean'
+                ? source.gtm_server_forward
+                : !!(this.settings && this.settings.server_forward))
           };
           this.form = {
             container_id: this.settings.container_id,
             server_url: this.settings.server_url,
-            measurement_id: this.settings.measurement_id
+            measurement_id: this.settings.measurement_id,
+            server_forward: !!this.settings.server_forward
           };
           this.settingsLoaded = true;
           return this.settings;
@@ -215,12 +221,14 @@
           var payload = {
             container_id: safeText(this.form.container_id).trim().toUpperCase(),
             server_url: safeText(this.form.server_url).trim().replace(/\/+$/, ''),
-            measurement_id: safeText(this.form.measurement_id).trim().toUpperCase()
+            measurement_id: safeText(this.form.measurement_id).trim().toUpperCase(),
+            server_forward: !!this.form.server_forward
           };
           this.form = {
             container_id: payload.container_id,
             server_url: payload.server_url,
-            measurement_id: payload.measurement_id
+            measurement_id: payload.measurement_id,
+            server_forward: payload.server_forward
           };
           return payload;
         },

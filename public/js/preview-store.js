@@ -248,7 +248,7 @@
   }
 
   function gtmDefaultSettings() {
-    return { container_id: 'GTM-XXXXXXX', server_url: '', measurement_id: 'G-XXXXXXX' };
+    return { container_id: 'GTM-XXXXXXX', server_url: '', measurement_id: 'G-XXXXXXX', server_forward: false };
   }
 
   function seedGtm(sections, now) {
@@ -284,6 +284,9 @@
     if (typeof gtm.settings.container_id !== 'string') gtm.settings.container_id = '';
     if (typeof gtm.settings.server_url !== 'string') gtm.settings.server_url = '';
     if (typeof gtm.settings.measurement_id !== 'string') gtm.settings.measurement_id = '';
+    if (typeof gtm.settings.server_forward !== 'boolean') {
+      gtm.settings.server_forward = typeof gtm.settings.gtm_server_forward === 'boolean' ? gtm.settings.gtm_server_forward : false;
+    }
     if (typeof gtm.apiSecretSet !== 'boolean') gtm.apiSecretSet = true;
     if (!Object.prototype.hasOwnProperty.call(gtm, 'lastTest')) gtm.lastTest = null;
     return false;
@@ -630,6 +633,7 @@
       container_id: typeof settings.container_id === 'string' ? settings.container_id : '',
       server_url: typeof settings.server_url === 'string' ? settings.server_url : '',
       measurement_id: typeof settings.measurement_id === 'string' ? settings.measurement_id : '',
+      server_forward: typeof settings.server_forward === 'boolean' ? settings.server_forward : false,
       api_secret_set: section.apiSecretSet !== false
     });
   }
@@ -645,6 +649,7 @@
     if (Object.prototype.hasOwnProperty.call(next, 'container_id')) section.settings.container_id = String(next.container_id || '').trim();
     if (Object.prototype.hasOwnProperty.call(next, 'server_url')) section.settings.server_url = String(next.server_url || '').trim();
     if (Object.prototype.hasOwnProperty.call(next, 'measurement_id')) section.settings.measurement_id = String(next.measurement_id || '').trim();
+    if (Object.prototype.hasOwnProperty.call(next, 'server_forward')) section.settings.server_forward = !!next.server_forward;
     write(store);
     return gtmSettings();
   }
