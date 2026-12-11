@@ -93,7 +93,7 @@
       </div>
 
       <div class="space-y-4" x-show="!isEmpty">
-        <div class="grid grid-cols-2 gap-3 lg:grid-cols-5" x-show="loading" x-cloak aria-hidden="true">
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" x-show="loading" x-cloak aria-hidden="true">
           <div class="skeleton h-28 w-full"></div>
           <div class="skeleton h-28 w-full"></div>
           <div class="skeleton h-28 w-full"></div>
@@ -101,15 +101,19 @@
           <div class="skeleton h-28 w-full"></div>
         </div>
 
-        <section class="stats stats-horizontal w-full overflow-x-auto border border-base-300 bg-base-200 shadow-sm" x-show="!loading" x-cloak>
+        <section class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" x-show="!loading" x-cloak>
           <template x-for="tile in statTiles" :key="tile.key">
-            <div class="stat min-w-36 px-4 py-3">
-              <div class="stat-title text-xs" x-text="tile.label"></div>
-              <div class="stat-value text-2xl" x-text="tile.value"></div>
-              <div class="stat-desc flex items-center gap-1" :class="tile.direction === 'up' ? 'text-primary' : tile.direction === 'down' ? 'text-secondary' : 'text-base-content/50'">
-                <span aria-hidden="true" x-text="tile.direction === 'up' ? '↑' : tile.direction === 'down' ? '↓' : '—'"></span>
-                <span class="tabular-nums" x-text="tile.changeText"></span>
-                <span class="text-base-content/50" x-text="label('statsChange')"></span>
+            <div class="card min-w-0 border border-base-300 bg-base-200 shadow-sm">
+              <div class="card-body gap-1 p-4">
+                <p class="break-words text-xs leading-snug text-base-content/60" x-text="tile.label"></p>
+                <p class="font-display text-2xl font-semibold tabular-nums" x-text="tile.value"></p>
+                <p class="pt-1">
+                  <span class="badge badge-sm gap-1 tabular-nums" :class="tile.direction === 'up' ? 'badge-success' : tile.direction === 'down' ? 'badge-warning' : 'badge-ghost'">
+                    <span aria-hidden="true" x-text="tile.direction === 'up' ? '↑' : tile.direction === 'down' ? '↓' : '—'"></span>
+                    <span x-text="tile.changeText"></span>
+                  </span>
+                </p>
+                <p class="text-xs leading-snug text-base-content/60" x-text="label('statsChange')"></p>
               </div>
             </div>
           </template>
@@ -481,7 +485,7 @@
     </main>
   </div>
 
-  <div class="drawer-side z-50 md:!sticky md:top-0 md:h-svh md:w-auto md:order-1 md:shrink-0 md:self-start" :class="navOpen ? 'visible' : 'invisible md:visible'">
+  <div class="drawer-side z-50 md:!sticky md:top-0 md:h-svh md:w-auto md:order-1 md:pointer-events-auto md:shrink-0 md:self-start" :class="navOpen ? 'visible' : 'invisible md:visible'">
     <label for="admin-drawer" class="drawer-overlay md:!hidden" aria-label="Close menu"></label>
     <aside class="admin-side h-full w-72 overflow-y-auto border-r border-base-300 bg-base-200 transition-[width] duration-200 md:!transform-none md:w-[72px]" :class="navCollapsed ? 'lg:w-[72px]' : 'lg:w-64'" id="admin-nav">
       <div class="flex h-full flex-col">

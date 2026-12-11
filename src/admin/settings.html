@@ -85,7 +85,7 @@
     </main>
   </div>
 
-  <div class="drawer-side z-50 md:!sticky md:top-0 md:h-svh md:w-auto md:order-1 md:shrink-0 md:self-start" :class="navOpen ? 'visible' : 'invisible md:visible'">
+  <div class="drawer-side z-50 md:!sticky md:top-0 md:h-svh md:w-auto md:order-1 md:pointer-events-auto md:shrink-0 md:self-start" :class="navOpen ? 'visible' : 'invisible md:visible'">
     <label for="admin-drawer" class="drawer-overlay md:!hidden" aria-label="Close menu"></label>
     <aside class="admin-side h-full w-72 overflow-y-auto border-r border-base-300 bg-base-200 transition-[width] duration-200 md:!transform-none md:w-[72px]" :class="navCollapsed ? 'lg:w-[72px]' : 'lg:w-64'" id="admin-nav">
       <div class="flex h-full flex-col">

@@ -1,18 +1,18 @@
 {{#if preview.enabled}}
-<div id="admin-preview-banner" class="relative border-b border-warning/40 bg-warning/10 px-2 py-1.5 sm:px-4 lg:px-6" x-show="preview" x-cloak data-preview-ui>
+<div id="admin-preview-banner" class="relative border-b border-warning/40 bg-warning/10 px-2 py-1.5 sm:px-4 lg:px-6" x-data="{ previewInfoOpen: false }" @keydown.escape.window="previewInfoOpen = false" x-show="preview" x-cloak data-preview-ui>
   <div class="mx-auto flex max-w-[1400px] items-center gap-2">
     <span class="badge badge-secondary badge-xs shrink-0 sm:badge-sm" :aria-label="lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}'">PREVIEW</span>
     <p class="min-w-0 flex-1 text-xs leading-snug sm:text-sm">
       <span data-en="{{preview.bannerShort.en}}" data-es="{{preview.bannerShort.es}}">{{preview.bannerShort.en}}</span>
     </p>
-    <details class="relative shrink-0">
-      <summary class="btn btn-ghost btn-square btn-xs min-h-8 min-w-8 list-none [&::-webkit-details-marker]:hidden" :aria-label="lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}'" aria-label="{{preview.badgeLabel.en}}">
+    <div class="relative shrink-0" @click.outside="previewInfoOpen = false">
+      <button type="button" class="btn btn-ghost btn-square btn-xs min-h-8 min-w-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" @click="previewInfoOpen = !previewInfoOpen" :aria-expanded="previewInfoOpen" aria-controls="preview-info-panel" :aria-label="lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}'" aria-label="{{preview.badgeLabel.en}}">
         <i data-lucide="info" class="h-4 w-4" aria-hidden="true"></i>
-      </summary>
-      <div class="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-80 max-w-[calc(100vw-1.5rem)] rounded-box border border-warning/40 bg-base-100 p-3 text-sm leading-relaxed text-base-content shadow-lg">
+      </button>
+      <div id="preview-info-panel" x-show="previewInfoOpen" x-cloak @keydown.escape.window="previewInfoOpen = false" class="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-80 max-w-[calc(100vw-1.5rem)] rounded-box border border-warning/40 bg-base-100 p-3 text-sm leading-relaxed text-base-content shadow-lg">
         <p data-en="{{preview.banner.en}}" data-es="{{preview.banner.es}}">{{preview.banner.en}}</p>
       </div>
-    </details>
+    </div>
     <div class="hidden shrink-0 items-center gap-1 sm:flex">
       <button type="button" class="btn btn-ghost btn-xs min-h-8 px-2" @click="resetPreview()"><span data-en="{{preview.reset.en}}" data-es="{{preview.reset.es}}">{{preview.reset.en}}</span></button>
       <button type="button" class="btn btn-primary btn-xs min-h-8 px-2" @click="previewSignIn()"><span data-en="{{preview.signIn.en}}" data-es="{{preview.signIn.es}}">{{preview.signIn.en}}</span></button>

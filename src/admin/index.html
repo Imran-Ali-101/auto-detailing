@@ -169,7 +169,7 @@
     </main>
   </div>
 
-  <div class="drawer-side z-50 md:!sticky md:top-0 md:h-svh md:w-auto md:order-1 md:shrink-0 md:self-start" :class="navOpen ? 'visible' : 'invisible md:visible'">
+  <div class="drawer-side z-50 md:!sticky md:top-0 md:h-svh md:w-auto md:order-1 md:pointer-events-auto md:shrink-0 md:self-start" :class="navOpen ? 'visible' : 'invisible md:visible'">
     <label for="admin-drawer" class="drawer-overlay md:!hidden" aria-label="Close menu"></label>
     <aside class="admin-side h-full w-72 overflow-y-auto border-r border-base-300 bg-base-200 transition-[width] duration-200 md:!transform-none md:w-[72px]" :class="navCollapsed ? 'lg:w-[72px]' : 'lg:w-64'" id="admin-nav">
       <div class="flex h-full flex-col">
@@ -412,13 +412,15 @@
         <section class="card border border-base-300 bg-base-100">
           <div class="card-body gap-3 overflow-hidden p-4">
             <h3 class="font-display text-lg font-semibold" data-en="{{pages.admin.app.detail.timeline.en}}" data-es="{{pages.admin.app.detail.timeline.es}}">{{pages.admin.app.detail.timeline.en}}</h3>
-            <ul class="space-y-4">
-              <template x-for="ev in orders.events" :key="ev.id">
-                <li class="flex min-w-0 items-start gap-3">
-                  <span class="mt-1 flex w-5 shrink-0 justify-center self-start" aria-hidden="true">
-                    <span class="size-2.5 rounded-full bg-primary ring-4 ring-primary/15"></span>
+            <ul class="flex flex-col lg:flex-row lg:overflow-x-auto lg:pb-2">
+              <template x-for="(ev, idx) in orders.events" :key="ev.id">
+                <li class="flex min-w-0 items-start gap-3 lg:min-w-40 lg:flex-1 lg:flex-col lg:gap-2">
+                  <span class="flex w-5 shrink-0 flex-col items-center self-stretch pt-1 lg:h-5 lg:w-full lg:flex-row lg:pt-0" aria-hidden="true">
+                    <span class="hidden bg-primary/25 lg:block lg:h-px lg:flex-1" x-show="idx > 0" x-cloak></span>
+                    <span class="size-2.5 shrink-0 rounded-full bg-primary ring-4 ring-primary/15"></span>
+                    <span class="mt-1 w-px flex-1 bg-primary/25 lg:ml-1 lg:mt-0 lg:h-px lg:w-auto" x-show="idx < orders.events.length - 1" x-cloak></span>
                   </span>
-                  <div class="min-w-0 flex-1">
+                  <div class="min-w-0 flex-1 pb-5 lg:pb-1 lg:pl-1">
                     <p class="break-words text-sm font-semibold leading-snug text-base-content" x-text="statusLabel(ev.status)"></p>
                     <p class="pt-0.5 text-xs leading-relaxed text-base-content/60" x-text="timeLabel(ev.created_at)"></p>
                     <p class="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-base-content/70 [overflow-wrap:anywhere]" x-show="visibleNote(ev)" x-text="visibleNote(ev)"></p>

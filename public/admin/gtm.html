@@ -78,20 +78,20 @@
 <body class="min-h-svh bg-base-100 font-body text-base-content antialiased" x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" data-preview-enabled="true" :class="{ 'overflow-hidden': navOpen || dialogOpen }" @keydown.escape.window="navOpen = false">
 <!-- Admin pages use absolute /css and /js paths because they live under /admin/. -->
 
-<div id="admin-preview-banner" class="relative border-b border-warning/40 bg-warning/10 px-2 py-1.5 sm:px-4 lg:px-6" x-show="preview" x-cloak data-preview-ui>
+<div id="admin-preview-banner" class="relative border-b border-warning/40 bg-warning/10 px-2 py-1.5 sm:px-4 lg:px-6" x-data="{ previewInfoOpen: false }" @keydown.escape.window="previewInfoOpen = false" x-show="preview" x-cloak data-preview-ui>
   <div class="mx-auto flex max-w-[1400px] items-center gap-2">
     <span class="badge badge-secondary badge-xs shrink-0 sm:badge-sm" :aria-label="lang === 'es' ? 'Datos de ejemplo' : 'Preview data'">PREVIEW</span>
     <p class="min-w-0 flex-1 text-xs leading-snug sm:text-sm">
       <span data-en="Sample data, saved only in this browser" data-es="Datos de ejemplo, guardados solo en este navegador">Sample data, saved only in this browser</span>
     </p>
-    <details class="relative shrink-0">
-      <summary class="btn btn-ghost btn-square btn-xs min-h-8 min-w-8 list-none [&::-webkit-details-marker]:hidden" :aria-label="lang === 'es' ? 'Datos de ejemplo' : 'Preview data'" aria-label="Preview data">
+    <div class="relative shrink-0" @click.outside="previewInfoOpen = false">
+      <button type="button" class="btn btn-ghost btn-square btn-xs min-h-8 min-w-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" @click="previewInfoOpen = !previewInfoOpen" :aria-expanded="previewInfoOpen" aria-controls="preview-info-panel" :aria-label="lang === 'es' ? 'Datos de ejemplo' : 'Preview data'" aria-label="Preview data">
         <i data-lucide="info" class="h-4 w-4" aria-hidden="true"></i>
-      </summary>
-      <div class="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-80 max-w-[calc(100vw-1.5rem)] rounded-box border border-warning/40 bg-base-100 p-3 text-sm leading-relaxed text-base-content shadow-lg">
+      </button>
+      <div id="preview-info-panel" x-show="previewInfoOpen" x-cloak @keydown.escape.window="previewInfoOpen = false" class="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-80 max-w-[calc(100vw-1.5rem)] rounded-box border border-warning/40 bg-base-100 p-3 text-sm leading-relaxed text-base-content shadow-lg">
         <p data-en="Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database." data-es="Panel de ejemplo. Todo aquí son datos de ejemplo. Los cambios se guardan solo en este navegador. Entra como admin para ver tu base de datos real.">Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database.</p>
       </div>
-    </details>
+    </div>
     <div class="hidden shrink-0 items-center gap-1 sm:flex">
       <button type="button" class="btn btn-ghost btn-xs min-h-8 px-2" @click="resetPreview()"><span data-en="Reset sample data" data-es="Reiniciar datos de ejemplo">Reset sample data</span></button>
       <button type="button" class="btn btn-primary btn-xs min-h-8 px-2" @click="previewSignIn()"><span data-en="Sign in" data-es="Entrar">Sign in</span></button>
@@ -299,7 +299,7 @@
     </main>
   </div>
 
-  <div class="drawer-side z-50 md:!sticky md:top-0 md:h-svh md:w-auto md:order-1 md:shrink-0 md:self-start" :class="navOpen ? 'visible' : 'invisible md:visible'">
+  <div class="drawer-side z-50 md:!sticky md:top-0 md:h-svh md:w-auto md:order-1 md:pointer-events-auto md:shrink-0 md:self-start" :class="navOpen ? 'visible' : 'invisible md:visible'">
     <label for="admin-drawer" class="drawer-overlay md:!hidden" aria-label="Close menu"></label>
     <aside class="admin-side h-full w-72 overflow-y-auto border-r border-base-300 bg-base-200 transition-[width] duration-200 md:!transform-none md:w-[72px]" :class="navCollapsed ? 'lg:w-[72px]' : 'lg:w-64'" id="admin-nav">
       <div class="flex h-full flex-col">
