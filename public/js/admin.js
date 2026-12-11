@@ -907,11 +907,37 @@
           this.saveOrder();
         },
 
+        visibleNote: function (ev) {
+          if (!ev) return '';
+          var note = safeText(ev.note).trim();
+          if (!note) return '';
+          if (/^Moved to\s/i.test(note)) return '';
+          var key = safeText(ev.status);
+          var entry = this._statusMap[key];
+          if (entry) {
+            var en = safeText(entry.en).trim().toLowerCase();
+            var es = safeText(entry.es).trim().toLowerCase();
+            var lower = note.toLowerCase();
+            if (lower === en || lower === es) return '';
+          }
+          var systemNotes = [
+            'request received',
+            'confirmed by call',
+            'car arrived',
+            'work started',
+            'final check',
+            'ready for pickup',
+            'picked up'
+          ];
+          if (systemNotes.indexOf(note.toLowerCase()) !== -1) return '';
+          return safeText(ev.note);
+        },
+
         statusLabel: function (id) {
           var key = safeText(id);
           var entry = this._statusMap[key];
           if (entry) return pickLabel(entry, this.lang);
-          return key;
+          return this.lang === 'es' ? 'Actualización' : 'Update';
         },
 
         /* daisyUI badge variants keep the eight statuses visually distinct. */

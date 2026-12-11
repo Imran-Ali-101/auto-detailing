@@ -92,12 +92,12 @@
             <h2 data-en="{{pages.tracking.result.timelineLabel.en}}" data-es="{{pages.tracking.result.timelineLabel.es}}">{{pages.tracking.result.timelineLabel.en}}</h2>
             <ol class="tracking-timeline">
               <template x-for="(ev, i) in (tracking.result ? tracking.result.timeline : [])" :key="i">
-                <li class="tracking-event">
-                  <span class="tracking-event-dot" aria-hidden="true"></span>
-                  <span class="tracking-event-body">
-                    <span class="tracking-event-status" x-text="trackingStatusById(ev.status)"></span>
-                    <span class="tracking-event-time" x-text="trackingFormatDate(ev.at)"></span>
-                    <span class="tracking-event-note" x-show="ev.note" x-text="ev.note"></span>
+                <li class="tracking-event min-w-0">
+                  <span class="tracking-event-dot shrink-0" aria-hidden="true"></span>
+                  <span class="tracking-event-body min-w-0">
+                    <span class="tracking-event-status min-w-0 break-words" x-text="trackingStatusById(ev.status)"></span>
+                    <span class="tracking-event-time shrink-0 whitespace-nowrap" x-text="trackingFormatDate(ev.at)"></span>
+                    <span class="tracking-event-note min-w-0 break-words whitespace-pre-wrap [overflow-wrap:anywhere]" x-show="trackingVisibleNote(ev)" x-text="trackingVisibleNote(ev)"></span>
                   </span>
                 </li>
               </template>

@@ -1671,16 +1671,48 @@
           return this.trackingStatusById(result.status);
         },
 
+        trackingVisibleNote: function (ev) {
+          if (!ev) return '';
+          var note = typeof ev.note === 'string' ? ev.note.trim() : '';
+          if (!note) return '';
+          if (/^Moved to\s/i.test(note)) return '';
+
+          var id = ev.status || '';
+          var statuses = this.trackingLabels.statuses;
+          for (var i = 0; i < statuses.length; i++) {
+            if (statuses[i].id === id) {
+              var en = (statuses[i].en || '').trim().toLowerCase();
+              var es = (statuses[i].es || '').trim().toLowerCase();
+              var lower = note.toLowerCase();
+              if (lower === en || lower === es) return '';
+              break;
+            }
+          }
+
+          var systemNotes = [
+            'request received',
+            'confirmed by call',
+            'car arrived',
+            'work started',
+            'final check',
+            'ready for pickup',
+            'picked up'
+          ];
+          if (systemNotes.indexOf(note.toLowerCase()) !== -1) return '';
+          return ev.note;
+        },
+
         trackingStatusById: function (id) {
-          if (!id) return '';
+          if (!id) return this.lang === 'es' ? 'Actualización' : 'Update';
 
           var statuses = this.trackingLabels.statuses;
           for (var i = 0; i < statuses.length; i++) {
             if (statuses[i].id === id) {
-              return this.lang === 'es' ? statuses[i].es : statuses[i].en;
+              var label = this.lang === 'es' ? statuses[i].es : statuses[i].en;
+              return label || (this.lang === 'es' ? 'Actualización' : 'Update');
             }
           }
-          return id;
+          return this.lang === 'es' ? 'Actualización' : 'Update';
         },
 
         /* Done, current, upcoming, in the order the status spans declare.

@@ -249,19 +249,19 @@
 
 <dialog id="admin-order-dialog" class="modal" x-ref="orderDialog" @close="closeOrder()" aria-labelledby="admin-order-title">
   <div class="modal-box flex max-h-[92svh] w-[calc(100%-1.5rem)] max-w-3xl flex-col overflow-hidden p-0">
-    <header class="flex items-start justify-between gap-3 border-b border-base-300 bg-base-200 p-4 sm:p-5">
+    <header class="sticky top-0 z-10 flex shrink-0 items-start justify-between gap-3 border-b border-base-300 bg-base-200 p-4 sm:p-5">
       <div class="min-w-0">
         <p class="text-xs font-medium uppercase tracking-wide text-base-content/50" data-en="{{pages.admin.app.detail.heading.en}}" data-es="{{pages.admin.app.detail.heading.es}}">{{pages.admin.app.detail.heading.en}}</p>
         <h2 class="truncate font-display text-xl font-semibold tracking-tight" id="admin-order-title">
           <span x-text="orders.selected && orders.selected.tracking_code ? orders.selected.tracking_code : '—'"></span>
         </h2>
       </div>
-      <button type="button" class="btn btn-square btn-ghost btn-sm" @click="closeOrder()" :aria-label="lang === 'es' ? '{{pages.admin.app.detail.close.es}}' : '{{pages.admin.app.detail.close.en}}'">
+      <button type="button" class="btn btn-square btn-ghost btn-sm min-h-10 min-w-10 shrink-0" @click="closeOrder()" :aria-label="lang === 'es' ? '{{pages.admin.app.detail.close.es}}' : '{{pages.admin.app.detail.close.en}}'">
         <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
       </button>
     </header>
 
-    <div class="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+    <div class="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:p-5 sm:pb-6">
       <div class="space-y-3" x-show="orders.detailLoading" x-cloak aria-hidden="true">
         <div class="skeleton h-6 w-40"></div>
         <div class="skeleton h-28 w-full"></div>
@@ -277,19 +277,19 @@
         <section class="card border border-base-300 bg-base-100">
           <div class="card-body gap-2 p-4">
             <p class="text-xs font-medium uppercase tracking-wide text-base-content/50" data-en="{{pages.admin.app.detail.customer.en}}" data-es="{{pages.admin.app.detail.customer.es}}">{{pages.admin.app.detail.customer.en}}</p>
-            <p class="font-display text-xl font-semibold" x-text="orders.selected && orders.selected.name"></p>
+            <p class="break-words font-display text-xl font-semibold" x-text="orders.selected && orders.selected.name"></p>
             <div class="flex flex-wrap gap-2 pt-1">
-              <a class="btn btn-sm btn-outline gap-2" :href="'tel:' + ((orders.selected && orders.selected.phone) || '')" :aria-label="lang === 'es' ? 'Llamar' : 'Call'">
+              <a class="btn btn-sm btn-outline min-h-10 gap-2" :href="'tel:' + ((orders.selected && orders.selected.phone) || '')" :aria-label="lang === 'es' ? 'Llamar' : 'Call'">
                 <i data-lucide="phone" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-                <span x-text="orders.selected && orders.selected.phone"></span>
+                <span class="truncate" x-text="orders.selected && orders.selected.phone"></span>
               </a>
-              <a class="btn btn-sm btn-outline gap-2" :href="whatsappHref()" target="_blank" rel="noopener">
+              <a class="btn btn-sm btn-outline min-h-10 gap-2" :href="whatsappHref()" target="_blank" rel="noopener">
                 <i data-lucide="message-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
                 <span>WhatsApp</span>
               </a>
-              <a class="btn btn-sm btn-outline gap-2" x-show="orders.selected && orders.selected.email" :href="'mailto:' + ((orders.selected && orders.selected.email) || '')" :aria-label="lang === 'es' ? 'Enviar correo' : 'Email'">
+              <a class="btn btn-sm btn-outline min-h-10 gap-2" x-show="orders.selected && orders.selected.email" :href="'mailto:' + ((orders.selected && orders.selected.email) || '')" :aria-label="lang === 'es' ? 'Enviar correo' : 'Email'">
                 <i data-lucide="mail" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-                <span x-text="orders.selected && orders.selected.email"></span>
+                <span class="max-w-[14rem] truncate sm:max-w-none" x-text="orders.selected && orders.selected.email"></span>
               </a>
             </div>
           </div>
@@ -394,20 +394,28 @@
         </section>
 
         <section class="card border border-base-300 bg-base-100">
-          <div class="card-body gap-3 p-4">
+          <div class="card-body gap-3 overflow-hidden p-4">
             <h3 class="font-display text-lg font-semibold" data-en="{{pages.admin.app.detail.timeline.en}}" data-es="{{pages.admin.app.detail.timeline.es}}">{{pages.admin.app.detail.timeline.en}}</h3>
-            <ul class="steps steps-vertical">
-              <template x-for="ev in orders.events" :key="ev.id">
-                <li class="step step-primary">
-                  <div class="ml-2 text-left">
-                    <p class="text-sm font-medium" x-text="statusLabel(ev.status)"></p>
-                    <p class="text-xs text-base-content/60" x-text="timeLabel(ev.created_at)"></p>
-                    <p class="admin-event-note mt-1 text-sm" x-show="ev.note" x-text="ev.note"></p>
+            <ul class="timeline timeline-vertical timeline-snap-icon flex w-full flex-col overflow-x-hidden">
+              <template x-for="(ev, idx) in orders.events" :key="ev.id">
+                <li class="grid min-w-0 grid-cols-[5.5rem_auto_minmax(0,1fr)] items-start gap-x-2 sm:grid-cols-[7.5rem_auto_minmax(0,1fr)]">
+                  <hr x-show="idx > 0" class="hidden" />
+                  <div class="timeline-start self-start pt-0.5 text-left text-[11px] leading-5 text-base-content/60 sm:text-xs" x-text="timeLabel(ev.created_at)"></div>
+                  <div class="timeline-middle flex flex-col items-center self-stretch">
+                    <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ring-4 ring-base-100" aria-hidden="true">
+                      <span class="size-2 rounded-full bg-current"></span>
+                    </span>
+                    <span class="mt-1 w-px flex-1 bg-primary/20" x-show="idx < orders.events.length - 1" aria-hidden="true"></span>
+                  </div>
+                  <div class="timeline-end mb-5 min-w-0 self-start pb-1">
+                    <p class="break-words text-sm font-semibold leading-snug text-base-content" x-text="statusLabel(ev.status)"></p>
+                    <p class="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-base-content/70 [overflow-wrap:anywhere]" x-show="visibleNote(ev)" x-text="visibleNote(ev)"></p>
                     <p class="mt-1 inline-flex items-center gap-1 text-xs text-base-content/50" x-show="ev.customer_visible === false">
-                      <i data-lucide="eye-off" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                      <i data-lucide="eye-off" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i>
                       <span data-en="{{pages.admin.app.detail.hidden.en}}" data-es="{{pages.admin.app.detail.hidden.es}}">{{pages.admin.app.detail.hidden.en}}</span>
                     </p>
                   </div>
+                  <hr x-show="idx < orders.events.length - 1" class="hidden" />
                 </li>
               </template>
             </ul>
