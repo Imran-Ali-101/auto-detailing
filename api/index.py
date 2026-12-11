@@ -10,6 +10,8 @@ Routes (the function sees the full request path):
     GET  /api/cron/analytics-purge  delete analytics older than the retention
     GET  /api/admin/analytics/*     authenticated analytics aggregates (stage 2)
     */api/admin/facebook/*        admin Meta Conversions API (send/settings/logs)
+    GET  /api/gtm/config          public GTM container id (fail-closed)
+    */api/admin/gtm/*             admin GTM settings and test send
 
 Environment (read on every request, never cached at import time):
 
@@ -19,6 +21,7 @@ Environment (read on every request, never cached at import time):
     ANALYTICS_SALT                            daily salt for analytics IP/UA hashes
     CRON_SECRET                               bearer secret for the purge cron
     META_CAPI_TOKEN                           Meta Conversions API token (server only)
+    GTM_API_SECRET                            GA4 Measurement Protocol secret (server only)
 
 Missing Supabase settings put the API in demo mode, where nothing is written
 and the seeded sample orders are returned instead. Public docs and the OpenAPI
@@ -40,7 +43,7 @@ from collections import deque
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlencode, urlparse
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -198,6 +201,19 @@ FB_MATCH_KEYS = FB_HASHED_USER_DATA_KEYS + (
     "fbp",
     "fbc",
 )
+
+# Google Tag Manager / GA4. Settings live in the settings table
+# (gtm_container_id, gtm_server_url, gtm_measurement_id); the GA4 API secret
+# lives only in the GTM_API_SECRET environment variable and is never stored,
+# returned, or logged (responses expose api_secret_set only).
+GTM_SETTINGS_KEYS = ("gtm_container_id", "gtm_server_url", "gtm_measurement_id")
+GTM_CONTAINER_RE = re.compile(r"^GTM-[A-Z0-9]{4,12}$")
+GTM_MEASUREMENT_RE = re.compile(r"^G-[A-Z0-9]{4,14}$")
+GTM_SERVER_URL_RE = re.compile(r"^https://[^ ]{1,280}$")
+GTM_DIRECT_BASE = "https://www.google-analytics.com"
+GTM_FORWARD_TIMEOUT_SECONDS = 2.5
+GTM_EXTRA_MAX_KEYS = 10
+GTM_EXTRA_MAX_CHARS = 100
 
 # Substrings that mark a user agent as a bot/crawler/monitor rather than a
 # person. Intentionally small and maintained here; "bot" alone catches most.
@@ -2314,6 +2330,169 @@ async def _fb_maybe_auto_send(
 
 
 # ---------------------------------------------------------------------------
+# Google Tag Manager / GA4 forwarding
+#
+# Settings live in the settings table (gtm_container_id, gtm_server_url,
+# gtm_measurement_id). The GA4 API secret is read from GTM_API_SECRET on
+# each forward and never stored, returned, or logged (the collect URL
+# carries it, so it is never included in a log line or error text).
+# ---------------------------------------------------------------------------
+
+
+def _gtm_api_secret() -> str:
+    """The GA4 Measurement Protocol secret from the environment."""
+    return _clean_env(os.environ.get("GTM_API_SECRET", ""))
+
+
+async def _gtm_fetch_settings(db: SupabaseClient) -> dict[str, str]:
+    """Read the three gtm_* settings keys (server_url trailing slash trimmed)."""
+    rows = await db.select(
+        "settings",
+        {
+            "select": "key,value",
+            "key": "in.(gtm_container_id,gtm_server_url,gtm_measurement_id)",
+        },
+    )
+    values: dict[str, str] = {}
+    for row in rows:
+        if isinstance(row, dict) and _text(row.get("key")) in GTM_SETTINGS_KEYS:
+            values[_text(row.get("key"))] = _text(row.get("value"))
+    return {
+        "container_id": values.get("gtm_container_id", ""),
+        "server_url": values.get("gtm_server_url", "").rstrip("/"),
+        "measurement_id": values.get("gtm_measurement_id", ""),
+    }
+
+
+async def _gtm_save_settings(db: SupabaseClient, values: dict[str, str]) -> None:
+    """Upsert the three gtm_* settings keys by select-then-insert/update."""
+    now = _iso_timestamp(_now_utc())
+    stored = {
+        "gtm_container_id": values.get("container_id", ""),
+        "gtm_server_url": values.get("server_url", "").rstrip("/"),
+        "gtm_measurement_id": values.get("measurement_id", ""),
+    }
+    for key, value in stored.items():
+        existing = await db.select(
+            "settings",
+            {"select": "key", "key": f"eq.{key}", "limit": "1"},
+        )
+        if existing:
+            await db.update("settings", {"key": f"eq.{key}"}, {"value": value, "updated_at": now})
+        else:
+            await db.insert(
+                "settings",
+                {"key": key, "value": value, "updated_at": now},
+                returning=False,
+            )
+
+
+async def _gtm_public_container_id() -> str:
+    """Container id for the public site, fail-closed to '' on any problem."""
+    if is_demo():
+        return ""
+    try:
+        async with SupabaseClient.from_env() as db:
+            settings = await _gtm_fetch_settings(db)
+    except Exception as exc:
+        logger.warning("gtm public config failed (%s)", type(exc).__name__)
+        return ""
+    return _text(settings.get("container_id"))
+
+
+def _gtm_endpoint(settings: dict[str, Any]) -> str:
+    """GA4 collect URL: GTM server container path, or direct GA4 otherwise."""
+    query = urlencode(
+        {
+            "measurement_id": _text(settings.get("measurement_id")),
+            "api_secret": _gtm_api_secret(),
+        }
+    )
+    server_url = _text(settings.get("server_url")).rstrip("/")
+    if server_url:
+        return f"{server_url}/g/collect?{query}"
+    return f"{GTM_DIRECT_BASE}/mp/collect?{query}"
+
+
+def _gtm_ga4_payload(event_row: dict[str, Any]) -> dict[str, Any]:
+    """GA4 Measurement Protocol payload for one stored analytics event.
+
+    Only page/engagement/UTM facts and flattened scalar extras travel:
+    never a full IP, user agent, email, phone, or hashed match data.
+    """
+    visitor_id = _text(event_row.get("visitor_id"))
+    session_id = _text(event_row.get("session_id"))
+    client_id = visitor_id or (f"anon-{session_id}" if session_id else "anon")
+    event_name = _text(event_row.get("event"))
+    mapped_name = "page_view" if event_name == "pageview" else event_name
+
+    explicit_location = _text(event_row.get("page_location"))
+    if explicit_location:
+        page_location = explicit_location
+    else:
+        base = _clean_env(os.environ.get("SITE_ORIGIN", "")).rstrip("/")
+        page_location = base + _text(event_row.get("path"))
+
+    params: dict[str, Any] = {
+        "session_id": session_id,
+        "page_location": page_location,
+        "page_referrer": _text(event_row.get("referrer_host")),
+        "language": _text(event_row.get("lang")),
+        "engagement_time_msec": 1,
+    }
+    for row_key, param_key in (
+        ("utm_source", "source"),
+        ("utm_medium", "medium"),
+        ("utm_campaign", "campaign"),
+    ):
+        utm_value = _text(event_row.get(row_key))
+        if utm_value:
+            params[param_key] = utm_value
+
+    extra = event_row.get("extra")
+    if isinstance(extra, dict):
+        included = 0
+        for key, value in extra.items():
+            if included >= GTM_EXTRA_MAX_KEYS:
+                break
+            if not isinstance(key, str) or not key:
+                continue
+            if isinstance(value, bool) or isinstance(value, (int, float)):
+                params[key] = value
+                included += 1
+            elif isinstance(value, str):
+                params[key] = value[:GTM_EXTRA_MAX_CHARS]
+                included += 1
+            # Nested/list/null extras are skipped and do not consume a slot.
+
+    return {"client_id": client_id, "events": [{"name": mapped_name, "params": params}]}
+
+
+async def _gtm_forward_event(event_row: dict[str, Any], settings: dict[str, Any]) -> int | None:
+    """Forward one accepted analytics event to GTM/GA4. Returns HTTP status.
+
+    Returns None when forwarding is skipped (demo, consent not granted,
+    measurement id or secret missing) or when the send fails; failures are
+    logged by error class only and never change the caller's response.
+    """
+    if is_demo():
+        return None
+    if _text(event_row.get("consent")) != "granted":
+        return None
+    if not _text(settings.get("measurement_id")) or not _gtm_api_secret():
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=GTM_FORWARD_TIMEOUT_SECONDS) as client:
+            response = await client.post(
+                _gtm_endpoint(settings), json=_gtm_ga4_payload(event_row)
+            )
+        return int(getattr(response, "status_code", 0) or 0)
+    except Exception as exc:
+        logger.warning("gtm forward failed (%s)", type(exc).__name__)
+        return None
+
+
+# ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
 
@@ -2621,12 +2800,24 @@ async def collect_analytics(request: Request) -> Response:
         # Demo/no-Supabase mode: accept and drop without touching a database.
         return _analytics_no_content()
 
+    stored = False
     try:
         async with SupabaseClient.from_env() as db:
             await db.insert("analytics_events", row, returning=False)
+        stored = True
     except Exception as exc:
         # The beacon stays silent either way; only the error type is logged.
         logger.warning("analytics insert failed (%s)", type(exc).__name__)
+
+    if stored and not is_demo():
+        # GTM/GA4 forwarding is best-effort only: it must never change the
+        # beacon's 204 (or log the API secret), whatever happens downstream.
+        try:
+            async with SupabaseClient.from_env() as db:
+                gtm_settings = await _gtm_fetch_settings(db)
+            await _gtm_forward_event(row, gtm_settings)
+        except Exception as exc:
+            logger.warning("gtm forward failed (%s)", type(exc).__name__)
     return _analytics_no_content()
 
 
@@ -4327,6 +4518,145 @@ async def admin_facebook_delete_match_data(
         logger.warning("facebook match-data delete failed (%s)", type(exc).__name__)
         return _server_error()
     return json_response({"ok": True})
+
+
+# ---------------------------------------------------------------------------
+# Google Tag Manager (public config + admin)
+# ---------------------------------------------------------------------------
+
+
+def _gtm_settings_payload(settings: dict[str, Any]) -> dict[str, Any]:
+    """Settings shape shared by GET/PUT: never the secret, only whether set."""
+    return {
+        "ok": True,
+        "container_id": _text(settings.get("container_id")),
+        "server_url": _text(settings.get("server_url")).rstrip("/"),
+        "measurement_id": _text(settings.get("measurement_id")),
+        "api_secret_set": bool(_gtm_api_secret()),
+    }
+
+
+@app.get("/api/gtm/config")
+async def public_gtm_config() -> JSONResponse:
+    """Public GTM container id for the browser tag.
+
+    No auth requirement, and only the container id leaves the server.
+    Always 200: demo mode and database errors fail closed to an empty id.
+    """
+    return json_response({"ok": True, "container_id": await _gtm_public_container_id()})
+
+
+@app.get("/api/admin/gtm/settings")
+async def admin_gtm_settings_get(request: Request) -> JSONResponse:
+    """Current GTM settings (container/server/measurement, secret presence)."""
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    try:
+        async with SupabaseClient.from_env() as db:
+            settings = await _gtm_fetch_settings(db)
+    except Exception as exc:
+        logger.warning("gtm settings load failed (%s)", type(exc).__name__)
+        return _server_error()
+    return json_response(_gtm_settings_payload(settings))
+
+
+@app.put("/api/admin/gtm/settings")
+async def admin_gtm_settings_put(request: Request) -> JSONResponse:
+    """Validate and upsert the three gtm_* settings keys."""
+    csrf_error = _require_admin_csrf(request)
+    if csrf_error is not None:
+        return csrf_error
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    body, body_error = await _read_json_body(request)
+    if body_error is not None:
+        return body_error
+    assert body is not None
+
+    fields: dict[str, str] = {}
+    container_raw = body.get("container_id")
+    container_id = _text(container_raw)
+    if container_raw is not None and not isinstance(container_raw, str):
+        fields["container_id"] = "invalid"
+    elif container_id and not GTM_CONTAINER_RE.fullmatch(container_id):
+        fields["container_id"] = "invalid"
+
+    server_raw = body.get("server_url")
+    server_url = _text(server_raw).rstrip("/")
+    if server_raw is not None and not isinstance(server_raw, str):
+        fields["server_url"] = "invalid"
+    elif server_url and not GTM_SERVER_URL_RE.fullmatch(server_url):
+        fields["server_url"] = "invalid"
+
+    measurement_raw = body.get("measurement_id")
+    measurement_id = _text(measurement_raw)
+    if measurement_raw is not None and not isinstance(measurement_raw, str):
+        fields["measurement_id"] = "invalid"
+    elif measurement_id and not GTM_MEASUREMENT_RE.fullmatch(measurement_id):
+        fields["measurement_id"] = "invalid"
+    if fields:
+        return _analytics_validation_error(fields)
+
+    settings = {
+        "container_id": container_id,
+        "server_url": server_url,
+        "measurement_id": measurement_id,
+    }
+    try:
+        async with SupabaseClient.from_env() as db:
+            await _gtm_save_settings(db, settings)
+    except Exception as exc:
+        logger.warning("gtm settings save failed (%s)", type(exc).__name__)
+        return _server_error()
+    return json_response(_gtm_settings_payload(settings))
+
+
+@app.post("/api/admin/gtm/test")
+async def admin_gtm_test(request: Request) -> JSONResponse:
+    """Send one sample test_event through the same forwarder. Logs nothing."""
+    csrf_error = _require_admin_csrf(request)
+    if csrf_error is not None:
+        return csrf_error
+    admin = await require_ready(request)
+    if isinstance(admin, JSONResponse):
+        return admin
+    if is_demo():
+        return _admin_not_configured()
+    body, body_error = await _read_json_body(request)
+    if body_error is not None:
+        return body_error
+    try:
+        async with SupabaseClient.from_env() as db:
+            settings = await _gtm_fetch_settings(db)
+    except Exception as exc:
+        logger.warning("gtm test settings load failed (%s)", type(exc).__name__)
+        return _server_error()
+    if not settings["measurement_id"] or not _gtm_api_secret():
+        return json_response({"ok": False, "error": "not_configured"}, 502)
+
+    sample_row = {
+        "event": "test_event",
+        "visitor_id": str(uuid.uuid4()),
+        "session_id": str(uuid.uuid4()),
+        "path": "/",
+        "page_location": _admin_origin(request) + "/",
+        "referrer_host": "",
+        "lang": "en",
+        "consent": "granted",
+        "extra": {},
+    }
+    status = await _gtm_forward_event(sample_row, settings)
+    if status is None or not (200 <= status < 300):
+        return json_response({"ok": False, "error": "forward_failed"}, 502)
+    return json_response(
+        {
+            "ok": True,
+            "transport": "server" if settings["server_url"] else "direct",
+            "status": status,
+        }
+    )
 
 
 # ---------------------------------------------------------------------------

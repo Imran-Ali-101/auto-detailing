@@ -164,7 +164,7 @@ create table if not exists public.settings (
   updated_at timestamptz not null default now()
 );
 
-comment on table public.settings is 'Admin key/value settings (fb_pixel_id, fb_mode off/manual/auto, fb_test_event_code). Never holds secrets; the Meta token lives only in META_CAPI_TOKEN env.';
+comment on table public.settings is 'Admin key/value settings (fb_pixel_id, fb_mode off/manual/auto, fb_test_event_code; gtm_container_id, gtm_server_url, gtm_measurement_id). Never holds secrets: the Meta token lives only in META_CAPI_TOKEN env and the GA4 API secret only in GTM_API_SECRET env.';
 
 -- =========================================================================
 -- Admin & booking bookkeeping upgrades
