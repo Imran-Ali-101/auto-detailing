@@ -4090,6 +4090,12 @@ async def admin_facebook_send(request: Request) -> JSONResponse:
     reason; only bookings that pass every guard produce a Meta attempt (and
     a facebook_events log row). A booking already marked sent is never
     re-sent; a failed one may be retried.
+
+    With {"dry_run": true} nothing is sent or written: each consented,
+    not-too-old booking returns status 'preview' with the exact Lead payload
+    a real send would post. The pixel/token/already-sent guards are
+    send-only and do not apply to a preview; not_found, no_consent and
+    too_old still skip with their usual reasons (and no side effects).
     """
     csrf_error = _require_admin_csrf(request)
     if csrf_error is not None:
@@ -4106,6 +4112,7 @@ async def admin_facebook_send(request: Request) -> JSONResponse:
     ids_raw = body.get("booking_ids")
     if not isinstance(ids_raw, list) or not (1 <= len(ids_raw) <= 100):
         return _analytics_validation_error({"booking_ids": "invalid"})
+    dry_run = body.get("dry_run", False) is True
 
     try:
         async with SupabaseClient.from_env() as db:
@@ -4140,6 +4147,34 @@ async def admin_facebook_send(request: Request) -> JSONResponse:
         if not _analytics_bool(booking.get("marketing_consent")):
             results.append(
                 {"booking_id": booking_uuid, "status": "skipped", "error": "no_consent"}
+            )
+            continue
+        if dry_run:
+            # Preview only: build the exact payload a real send would post,
+            # with no Meta call, no log row, and no booking mutation (a
+            # generated event_id is ephemeral here, never persisted).
+            if _fb_is_too_old(booking.get("created_at")):
+                results.append(
+                    {"booking_id": booking_uuid, "status": "skipped", "error": "too_old"}
+                )
+                continue
+            created = (
+                _parse_timestamp(booking.get("created_at"))
+                if isinstance(booking.get("created_at"), str)
+                else None
+            )
+            payload = _fb_build_lead_event(
+                booking,
+                event_time=int((created or _now_utc()).timestamp()),
+                event_id=_text(booking.get("fb_event_id")) or str(uuid.uuid4()),
+                event_source_url=_fb_event_source_url(request),
+                client_ip_address=booking.get("client_ip"),
+                client_user_agent=booking.get("client_user_agent"),
+                fbp=booking.get("fbp"),
+                fbc=booking.get("fbc"),
+            )
+            results.append(
+                {"booking_id": booking_uuid, "status": "preview", "payload": payload}
             )
             continue
         if not pixel_id:

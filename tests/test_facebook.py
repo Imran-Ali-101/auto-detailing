@@ -1547,3 +1547,141 @@ def test_facebook_public_config_db_error_fails_closed(
     response = check_json(client.get("/api/facebook/config"), 200)
     assert response.json() == {"ok": True, "pixel_id": ""}
     assert TOKEN not in response.text
+
+
+# ---------------------------------------------------------------------------
+# Manual send dry_run preview
+# ---------------------------------------------------------------------------
+
+
+def test_facebook_send_dry_run_previews_payload_without_sending(
+    client: TestClient,
+    admin_headers: dict[str, str],
+    store: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_settings(store, mode="manual")
+    with_event_id = booking_row()
+    generated = booking_row(
+        id="00000000-0000-4000-8000-000000000002", fb_event_id=None, fb_status="not_sent"
+    )
+    store["bookings"] = [with_event_id, generated]
+    use_store(monkeypatch, store)
+    sent = install_send(monkeypatch)
+
+    response = check_admin(
+        client.post(
+            "/api/admin/facebook/send",
+            json={"booking_ids": [with_event_id["id"], generated["id"]], "dry_run": True},
+            headers=auth_csrf_headers(admin_headers),
+        ),
+        200,
+    )
+    assert TOKEN not in response.text
+    results = response.json()["results"]
+    assert [item["status"] for item in results] == ["preview", "preview"]
+
+    payload = results[0]["payload"]
+    assert payload["event_name"] == "Lead"
+    assert payload["event_id"] == FB_EVENT_ID
+    assert payload["custom_data"] == {"content_name": "booking", "currency": "usd"}
+    assert payload["user_data"]["em"] == sha("ana@example.com")
+    assert payload["user_data"]["ph"] == sha("18135550147")
+    assert payload["user_data"]["client_ip_address"] == FULL_IP
+    assert payload["user_data"]["client_user_agent"] == UA
+    assert payload["user_data"]["fbp"] == "fb.1.1700000000.123456789"
+    serialized = json.dumps(payload)
+    assert "Ana@Example.com" not in serialized
+    assert "+1 (813) 555-0147" not in serialized
+    assert TOKEN not in serialized
+
+    # A booking without a stored event_id previews a generated one, unpersisted.
+    preview_id = results[1]["payload"]["event_id"]
+    uuid.UUID(preview_id)
+    assert generated["fb_event_id"] is None
+
+    # No side effects at all: no Meta call, no log row, no booking mutation.
+    assert sent == []
+    assert store["facebook_events"] == []
+    assert with_event_id["fb_status"] == "not_sent"
+    assert generated["fb_status"] == "not_sent"
+
+
+def test_facebook_send_dry_run_guards_and_no_pixel_needed(
+    client: TestClient,
+    admin_headers: dict[str, str],
+    store: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # No pixel configured and no token in env: previews still build payloads.
+    seed_settings(store, pixel="", mode="manual")
+    monkeypatch.delenv("META_CAPI_TOKEN", raising=False)
+    no_consent = booking_row(
+        id="00000000-0000-4000-8000-000000000001", marketing_consent=False
+    )
+    too_old = booking_row(
+        id="00000000-0000-4000-8000-000000000002", created_at=days_ago(8)
+    )
+    already_sent = booking_row(
+        id="00000000-0000-4000-8000-000000000003", fb_status="sent", fb_sent_at=days_ago(0)
+    )
+    store["bookings"] = [no_consent, too_old, already_sent]
+    use_store(monkeypatch, store)
+    sent = install_send(monkeypatch)
+    missing_id = "00000000-0000-4000-8000-000000000099"
+
+    response = check_admin(
+        client.post(
+            "/api/admin/facebook/send",
+            json={
+                "booking_ids": [no_consent["id"], too_old["id"], missing_id, already_sent["id"]],
+                "dry_run": True,
+            },
+            headers=auth_csrf_headers(admin_headers),
+        ),
+        200,
+    )
+    assert response.json()["results"] == [
+        {"booking_id": no_consent["id"], "status": "skipped", "error": "no_consent"},
+        {"booking_id": too_old["id"], "status": "skipped", "error": "too_old"},
+        {"booking_id": missing_id, "status": "not_found", "error": "not_found"},
+        {
+            "booking_id": already_sent["id"],
+            "status": "preview",
+            "payload": response.json()["results"][3]["payload"],
+        },
+    ]
+    assert response.json()["results"][3]["payload"]["event_name"] == "Lead"
+    assert response.json()["results"][3]["payload"]["event_id"] == FB_EVENT_ID
+    assert response.json()["results"][3]["payload"]["user_data"]["em"] == sha("ana@example.com")
+    assert sent == []
+    assert store["facebook_events"] == []
+    # Unlike a real too-old attempt, a dry run leaves the booking untouched.
+    assert too_old["fb_status"] == "not_sent"
+    assert too_old["fb_last_error"] is None
+
+
+def test_facebook_send_dry_run_still_requires_auth_and_csrf(
+    client: TestClient,
+    admin_headers: dict[str, str],
+    store: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_settings(store, mode="manual")
+    booking = booking_row()
+    store["bookings"] = [booking]
+    use_store(monkeypatch, store)
+    sent = install_send(monkeypatch)
+    body = {"booking_ids": [booking["id"]], "dry_run": True}
+
+    unauthenticated = check_admin(
+        client.post("/api/admin/facebook/send", json=body, headers=csrf_headers()), 401
+    )
+    assert unauthenticated.json() == {"ok": False, "error": "unauthorized"}
+
+    no_csrf = check_admin(
+        client.post("/api/admin/facebook/send", json=body, headers=admin_headers), 403
+    )
+    assert no_csrf.json() == {"ok": False, "error": "forbidden"}
+    assert sent == []
+    assert store["facebook_events"] == []
