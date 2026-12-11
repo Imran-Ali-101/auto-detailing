@@ -84,6 +84,7 @@
           data-wa-en="{{pages.contact.form.whatsappMessage.en}}" data-wa-es="{{pages.contact.form.whatsappMessage.es}}"
           data-subject-en="{{pages.contact.form.mailSubject.en}}" data-subject-es="{{pages.contact.form.mailSubject.es}}"
           data-name-error-en="{{pages.contact.form.nameError.en}}" data-name-error-es="{{pages.contact.form.nameError.es}}"
+          data-whatsapp-error-en="{{pages.contact.form.whatsappError.en}}" data-whatsapp-error-es="{{pages.contact.form.whatsappError.es}}"
           data-message-error-en="{{pages.contact.form.messageError.en}}" data-message-error-es="{{pages.contact.form.messageError.es}}"
           data-opened-en="{{pages.contact.form.opened.en}}" data-opened-es="{{pages.contact.form.opened.es}}"
           data-invalid-en="{{pages.contact.form.invalid.en}}" data-invalid-es="{{pages.contact.form.invalid.es}}"
@@ -97,6 +98,13 @@
             <input id="contact-name" name="name" type="text" autocomplete="name" x-model="contactForm.name" :aria-invalid="contactInvalid('name')" aria-describedby="contact-name-hint contact-name-error">
             <p class="field-hint" id="contact-name-hint" data-en="{{pages.contact.form.nameHint.en}}" data-es="{{pages.contact.form.nameHint.es}}">{{pages.contact.form.nameHint.en}}</p>
             <p class="field-error" id="contact-name-error" x-show="contactError('name')" x-text="contactError('name')"></p>
+          </div>
+
+          <div class="field">
+            <label for="contact-whatsapp" data-en="{{pages.contact.form.whatsappLabel.en}}" data-es="{{pages.contact.form.whatsappLabel.es}}">{{pages.contact.form.whatsappLabel.en}}</label>
+            <input id="contact-whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" x-model="contactForm.whatsapp" :aria-invalid="contactInvalid('whatsapp')" aria-describedby="contact-whatsapp-hint contact-whatsapp-error">
+            <p class="field-hint" id="contact-whatsapp-hint" data-en="{{pages.contact.form.whatsappHint.en}}" data-es="{{pages.contact.form.whatsappHint.es}}">{{pages.contact.form.whatsappHint.en}}</p>
+            <p class="field-error" id="contact-whatsapp-error" x-show="contactError('whatsapp')" x-text="contactError('whatsapp')"></p>
           </div>
 
           <div class="field">

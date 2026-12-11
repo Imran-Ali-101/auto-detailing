@@ -152,6 +152,10 @@ CONTACT_MESSAGE_MIN = 10
 CONTACT_MESSAGE_MAX = 4000
 CONTACT_RATE_LIMIT = 5
 CONTACT_STATUSES = ("new", "read", "archived")
+# Optional WhatsApp number: digits only after normalization, international
+# format without the "+". Blank/absent is fine (nothing stored).
+WHATSAPP_DIGITS_MIN = 7
+WHATSAPP_DIGITS_MAX = 15
 
 # Analytics (stage 1). Events older than the retention window are purged by the
 # daily cron; the beacon is deliberately tiny and drops almost everything.
@@ -1118,6 +1122,29 @@ def _idempotency_key(body: dict[str, Any]) -> str | None:
     if not IDEMPOTENCY_KEY_RE.fullmatch(candidate):
         return None
     return candidate
+
+
+def contact_whatsapp(raw: Any) -> tuple[str | None, bool]:
+    """Normalize the optional WhatsApp number from the contact form.
+
+    Returns (digits or None, valid). An absent, non-string or blank value means
+    "no number" (None, True) so the message still saves. Anything present is
+    stripped of spaces, dashes, dots and parentheses; at most one leading "+"
+    is allowed. What remains must be 7-15 ASCII digits, otherwise the value is
+    invalid. Only the digits are returned for storage, so "+1 (813) 555-0123"
+    becomes "18135550123".
+    """
+    if not isinstance(raw, str):
+        return None, True
+    text = raw.strip()
+    if not text:
+        return None, True
+    if text.startswith("+"):
+        text = text[1:]
+    digits = re.sub(r"[\s().\-]", "", text)
+    if not re.fullmatch(r"[0-9]{%d,%d}" % (WHATSAPP_DIGITS_MIN, WHATSAPP_DIGITS_MAX), digits):
+        return None, False
+    return digits, True
 
 
 # ---------------------------------------------------------------------------
@@ -2832,10 +2859,12 @@ async def create_booking(request: Request) -> JSONResponse:
 async def create_contact_message(request: Request) -> JSONResponse:
     """Store one public contact-form message.
 
-    Privacy by construction: only the submitted name, message and language are
-    written to contact_messages. The client IP is used transiently for the
-    abuse rate-limit key and is never stored; no user agent, cookie, email or
-    phone is accepted or logged.
+    Privacy by construction: only the submitted name, message, language and the
+    optional WhatsApp number are written to contact_messages. The WhatsApp
+    number is stored only because the customer provides it so the shop can
+    reply (digits only). The client IP is used transiently for the abuse
+    rate-limit key and is never stored; no user agent, cookie or email is
+    accepted or logged.
     """
     media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
     if media_type != "application/json" and not media_type.endswith("+json"):
@@ -2889,6 +2918,13 @@ async def create_contact_message(request: Request) -> JSONResponse:
     lang_raw = _text(body.get("lang")).lower()
     lang = lang_raw if lang_raw in LANGS else None
 
+    # Optional WhatsApp number. Blank or absent means the customer did not
+    # share one; a malformed value blocks the save so the shop never stores a
+    # number it cannot dial. Only digits are kept (no leading "+").
+    whatsapp, whatsapp_ok = contact_whatsapp(body.get("whatsapp"))
+    if not whatsapp_ok:
+        fields["whatsapp"] = "invalid"
+
     if fields:
         return json_response({"ok": False, "error": "validation", "fields": fields}, 400)
 
@@ -2912,7 +2948,7 @@ async def create_contact_message(request: Request) -> JSONResponse:
         async with SupabaseClient.from_env() as db:
             await db.insert(
                 "contact_messages",
-                {"name": name, "message": message, "lang": lang},
+                {"name": name, "message": message, "lang": lang, "whatsapp": whatsapp},
                 returning=False,
             )
     except Exception as exc:

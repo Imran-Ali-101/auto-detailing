@@ -55,6 +55,12 @@
     return STATUSES.indexOf(status) !== -1 ? status : '';
   }
 
+  function sanitizeWhatsapp(value) {
+    if (value == null) return null;
+    var digits = safeText(value).replace(/\D/g, '');
+    return digits || null;
+  }
+
   function sanitizeMessage(row) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
     var id = safeText(row.id).trim();
@@ -64,6 +70,7 @@
       created_at: safeText(row.created_at),
       updated_at: safeText(row.updated_at),
       name: safeText(row.name),
+      whatsapp: sanitizeWhatsapp(row.whatsapp),
       message: safeText(row.message),
       lang: safeText(row.lang),
       status: allowedStatus(row.status) || 'new'
@@ -155,6 +162,22 @@
 
         detailMessage: function () {
           return this.detail || this.selected || {};
+        },
+
+        whatsappHref: function () {
+          var current = this.detailMessage();
+          var digits = current.whatsapp ? safeText(current.whatsapp).replace(/\D/g, '') : '';
+          if (!digits) return '';
+          var rawMessage = safeText(current.message);
+          var snippet = rawMessage.length > 140 ? rawMessage.slice(0, 140) + '…' : rawMessage;
+          var template = this.label('whatsappTemplate');
+          if (template === 'whatsappTemplate') template = '';
+          var shop = (document.body && document.body.getAttribute('data-shop')) || '';
+          var text = template
+            .split('{name}').join(safeText(current.name))
+            .split('{shop}').join(shop)
+            .split('{message}').join(snippet);
+          return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text);
         },
 
         refreshIcons: function () {
@@ -296,12 +319,12 @@
                 self._syncItem(message);
                 self.detailError = false;
               } else {
-                if (res) self.handleAuth(res.status);
-                self.detailError = true;
+                var handled = res ? self.handleAuth(res.status) : false;
+                if (!handled && !self.selected) self.detailError = true;
               }
             })
             .catch(function () {
-              if (seq === detailSeq) self.detailError = true;
+              if (seq === detailSeq && !self.selected) self.detailError = true;
             })
             .finally(function () {
               if (seq !== detailSeq) return;

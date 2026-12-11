@@ -309,9 +309,10 @@
         },
         contactForm: {
           name: '',
+          whatsapp: '',
           message: '',
           website: '',
-          errors: { name: '', message: '' },
+          errors: { name: '', whatsapp: '', message: '' },
           status: '',
           tried: false,
           busy: false
@@ -326,6 +327,8 @@
           subjectEs: '',
           nameErrorEn: '',
           nameErrorEs: '',
+          whatsappErrorEn: '',
+          whatsappErrorEs: '',
           messageErrorEn: '',
           messageErrorEs: '',
           openedEn: '',
@@ -485,6 +488,8 @@
             this.contactCfg.subjectEs = cf.subjectEs || '';
             this.contactCfg.nameErrorEn = cf.nameErrorEn || '';
             this.contactCfg.nameErrorEs = cf.nameErrorEs || '';
+            this.contactCfg.whatsappErrorEn = cf.whatsappErrorEn || '';
+            this.contactCfg.whatsappErrorEs = cf.whatsappErrorEs || '';
             this.contactCfg.messageErrorEn = cf.messageErrorEn || '';
             this.contactCfg.messageErrorEs = cf.messageErrorEs || '';
             this.contactCfg.openedEn = cf.openedEn || '';
@@ -981,12 +986,18 @@
           var spanish = this.lang === 'es';
           var cfg = this.contactCfg;
           var form = this.contactForm;
+          var whatsappDigits = (form.whatsapp || '').replace(/\D/g, '');
 
           form.errors.name = form.name.trim()
             ? ''
             : spanish
               ? cfg.nameErrorEs
               : cfg.nameErrorEn;
+          form.errors.whatsapp = whatsappDigits.length >= 7 && whatsappDigits.length <= 15
+            ? ''
+            : spanish
+              ? cfg.whatsappErrorEs
+              : cfg.whatsappErrorEn;
           form.errors.message = form.message.trim().length >= 10
             ? ''
             : spanish
@@ -994,7 +1005,7 @@
               : cfg.messageErrorEn;
           form.tried = true;
 
-          return !form.errors.name && !form.errors.message;
+          return !form.errors.name && !form.errors.whatsapp && !form.errors.message;
         },
 
         contactWhatsApp: function () {
@@ -1005,7 +1016,7 @@
           if (!this.contactValidate()) {
             form.status = spanish ? cfg.invalidEs : cfg.invalidEn;
             var field = document.getElementById(
-              form.errors.name ? 'contact-name' : 'contact-message'
+              form.errors.name ? 'contact-name' : (form.errors.whatsapp ? 'contact-whatsapp' : 'contact-message')
             );
             if (field) field.focus();
             return;
@@ -1036,7 +1047,7 @@
           if (!this.contactValidate()) {
             form.status = spanish ? cfg.invalidEs : cfg.invalidEn;
             var field = document.getElementById(
-              form.errors.name ? 'contact-name' : 'contact-message'
+              form.errors.name ? 'contact-name' : (form.errors.whatsapp ? 'contact-whatsapp' : 'contact-message')
             );
             if (field) field.focus();
             return;
@@ -1053,6 +1064,7 @@
 
           var payload = {
             name: form.name.trim(),
+            whatsapp: form.whatsapp.trim(),
             message: form.message.trim(),
             lang: this.lang,
             website: website

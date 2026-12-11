@@ -253,8 +253,10 @@ def test_contact_valid_live_inserts_row(
     assert stored[0]["name"] == "Ana Maria Lopez"
     assert stored[0]["message"] == "Do you offer interior detailing on weekends?"
     assert stored[0]["lang"] == "en"
-    # Privacy: nothing beyond name/message/lang is written.
-    assert set(stored[0]) == {"name", "message", "lang", "id", "status"}
+    # Privacy: only name/message/lang plus the optional customer-provided
+    # WhatsApp number is written.
+    assert set(stored[0]) == {"name", "message", "lang", "whatsapp", "id", "status"}
+    assert stored[0]["whatsapp"] is None
     assert calls_of(calls, "insert", "contact_messages")
 
 
@@ -296,6 +298,102 @@ def test_contact_rate_limited_returns_429(
     response = check(client.post("/api/contact", json=contact_payload()), 429)
     assert response.json() == {"ok": False, "error": "rate_limited"}
     assert calls_of(calls, "insert", "contact_messages") == []
+
+
+# ---------------------------------------------------------------------------
+# 2b. Public POST /api/contact — optional WhatsApp number
+# ---------------------------------------------------------------------------
+
+
+def capture_contact_insert(
+    monkeypatch: pytest.MonkeyPatch,
+) -> tuple[list[dict[str, Any]], list[tuple[str, str, Any]]]:
+    """Wire a fake DB that records the contact_messages insert row."""
+    stored: list[dict[str, Any]] = []
+
+    def select(table: str, params: Any) -> list[dict[str, Any]]:
+        return []
+
+    def insert(table: str, row: dict[str, Any]) -> list[dict[str, Any]]:
+        if table != "contact_messages":
+            return []
+        saved = {**row, "id": MESSAGE_ID, "status": "new"}
+        stored.append(saved)
+        return [dict(saved)]
+
+    fake, calls = make_fake_db(select=select, insert=insert)
+    monkeypatch.setattr(index, "SupabaseClient", fake)
+    monkeypatch.setattr(index.random, "random", lambda: 1.0)
+    return stored, calls
+
+
+def test_contact_whatsapp_stored_as_digits(
+    live_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stored, _calls = capture_contact_insert(monkeypatch)
+    client = TestClient(index.app, base_url="http://localhost")
+
+    response = check(
+        client.post("/api/contact", json=contact_payload(whatsapp="+1 (813) 555-0123")),
+        200,
+    )
+    assert response.json() == {"ok": True}
+    assert len(stored) == 1
+    assert stored[0]["whatsapp"] == "18135550123"
+
+
+def test_contact_whatsapp_accepts_spaces_and_dashes(
+    live_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stored, _calls = capture_contact_insert(monkeypatch)
+    client = TestClient(index.app, base_url="http://localhost")
+
+    check(client.post("/api/contact", json=contact_payload(whatsapp="813-555 0123")), 200)
+    assert stored[0]["whatsapp"] == "8135550123"
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["12345", "1" * 16, "+1 813 ABC 0123"],
+    ids=["too_short", "too_long", "letters"],
+)
+def test_contact_whatsapp_invalid_is_400(
+    value: str, live_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stored, calls = capture_contact_insert(monkeypatch)
+    client = TestClient(index.app, base_url="http://localhost")
+
+    response = check(
+        client.post("/api/contact", json=contact_payload(whatsapp=value)), 400
+    )
+    assert response.json() == {
+        "ok": False,
+        "error": "validation",
+        "fields": {"whatsapp": "invalid"},
+    }
+    assert stored == []
+    assert calls_of(calls, "insert", "contact_messages") == []
+
+
+def test_contact_whatsapp_absent_stores_none(
+    live_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stored, _calls = capture_contact_insert(monkeypatch)
+    client = TestClient(index.app, base_url="http://localhost")
+
+    check(client.post("/api/contact", json=contact_payload()), 200)
+    assert stored[0]["whatsapp"] is None
+
+
+@pytest.mark.parametrize("value", ["", "   ", 12345, None], ids=["empty", "blank", "number", "null"])
+def test_contact_whatsapp_blank_is_none_and_ok(
+    value: Any, live_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stored, _calls = capture_contact_insert(monkeypatch)
+    client = TestClient(index.app, base_url="http://localhost")
+
+    check(client.post("/api/contact", json=contact_payload(whatsapp=value)), 200)
+    assert stored[0]["whatsapp"] is None
 
 
 # ---------------------------------------------------------------------------

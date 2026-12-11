@@ -373,6 +373,7 @@
               <table class="table table-sm">
                 <tbody>
                   <tr><th class="w-36 text-base-content/60" data-en="From" data-es="De">From</th><td class="break-words" x-text="detailMessage().name || '—'"></td></tr>
+                  <tr><th class="text-base-content/60" data-en="WhatsApp" data-es="WhatsApp">WhatsApp</th><td class="break-words" x-text="detailMessage().whatsapp ? '+' + detailMessage().whatsapp : label('whatsappMissing')"></td></tr>
                   <tr><th class="text-base-content/60" data-en="Date" data-es="Fecha">Date</th><td x-text="fmtDateTime(detailMessage().created_at)"></td></tr>
                   <tr><th class="text-base-content/60" data-en="Language" data-es="Idioma">Language</th><td x-text="detailMessage().lang ? detailMessage().lang.toUpperCase() : '—'"></td></tr>
                   <tr><th class="text-base-content/60" data-en="Status" data-es="Estado">Status</th><td><span class="badge badge-sm" :class="statusBadge(detailMessage().status)" x-text="statusLabel(detailMessage().status) || '—'"></span></td></tr>
@@ -394,6 +395,10 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2" x-show="detailMessage().id">
+            <a class="btn btn-outline min-h-12 gap-2" x-show="detailMessage().whatsapp" x-cloak :href="whatsappHref()" target="_blank" rel="noopener">
+              <i data-lucide="message-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Message on WhatsApp" data-es="Enviar mensaje por WhatsApp">Message on WhatsApp</span>
+            </a>
             <button type="button" class="btn btn-primary min-h-12" x-show="detailMessage().status === 'new'" @click="setStatus('read')" :disabled="statusBusy">
               <span class="loading loading-spinner loading-sm" x-show="statusBusy" x-cloak aria-hidden="true"></span>
               <span data-en="Mark read" data-es="Marcar como leído">Mark read</span>
@@ -426,6 +431,8 @@
   <span data-messages-label="statusRead" data-en="Read" data-es="Leído"></span>
   <span data-messages-label="statusArchived" data-en="Archived" data-es="Archivado"></span>
   <span data-messages-label="page" data-en="Page" data-es="Página"></span>
+  <span data-messages-label="whatsappMissing" data-en="Not provided" data-es="No proporcionado"></span>
+  <span hidden data-messages-label="whatsappTemplate" data-en="Hi {name}, this is {shop}. About your message: &quot;{message}&quot; - " data-es="Hola {name}, te escribimos de {shop}. Sobre tu mensaje: &quot;{message}&quot; - "></span>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>

@@ -961,10 +961,10 @@
       return Promise.resolve(previewResult(store.messagesList(filters || {})));
     },
     messageDetail: function (id) {
-      if (!store || typeof store.messageDetail !== 'function') {
+      if (!store || typeof store.messagesDetail !== 'function') {
         return Promise.resolve(previewResult({ ok: false, error: 'unavailable', status: 503 }));
       }
-      return Promise.resolve(previewResult(store.messageDetail(id)));
+      return Promise.resolve(previewResult(store.messagesDetail(id)));
     },
     messageUpdate: function (id, payload) {
       if (!store || typeof store.messagesUpdate !== 'function') {

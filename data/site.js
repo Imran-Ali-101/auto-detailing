@@ -151,6 +151,18 @@ const site = {
           "en": "Add your name so we know who we are talking to.",
           "es": "Escribe tu nombre para saber con quién hablamos."
         },
+        "whatsappLabel": {
+          "en": "WhatsApp number",
+          "es": "Número de WhatsApp"
+        },
+        "whatsappHint": {
+          "en": "With country code, so we can reply on WhatsApp. Example: +1 813 555 0123.",
+          "es": "Con código de país, para poder responderte por WhatsApp. Ejemplo: +1 813 555 0123."
+        },
+        "whatsappError": {
+          "en": "Enter a valid WhatsApp number with country code.",
+          "es": "Escribe un número de WhatsApp válido con código de país."
+        },
         "messageLabel": {
           "en": "What can we help with?",
           "es": "¿En qué te ayudamos?"
@@ -899,7 +911,11 @@ const site = {
           "markUnread": { "en": "Mark as new", "es": "Marcar como nuevo" },
           "archive": { "en": "Archive", "es": "Archivar" },
           "restore": { "en": "Restore", "es": "Restaurar" },
-          "updateError": { "en": "The status did not change. Try again.", "es": "El estado no cambió. Inténtalo otra vez." }
+          "updateError": { "en": "The status did not change. Try again.", "es": "El estado no cambió. Inténtalo otra vez." },
+          "whatsappLabel": { "en": "WhatsApp", "es": "WhatsApp" },
+          "whatsappButton": { "en": "Message on WhatsApp", "es": "Enviar mensaje por WhatsApp" },
+          "whatsappMissing": { "en": "Not provided", "es": "No proporcionado" },
+          "whatsappTemplate": { "en": "Hi {name}, this is {shop}. About your message: \"{message}\" - ", "es": "Hola {name}, te escribimos de {shop}. Sobre tu mensaje: \"{message}\" - " }
         }
       },
       "analytics": {

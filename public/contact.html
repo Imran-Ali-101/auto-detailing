@@ -201,6 +201,7 @@
           data-wa-en="Hi {shop}, my name is {name}. {message}" data-wa-es="Hola {shop}, soy {name}. {message}"
           data-subject-en="Message from the {shop} site" data-subject-es="Mensaje desde el sitio de {shop}"
           data-name-error-en="Add your name so we know who we are talking to." data-name-error-es="Escribe tu nombre para saber con quién hablamos."
+          data-whatsapp-error-en="Enter a valid WhatsApp number with country code." data-whatsapp-error-es="Escribe un número de WhatsApp válido con código de país."
           data-message-error-en="Write a few words about what you need." data-message-error-es="Escribe algunas palabras sobre lo que necesitas."
           data-opened-en="WhatsApp opened with your message. Send it there and we will reply." data-opened-es="WhatsApp se abrió con tu mensaje. Envíalo y te respondemos."
           data-invalid-en="Check the highlighted fields and try again." data-invalid-es="Revisa los campos marcados e inténtalo otra vez."
@@ -214,6 +215,13 @@
             <input id="contact-name" name="name" type="text" autocomplete="name" x-model="contactForm.name" :aria-invalid="contactInvalid('name')" aria-describedby="contact-name-hint contact-name-error">
             <p class="field-hint" id="contact-name-hint" data-en="First name is fine." data-es="Con el nombre basta.">First name is fine.</p>
             <p class="field-error" id="contact-name-error" x-show="contactError('name')" x-text="contactError('name')"></p>
+          </div>
+
+          <div class="field">
+            <label for="contact-whatsapp" data-en="WhatsApp number" data-es="Número de WhatsApp">WhatsApp number</label>
+            <input id="contact-whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" x-model="contactForm.whatsapp" :aria-invalid="contactInvalid('whatsapp')" aria-describedby="contact-whatsapp-hint contact-whatsapp-error">
+            <p class="field-hint" id="contact-whatsapp-hint" data-en="With country code, so we can reply on WhatsApp. Example: +1 813 555 0123." data-es="Con código de país, para poder responderte por WhatsApp. Ejemplo: +1 813 555 0123.">With country code, so we can reply on WhatsApp. Example: +1 813 555 0123.</p>
+            <p class="field-error" id="contact-whatsapp-error" x-show="contactError('whatsapp')" x-text="contactError('whatsapp')"></p>
           </div>
 
           <div class="field">

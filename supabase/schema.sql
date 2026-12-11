@@ -259,8 +259,9 @@ comment on table public.facebook_events is 'Meta Conversions API attempt log; ha
 -- =========================================================================
 
 -- Messages from the public contact form. Deliberately minimal: only the name,
--- the message body and the form language are stored. No IP, user agent,
--- cookie, email or phone is accepted or written (the API enforces this).
+-- the message body, the form language and the optional WhatsApp number are
+-- stored. No IP, user agent, cookie or email is accepted or written (the API
+-- enforces this).
 create table if not exists public.contact_messages (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
@@ -271,6 +272,10 @@ create table if not exists public.contact_messages (
   status text not null default 'new'
 );
 
+-- Upgrade path for databases created before the optional WhatsApp number was
+-- collected. Stored as digits only; NULL when the customer leaves it blank.
+alter table public.contact_messages add column if not exists whatsapp text;
+
 -- Drop-then-add so the script is safe to re-run, like the other tables.
 alter table public.contact_messages drop constraint if exists contact_messages_status_check;
 alter table public.contact_messages add constraint contact_messages_status_check
@@ -279,7 +284,7 @@ alter table public.contact_messages add constraint contact_messages_status_check
 create index if not exists contact_messages_created_at_idx on public.contact_messages (created_at);
 create index if not exists contact_messages_status_idx on public.contact_messages (status);
 
-comment on table public.contact_messages is 'Messages from the public contact form; no IP, user agent, or cookie data is stored.';
+comment on table public.contact_messages is 'Messages from the public contact form; the optional WhatsApp number is stored only because the customer provides it so the shop can reply. No IP, user agent, or cookie data is stored.';
 
 -- =========================================================================
 -- Row Level Security

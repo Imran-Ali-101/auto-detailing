@@ -244,6 +244,7 @@
               <table class="table table-sm">
                 <tbody>
                   <tr><th class="w-36 text-base-content/60" data-en="{{pages.admin.messages.detail.from.en}}" data-es="{{pages.admin.messages.detail.from.es}}">{{pages.admin.messages.detail.from.en}}</th><td class="break-words" x-text="detailMessage().name || '—'"></td></tr>
+                  <tr><th class="text-base-content/60" data-en="{{pages.admin.messages.detail.whatsappLabel.en}}" data-es="{{pages.admin.messages.detail.whatsappLabel.es}}">{{pages.admin.messages.detail.whatsappLabel.en}}</th><td class="break-words" x-text="detailMessage().whatsapp ? '+' + detailMessage().whatsapp : label('whatsappMissing')"></td></tr>
                   <tr><th class="text-base-content/60" data-en="{{pages.admin.messages.detail.date.en}}" data-es="{{pages.admin.messages.detail.date.es}}">{{pages.admin.messages.detail.date.en}}</th><td x-text="fmtDateTime(detailMessage().created_at)"></td></tr>
                   <tr><th class="text-base-content/60" data-en="{{pages.admin.messages.detail.language.en}}" data-es="{{pages.admin.messages.detail.language.es}}">{{pages.admin.messages.detail.language.en}}</th><td x-text="detailMessage().lang ? detailMessage().lang.toUpperCase() : '—'"></td></tr>
                   <tr><th class="text-base-content/60" data-en="{{pages.admin.messages.detail.status.en}}" data-es="{{pages.admin.messages.detail.status.es}}">{{pages.admin.messages.detail.status.en}}</th><td><span class="badge badge-sm" :class="statusBadge(detailMessage().status)" x-text="statusLabel(detailMessage().status) || '—'"></span></td></tr>
@@ -265,6 +266,10 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2" x-show="detailMessage().id">
+            <a class="btn btn-outline min-h-12 gap-2" x-show="detailMessage().whatsapp" x-cloak :href="whatsappHref()" target="_blank" rel="noopener">
+              <i data-lucide="message-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.messages.detail.whatsappButton.en}}" data-es="{{pages.admin.messages.detail.whatsappButton.es}}">{{pages.admin.messages.detail.whatsappButton.en}}</span>
+            </a>
             <button type="button" class="btn btn-primary min-h-12" x-show="detailMessage().status === 'new'" @click="setStatus('read')" :disabled="statusBusy">
               <span class="loading loading-spinner loading-sm" x-show="statusBusy" x-cloak aria-hidden="true"></span>
               <span data-en="{{pages.admin.messages.detail.markRead.en}}" data-es="{{pages.admin.messages.detail.markRead.es}}">{{pages.admin.messages.detail.markRead.en}}</span>
@@ -297,6 +302,8 @@
   <span data-messages-label="statusRead" data-en="{{pages.admin.messages.status.read.en}}" data-es="{{pages.admin.messages.status.read.es}}"></span>
   <span data-messages-label="statusArchived" data-en="{{pages.admin.messages.status.archived.en}}" data-es="{{pages.admin.messages.status.archived.es}}"></span>
   <span data-messages-label="page" data-en="{{pages.admin.messages.list.page.en}}" data-es="{{pages.admin.messages.list.page.es}}"></span>
+  <span data-messages-label="whatsappMissing" data-en="{{pages.admin.messages.detail.whatsappMissing.en}}" data-es="{{pages.admin.messages.detail.whatsappMissing.es}}"></span>
+  <span hidden data-messages-label="whatsappTemplate" data-en="{{pages.admin.messages.detail.whatsappTemplate.en}}" data-es="{{pages.admin.messages.detail.whatsappTemplate.es}}"></span>
 </div>
 
 {{> admin-scripts}}

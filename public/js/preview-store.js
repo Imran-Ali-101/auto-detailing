@@ -301,6 +301,7 @@
         {
           id: 'a1111111-1111-4111-8111-000000000001',
           name: 'Maria Santos',
+          whatsapp: '18135550142',
           message: 'Hi, do you have availability this Saturday morning for a full interior detail on a midsize SUV? I would like to know how long it usually takes.',
           lang: 'en',
           status: 'new',
@@ -310,6 +311,7 @@
         {
           id: 'a1111111-1111-4111-8111-000000000002',
           name: 'Jorge Ramirez',
+          whatsapp: '18135550143',
           message: 'Hola, ¿cuál es el precio de un lavado y encerado para una camioneta? También quiero saber si van a domicilio en Cape Coral.',
           lang: 'es',
           status: 'new',
@@ -319,6 +321,7 @@
         {
           id: 'a1111111-1111-4111-8111-000000000003',
           name: 'Tyler Brooks',
+          whatsapp: '18135550144',
           message: 'I booked last week and the team did an amazing job on my truck. The ceramic coating looks incredible. Just wanted to say thanks!',
           lang: 'en',
           status: 'read',
@@ -328,6 +331,7 @@
         {
           id: 'a1111111-1111-4111-8111-000000000004',
           name: 'Elena Morales',
+          whatsapp: null,
           message: 'Necesito reprogramar mi cita del jueves. ¿Tienen espacio el viernes por la tarde? Mi código de seguimiento es GS-1008.',
           lang: 'es',
           status: 'new',
@@ -337,6 +341,7 @@
         {
           id: 'a1111111-1111-4111-8111-000000000005',
           name: 'Chris Nolan',
+          whatsapp: '18135550145',
           message: 'My last appointment started late and there was still some dust left on the dashboard. Can someone follow up with me about a touch-up?',
           lang: 'en',
           status: 'read',
@@ -346,6 +351,7 @@
         {
           id: 'a1111111-1111-4111-8111-000000000006',
           name: 'Alex Promo',
+          whatsapp: '18135550146',
           message: 'Hello, we can help you get more leads for your business with our marketing package. Reply YES to get started.',
           lang: 'en',
           status: 'archived',
@@ -374,7 +380,28 @@
       }
       return true;
     }
-    return false;
+    /* Backward compatibility: browsers seeded before the whatsapp field
+       existed have items without it. Backfill known seeded ids only when
+       whatsapp is undefined; never overwrite an existing value (including
+       an explicit null). */
+    var whatsappById = {
+      'a1111111-1111-4111-8111-000000000001': '18135550142',
+      'a1111111-1111-4111-8111-000000000002': '18135550143',
+      'a1111111-1111-4111-8111-000000000003': '18135550144',
+      'a1111111-1111-4111-8111-000000000004': null,
+      'a1111111-1111-4111-8111-000000000005': '18135550145',
+      'a1111111-1111-4111-8111-000000000006': '18135550146'
+    };
+    var backfilled = false;
+    messages.items.forEach(function (item) {
+      if (item && item.whatsapp === undefined &&
+          Object.prototype.hasOwnProperty.call(whatsappById, item.id)) {
+        item.whatsapp = whatsappById[item.id];
+        backfilled = true;
+      }
+    });
+    if (backfilled) write(store);
+    return backfilled;
   }
 
   function seed() {
