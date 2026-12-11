@@ -1,0 +1,748 @@
+{{> admin-head}}
+{{> admin-preview}}
+
+<div class="drawer lg:drawer-open" data-admin-page="facebook" x-data="facebookPage">
+  <input id="admin-drawer" type="checkbox" class="drawer-toggle" x-model="navOpen">
+
+  <div class="drawer-content flex min-h-svh min-w-0 flex-col">
+    <header class="navbar z-40 min-h-16 gap-2 border-b border-base-300 bg-base-100/95 px-3 backdrop-blur sm:px-4 lg:px-6" :class="preview ? 'relative' : 'sticky top-0'">
+      <button class="btn btn-square btn-ghost lg:hidden" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
+        <i data-lucide="menu" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="sr-only" data-en="{{pages.admin.app.menu.en}}" data-es="{{pages.admin.app.menu.es}}">{{pages.admin.app.menu.en}}</span>
+      </button>
+
+      <div class="min-w-0 flex-1">
+        <h1 class="truncate font-display text-lg font-semibold tracking-tight sm:text-xl" data-en="{{pages.admin.facebook.heading.en}}" data-es="{{pages.admin.facebook.heading.es}}">{{pages.admin.facebook.heading.en}}</h1>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-2">
+        <span class="admin-mode-badge badge gap-1.5" x-show="preview || health.loaded" x-cloak :class="preview ? 'border-secondary/40 bg-secondary/10 text-secondary' : (health.mode === 'demo' ? 'border-base-300 bg-base-200 text-base-content/70' : 'border-primary/30 bg-primary/10 text-primary')" :aria-label="preview ? (lang === 'es' ? '{{preview.badgeLabel.es}}' : '{{preview.badgeLabel.en}}') : (health.mode === 'demo' ? (lang === 'es' ? '{{pages.admin.app.modeDemo.es}}' : '{{pages.admin.app.modeDemo.en}}') : (lang === 'es' ? '{{pages.admin.app.modeLive.es}}' : '{{pages.admin.app.modeLive.en}}'))">
+          <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
+          <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
+        </span>
+
+        <button class="btn btn-square btn-ghost" type="button" @click="loadAll()" :disabled="loading" :aria-label="lang === 'es' ? '{{pages.admin.app.refresh.es}}' : '{{pages.admin.app.refresh.en}}'">
+          <span class="inline-flex" :class="loading ? 'animate-spin' : ''">
+            <i data-lucide="refresh-cw" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only" data-en="{{pages.admin.app.refresh.en}}" data-es="{{pages.admin.app.refresh.es}}">{{pages.admin.app.refresh.en}}</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 space-y-4 p-3 sm:p-4 lg:p-6">
+      <p class="text-sm text-base-content/60" data-en="{{pages.admin.facebook.intro.en}}" data-es="{{pages.admin.facebook.intro.es}}">{{pages.admin.facebook.intro.en}}</p>
+
+      <div class="alert alert-info items-start text-sm" x-show="isPreview" x-cloak role="note">
+        <i data-lucide="info" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="flex-1" data-en="{{pages.admin.facebook.sample.en}}" data-es="{{pages.admin.facebook.sample.es}}">{{pages.admin.facebook.sample.en}}</span>
+      </div>
+
+      <div class="alert text-sm" :class="sendNoticeError ? 'alert-error' : 'alert-success'" x-show="sendNotice" x-cloak role="status">
+        <span x-show="!sendNoticeError"><i data-lucide="check" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
+        <span x-show="sendNoticeError" x-cloak><i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
+        <span class="flex-1" x-text="sendNotice"></span>
+      </div>
+
+      <div class="alert alert-error" x-show="error && !loading" x-cloak role="alert">
+        <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="flex-1" data-en="{{pages.admin.facebook.error.en}}" data-es="{{pages.admin.facebook.error.es}}">{{pages.admin.facebook.error.en}}</span>
+        <button type="button" class="btn btn-sm min-h-11" @click="loadAll()" data-en="{{pages.admin.facebook.retry.en}}" data-es="{{pages.admin.facebook.retry.es}}">{{pages.admin.facebook.retry.en}}</button>
+      </div>
+
+      <div class="tabs tabs-boxed w-full overflow-x-auto" role="tablist" :aria-label="lang === 'es' ? '{{pages.admin.facebook.heading.es}}' : '{{pages.admin.facebook.heading.en}}'" aria-label="{{pages.admin.facebook.heading.en}}">
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'overview' ? 'tab-active' : ''" :aria-selected="activeTab === 'overview'" @click="setTab('overview')">
+          <span data-en="{{pages.admin.facebook.tabs.overview.en}}" data-es="{{pages.admin.facebook.tabs.overview.es}}">{{pages.admin.facebook.tabs.overview.en}}</span>
+        </button>
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'needs' ? 'tab-active' : ''" :aria-selected="activeTab === 'needs'" @click="setTab('needs')">
+          <span data-en="{{pages.admin.facebook.tabs.needs.en}}" data-es="{{pages.admin.facebook.tabs.needs.es}}">{{pages.admin.facebook.tabs.needs.en}}</span>
+        </button>
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'customers' ? 'tab-active' : ''" :aria-selected="activeTab === 'customers'" @click="setTab('customers')">
+          <span data-en="{{pages.admin.facebook.tabs.customers.en}}" data-es="{{pages.admin.facebook.tabs.customers.es}}">{{pages.admin.facebook.tabs.customers.en}}</span>
+        </button>
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'events' ? 'tab-active' : ''" :aria-selected="activeTab === 'events'" @click="setTab('events')">
+          <span data-en="{{pages.admin.facebook.tabs.events.en}}" data-es="{{pages.admin.facebook.tabs.events.es}}">{{pages.admin.facebook.tabs.events.en}}</span>
+        </button>
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'setup' ? 'tab-active' : ''" :aria-selected="activeTab === 'setup'" @click="setTab('setup')">
+          <span data-en="{{pages.admin.facebook.tabs.setup.en}}" data-es="{{pages.admin.facebook.tabs.setup.es}}">{{pages.admin.facebook.tabs.setup.en}}</span>
+        </button>
+      </div>
+
+      <!-- Overview -->
+      <section role="tabpanel" x-show="activeTab === 'overview'" x-cloak class="space-y-4">
+        <div class="grid gap-3" x-show="overviewLoading && !overview" aria-hidden="true">
+          <div class="skeleton h-28 w-full"></div>
+          <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div class="skeleton h-24 w-full"></div>
+            <div class="skeleton h-24 w-full"></div>
+            <div class="skeleton h-24 w-full"></div>
+            <div class="skeleton h-24 w-full"></div>
+          </div>
+          <div class="skeleton h-24 w-full"></div>
+        </div>
+
+        <div class="space-y-4" x-show="overview && !overviewLoading" x-cloak>
+          <section class="card border border-base-300 bg-base-200 shadow-sm">
+            <div class="card-body gap-3 p-3 sm:p-4">
+              <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.facebook.overview.connectionTitle.en}}" data-es="{{pages.admin.facebook.overview.connectionTitle.es}}">{{pages.admin.facebook.overview.connectionTitle.en}}</h2>
+              <dl class="grid gap-2 text-sm sm:grid-cols-3">
+                <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <dt class="text-base-content/60" data-en="{{pages.admin.facebook.overview.pixelId.en}}" data-es="{{pages.admin.facebook.overview.pixelId.es}}">{{pages.admin.facebook.overview.pixelId.en}}</dt>
+                  <dd class="pt-1 font-medium" x-text="overview && overview.pixel_id ? (label('set') + ' — ' + overview.pixel_id) : label('notSet')"></dd>
+                </div>
+                <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <dt class="text-base-content/60" data-en="{{pages.admin.facebook.overview.accessToken.en}}" data-es="{{pages.admin.facebook.overview.accessToken.es}}">{{pages.admin.facebook.overview.accessToken.en}}</dt>
+                  <dd class="pt-1 font-medium" x-text="tokenIsSet() ? label('set') : label('notSet')"></dd>
+                </div>
+                <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <dt class="text-base-content/60" data-en="{{pages.admin.facebook.overview.mode.en}}" data-es="{{pages.admin.facebook.overview.mode.es}}">{{pages.admin.facebook.overview.mode.en}}</dt>
+                  <dd class="pt-1 font-medium" x-text="modeLabel(effectiveMode())"></dd>
+                </div>
+              </dl>
+
+              <div class="space-y-2">
+                <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="overview && !overview.pixel_id" x-cloak>
+                  <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                  <span data-en="{{pages.admin.facebook.overview.hintPixel.en}}" data-es="{{pages.admin.facebook.overview.hintPixel.es}}">{{pages.admin.facebook.overview.hintPixel.en}}</span>
+                </p>
+                <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="overview && overview.token_set === false" x-cloak>
+                  <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                  <span data-en="{{pages.admin.facebook.overview.hintToken.en}}" data-es="{{pages.admin.facebook.overview.hintToken.es}}">{{pages.admin.facebook.overview.hintToken.en}}</span>
+                </p>
+                <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="overview && effectiveMode() === 'off'" x-cloak>
+                  <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                  <span data-en="{{pages.admin.facebook.overview.hintMode.en}}" data-es="{{pages.admin.facebook.overview.hintMode.es}}">{{pages.admin.facebook.overview.hintMode.en}}</span>
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div class="card border border-base-300 bg-base-200 shadow-sm">
+              <div class="card-body gap-1 p-4">
+                <p class="text-xs text-base-content/60" data-en="{{pages.admin.facebook.overview.sent.en}}" data-es="{{pages.admin.facebook.overview.sent.es}}">{{pages.admin.facebook.overview.sent.en}}</p>
+                <p class="font-display text-2xl font-semibold tabular-nums" x-text="countFor('sent')"></p>
+              </div>
+            </div>
+            <div class="card border border-base-300 bg-base-200 shadow-sm">
+              <div class="card-body gap-1 p-4">
+                <p class="text-xs text-base-content/60" data-en="{{pages.admin.facebook.overview.failed.en}}" data-es="{{pages.admin.facebook.overview.failed.es}}">{{pages.admin.facebook.overview.failed.en}}</p>
+                <p class="font-display text-2xl font-semibold tabular-nums" x-text="countFor('failed')"></p>
+              </div>
+            </div>
+            <div class="card border border-base-300 bg-base-200 shadow-sm">
+              <div class="card-body gap-1 p-4">
+                <p class="text-xs text-base-content/60" data-en="{{pages.admin.facebook.overview.skipped.en}}" data-es="{{pages.admin.facebook.overview.skipped.es}}">{{pages.admin.facebook.overview.skipped.en}}</p>
+                <p class="font-display text-2xl font-semibold tabular-nums" x-text="countFor('skipped')"></p>
+              </div>
+            </div>
+            <div class="card border border-base-300 bg-base-200 shadow-sm">
+              <div class="card-body gap-1 p-4">
+                <p class="text-xs text-base-content/60" data-en="{{pages.admin.facebook.overview.notSent.en}}" data-es="{{pages.admin.facebook.overview.notSent.es}}">{{pages.admin.facebook.overview.notSent.es}}</p>
+                <p class="font-display text-2xl font-semibold tabular-nums" x-text="countFor('not_sent')"></p>
+              </div>
+            </div>
+          </div>
+
+          <section class="card border border-base-300 bg-base-200 shadow-sm">
+            <div class="card-body gap-2 p-3 sm:p-4">
+              <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.facebook.overview.lastEvent.en}}" data-es="{{pages.admin.facebook.overview.lastEvent.es}}">{{pages.admin.facebook.overview.lastEvent.en}}</h2>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" x-show="lastEvent()" x-cloak>
+                <span class="tabular-nums" x-text="lastEvent() ? fmtDateTime(lastEvent().ts) : ''"></span>
+                <span class="font-medium" x-text="lastEvent() ? lastEvent().event_name : ''"></span>
+                <span class="badge badge-sm" :class="lastEvent() ? fbStatusBadge(lastEvent().status) : ''" x-text="lastEvent() ? fbStatusLabel(lastEvent().status) : ''"></span>
+              </div>
+              <p class="text-sm text-base-content/60" x-show="!lastEvent()" x-cloak data-en="{{pages.admin.facebook.overview.noLastEvent.en}}" data-es="{{pages.admin.facebook.overview.noLastEvent.es}}">{{pages.admin.facebook.overview.noLastEvent.en}}</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- What Meta needs -->
+      <section role="tabpanel" x-show="activeTab === 'needs'" x-cloak class="space-y-4">
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <div class="min-w-0">
+              <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.facebook.params.title.en}}" data-es="{{pages.admin.facebook.params.title.es}}">{{pages.admin.facebook.params.title.en}}</h2>
+              <p class="pt-1 text-sm text-base-content/60" data-en="{{pages.admin.facebook.params.intro.en}}" data-es="{{pages.admin.facebook.params.intro.es}}">{{pages.admin.facebook.params.intro.en}}</p>
+              <p class="pt-1 text-xs text-base-content/50" data-en="{{pages.admin.facebook.params.basedOn.en}}" data-es="{{pages.admin.facebook.params.basedOn.es}}">{{pages.admin.facebook.params.basedOn.en}}</p>
+            </div>
+
+            <div class="skeleton h-56 w-full" x-show="customersLoading && !customers.length" x-cloak aria-hidden="true"></div>
+
+            <div class="hidden overflow-x-auto md:block" x-show="!customersLoading || customers.length" x-cloak>
+              <table class="table table-sm w-full">
+                <thead>
+                  <tr>
+                    <th data-en="{{pages.admin.facebook.params.parameter.en}}" data-es="{{pages.admin.facebook.params.parameter.es}}">{{pages.admin.facebook.params.parameter.en}}</th>
+                    <th data-en="{{pages.admin.facebook.params.description.en}}" data-es="{{pages.admin.facebook.params.description.es}}">{{pages.admin.facebook.params.description.en}}</th>
+                    <th data-en="{{pages.admin.facebook.params.collected.en}}" data-es="{{pages.admin.facebook.params.collected.es}}">{{pages.admin.facebook.params.collected.en}}</th>
+                    <th class="text-right" data-en="{{pages.admin.facebook.params.pct.en}}" data-es="{{pages.admin.facebook.params.pct.es}}">{{pages.admin.facebook.params.pct.en}}</th>
+                    <th data-en="{{pages.admin.facebook.params.quality.en}}" data-es="{{pages.admin.facebook.params.quality.es}}">{{pages.admin.facebook.params.quality.en}}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="row in paramRows" :key="row.id">
+                    <tr>
+                      <td class="font-mono text-sm font-medium" x-text="row.id"></td>
+                      <td x-text="row.description"></td>
+                      <td><span class="badge badge-sm" :class="row.collected ? 'badge-success' : 'badge-ghost'" x-text="row.collected ? label('paramYes') : label('paramNo')"></span></td>
+                      <td class="text-right tabular-nums" x-text="row.pctText"></td>
+                      <td class="min-w-32">
+                        <progress class="progress progress-primary w-full" :value="row.pct100" max="100" :aria-label="row.id"></progress>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="grid gap-2 md:hidden" x-show="!customersLoading || customers.length" x-cloak>
+              <template x-for="row in paramRows" :key="'param-' + row.id">
+                <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <div class="flex items-start justify-between gap-3">
+                    <p class="font-mono text-sm font-medium" x-text="row.id"></p>
+                    <span class="badge badge-sm shrink-0" :class="row.collected ? 'badge-success' : 'badge-ghost'" x-text="row.collected ? label('paramYes') : label('paramNo')"></span>
+                  </div>
+                  <p class="pt-1 text-sm text-base-content/70" x-text="row.description"></p>
+                  <div class="flex items-center gap-3 pt-2">
+                    <progress class="progress progress-primary flex-1" :value="row.pct100" max="100" :aria-label="row.id"></progress>
+                    <span class="shrink-0 text-sm tabular-nums" x-text="row.pctText"></span>
+                  </div>
+                </li>
+              </template>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <div class="min-w-0">
+              <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.facebook.pipeline.title.en}}" data-es="{{pages.admin.facebook.pipeline.title.es}}">{{pages.admin.facebook.pipeline.title.en}}</h2>
+              <p class="pt-1 text-sm text-base-content/60" data-en="{{pages.admin.facebook.pipeline.note.en}}" data-es="{{pages.admin.facebook.pipeline.note.es}}">{{pages.admin.facebook.pipeline.note.en}}</p>
+              <p class="pt-1 text-sm font-medium" x-show="pipelineCustomer" x-cloak>
+                <span x-text="pipelineCustomer ? pipelineCustomer.name : ''"></span>
+                <span class="text-base-content/50" x-show="pipelineCustomer && pipelineCustomer.tracking_code"> · <span x-text="pipelineCustomer ? pipelineCustomer.tracking_code : ''"></span></span>
+              </p>
+            </div>
+
+            <div class="skeleton h-40 w-full" x-show="customersLoading && !pipelineCustomer" x-cloak aria-hidden="true"></div>
+
+            <div class="hidden overflow-x-auto md:block" x-show="pipelineCustomer" x-cloak>
+              <table class="table table-sm w-full">
+                <thead>
+                  <tr>
+                    <th data-en="{{pages.admin.facebook.pipeline.field.en}}" data-es="{{pages.admin.facebook.pipeline.field.es}}">{{pages.admin.facebook.pipeline.field.en}}</th>
+                    <th data-en="{{pages.admin.facebook.pipeline.raw.en}}" data-es="{{pages.admin.facebook.pipeline.raw.es}}">{{pages.admin.facebook.pipeline.raw.en}}</th>
+                    <th data-en="{{pages.admin.facebook.pipeline.cleaned.en}}" data-es="{{pages.admin.facebook.pipeline.cleaned.es}}">{{pages.admin.facebook.pipeline.cleaned.en}}</th>
+                    <th data-en="{{pages.admin.facebook.pipeline.hashed.en}}" data-es="{{pages.admin.facebook.pipeline.hashed.es}}">{{pages.admin.facebook.pipeline.hashed.en}}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="row in pipelineRows" :key="'pipe-' + row.id">
+                    <tr>
+                      <td class="font-medium" x-text="row.label"></td>
+                      <td class="break-all" x-text="row.raw"></td>
+                      <td class="break-all" x-text="row.cleaned"></td>
+                      <td class="break-all font-mono text-xs" x-text="row.hashed"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="grid gap-2 md:hidden" x-show="pipelineCustomer" x-cloak>
+              <template x-for="row in pipelineRows" :key="'pipe-m-' + row.id">
+                <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <p class="font-medium" x-text="row.label"></p>
+                  <dl class="grid gap-1 pt-2 text-sm">
+                    <div class="flex flex-wrap gap-x-2"><dt class="text-base-content/50" x-text="label('rawLabel')"></dt><dd class="min-w-0 break-all" x-text="row.raw"></dd></div>
+                    <div class="flex flex-wrap gap-x-2"><dt class="text-base-content/50" x-text="label('cleanedLabel')"></dt><dd class="min-w-0 break-all" x-text="row.cleaned"></dd></div>
+                    <div class="flex flex-wrap gap-x-2"><dt class="text-base-content/50" x-text="label('hashedLabel')"></dt><dd class="min-w-0 break-all font-mono text-xs" x-text="row.hashed"></dd></div>
+                  </dl>
+                </li>
+              </template>
+            </ul>
+
+            <p class="text-sm text-base-content/60" x-show="!customersLoading && !pipelineCustomer" x-cloak data-en="{{pages.admin.facebook.pipeline.noSample.en}}" data-es="{{pages.admin.facebook.pipeline.noSample.es}}">{{pages.admin.facebook.pipeline.noSample.en}}</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- Customers -->
+      <section role="tabpanel" x-show="activeTab === 'customers'" x-cloak class="space-y-4">
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div class="min-w-0">
+                <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.facebook.customers.modeLabel.en}}" data-es="{{pages.admin.facebook.customers.modeLabel.es}}">{{pages.admin.facebook.customers.modeLabel.en}}</h2>
+                <p class="pt-1 text-sm text-base-content/60" data-en="{{pages.admin.facebook.customers.modeHint.en}}" data-es="{{pages.admin.facebook.customers.modeHint.es}}">{{pages.admin.facebook.customers.modeHint.en}}</p>
+              </div>
+              <label class="flex min-h-12 cursor-pointer items-center gap-3 rounded-box border border-base-300 bg-base-100 px-3 py-2">
+                <span class="text-sm" :class="!isAutoMode() ? 'font-semibold' : 'text-base-content/60'" data-en="{{pages.admin.facebook.customers.modeManual.en}}" data-es="{{pages.admin.facebook.customers.modeManual.es}}">{{pages.admin.facebook.customers.modeManual.en}}</span>
+                <input type="checkbox" class="toggle toggle-primary" :checked="isAutoMode()" :disabled="modeSaving" @change="onModeSwitch($event.target.checked)" :aria-label="label('modeAuto')">
+                <span class="text-sm" :class="isAutoMode() ? 'font-semibold' : 'text-base-content/60'" data-en="{{pages.admin.facebook.customers.modeAuto.en}}" data-es="{{pages.admin.facebook.customers.modeAuto.es}}">{{pages.admin.facebook.customers.modeAuto.en}}</span>
+              </label>
+            </div>
+
+            <div class="flex flex-col gap-2 border-t border-base-300 pt-3 sm:flex-row sm:items-center sm:justify-between">
+              <p class="text-sm text-base-content/60">
+                <span class="font-semibold text-base-content tabular-nums" x-text="selectedCount()"></span>
+                <span x-text="label('selectedLabel')"></span>
+              </p>
+              <button type="button" class="btn btn-primary min-h-12" @click="sendSelected()" :disabled="!selectedCount() || sendingIds.length">
+                <span class="loading loading-spinner loading-sm" x-show="sendingIds.length > 1" x-cloak aria-hidden="true"></span>
+                <span data-en="{{pages.admin.facebook.customers.bulkSend.en}}" data-es="{{pages.admin.facebook.customers.bulkSend.es}}">{{pages.admin.facebook.customers.bulkSend.en}}</span>
+              </button>
+            </div>
+            <p class="text-sm text-base-content/60" data-en="{{pages.admin.facebook.customers.intro.en}}" data-es="{{pages.admin.facebook.customers.intro.es}}">{{pages.admin.facebook.customers.intro.en}}</p>
+          </div>
+        </section>
+
+        <div class="skeleton h-56 w-full" x-show="customersLoading && !customers.length" x-cloak aria-hidden="true"></div>
+
+        <div class="hidden overflow-x-auto md:block" x-show="customers.length" x-cloak>
+          <table class="table table-sm w-full">
+            <thead>
+              <tr>
+                <th><span class="sr-only" data-en="{{pages.admin.facebook.customers.select.en}}" data-es="{{pages.admin.facebook.customers.select.es}}">{{pages.admin.facebook.customers.select.en}}</span></th>
+                <th data-en="{{pages.admin.facebook.customers.name.en}}" data-es="{{pages.admin.facebook.customers.name.es}}">{{pages.admin.facebook.customers.name.en}}</th>
+                <th data-en="{{pages.admin.facebook.customers.contact.en}}" data-es="{{pages.admin.facebook.customers.contact.es}}">{{pages.admin.facebook.customers.contact.en}}</th>
+                <th data-en="{{pages.admin.facebook.customers.consent.en}}" data-es="{{pages.admin.facebook.customers.consent.es}}">{{pages.admin.facebook.customers.consent.en}}</th>
+                <th data-en="{{pages.admin.facebook.customers.quality.en}}" data-es="{{pages.admin.facebook.customers.quality.es}}">{{pages.admin.facebook.customers.quality.en}}</th>
+                <th data-en="{{pages.admin.facebook.customers.status.en}}" data-es="{{pages.admin.facebook.customers.status.es}}">{{pages.admin.facebook.customers.status.en}}</th>
+                <th data-en="{{pages.admin.facebook.customers.created.en}}" data-es="{{pages.admin.facebook.customers.created.es}}">{{pages.admin.facebook.customers.created.en}}</th>
+                <th data-en="{{pages.admin.facebook.customers.actions.en}}" data-es="{{pages.admin.facebook.customers.actions.es}}">{{pages.admin.facebook.customers.actions.en}}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="c in customers" :key="c.booking_id">
+                <tr>
+                  <td>
+                    <label class="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                      <input type="checkbox" class="checkbox checkbox-primary" :checked="isSelected(c.booking_id)" :disabled="!canSend(c)" @change="toggleSelect(c.booking_id)" :aria-label="label('selectLabel')">
+                    </label>
+                  </td>
+                  <td>
+                    <span class="block font-medium" x-text="c.name || '—'"></span>
+                    <span class="block text-xs tabular-nums text-base-content/50" x-text="c.tracking_code || '—'"></span>
+                  </td>
+                  <td>
+                    <span class="block break-all" x-text="contactText(c)"></span>
+                    <span class="block pt-0.5 text-xs text-base-content/50" x-text="addressText(c)"></span>
+                  </td>
+                  <td>
+                    <span class="badge badge-sm whitespace-nowrap" :class="c.marketing_consent ? 'badge-success' : 'badge-ghost'" x-text="c.marketing_consent ? label('consentYes') : label('consentNo')"></span>
+                  </td>
+                  <td class="min-w-28">
+                    <span class="tabular-nums" x-text="qualityText(c)"></span>
+                    <progress class="progress progress-primary mt-1 w-full" :value="qualityPct(c)" max="100" :aria-label="label('qualityLabel')"></progress>
+                  </td>
+                  <td>
+                    <span class="badge badge-sm whitespace-nowrap" :class="fbStatusBadge(c.fb_status)" x-text="fbStatusLabel(c.fb_status)"></span>
+                    <span class="block max-w-48 break-all pt-1 text-xs text-error" x-show="c.fb_last_error" x-text="c.fb_last_error"></span>
+                  </td>
+                  <td class="whitespace-nowrap tabular-nums" x-text="fmtDate(c.created_at)"></td>
+                  <td>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" class="btn btn-primary btn-sm min-h-11" @click="sendCustomer(c)" :disabled="!canSend(c) || isSending(c.booking_id)" x-text="isSending(c.booking_id) ? label('sendingLabel') : label('sendLabel')"></button>
+                      <button type="button" class="btn btn-outline btn-sm min-h-11" @click="openPayload(c)" :disabled="!canPreview(c)" x-text="label('previewPayloadLabel')"></button>
+                    </div>
+                    <p class="pt-1 text-xs text-base-content/60" x-show="blockedReason(c)" x-text="blockedReason(c)"></p>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+
+        <ul class="grid gap-2 md:hidden" x-show="customers.length" x-cloak>
+          <template x-for="c in customers" :key="'cust-' + c.booking_id">
+            <li class="rounded-box border border-base-300 bg-base-100 p-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="font-medium" x-text="c.name || '—'"></p>
+                  <p class="text-xs tabular-nums text-base-content/50" x-text="c.tracking_code || '—'"></p>
+                </div>
+                <label class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center">
+                  <input type="checkbox" class="checkbox checkbox-primary" :checked="isSelected(c.booking_id)" :disabled="!canSend(c)" @change="toggleSelect(c.booking_id)" :aria-label="label('selectLabel')">
+                </label>
+              </div>
+              <p class="break-all pt-2 text-sm" x-text="contactText(c)"></p>
+              <p class="pt-0.5 text-sm text-base-content/60" x-text="addressText(c)"></p>
+              <div class="flex flex-wrap gap-2 pt-2">
+                <span class="badge badge-sm" :class="c.marketing_consent ? 'badge-success' : 'badge-ghost'" x-text="c.marketing_consent ? label('consentYes') : label('consentNo')"></span>
+                <span class="badge badge-sm" :class="fbStatusBadge(c.fb_status)" x-text="fbStatusLabel(c.fb_status)"></span>
+              </div>
+              <dl class="grid grid-cols-2 gap-x-3 gap-y-1 pt-2 text-sm">
+                <dt class="text-base-content/50" x-text="label('qualityLabel')"></dt>
+                <dd class="tabular-nums" x-text="qualityText(c)"></dd>
+                <dt class="text-base-content/50" x-text="label('createdLabel')"></dt>
+                <dd class="tabular-nums" x-text="fmtDate(c.created_at)"></dd>
+              </dl>
+              <progress class="progress progress-primary mt-2 w-full" :value="qualityPct(c)" max="100"></progress>
+              <p class="break-all pt-1 text-xs text-error" x-show="c.fb_last_error" x-text="c.fb_last_error"></p>
+              <div class="grid grid-cols-2 gap-2 pt-3">
+                <button type="button" class="btn btn-primary min-h-12" @click="sendCustomer(c)" :disabled="!canSend(c) || isSending(c.booking_id)" x-text="isSending(c.booking_id) ? label('sendingLabel') : label('sendLabel')"></button>
+                <button type="button" class="btn btn-outline min-h-12" @click="openPayload(c)" :disabled="!canPreview(c)" x-text="label('previewPayloadLabel')"></button>
+              </div>
+              <p class="pt-2 text-xs text-base-content/60" x-show="blockedReason(c)" x-text="blockedReason(c)"></p>
+            </li>
+          </template>
+        </ul>
+
+        <div class="card border border-dashed border-base-300 bg-base-200" x-show="!customersLoading && !customers.length" x-cloak>
+          <div class="card-body items-center gap-3 py-10 text-center">
+            <i data-lucide="inbox" class="size-8 text-base-content/40" aria-hidden="true"></i>
+            <p class="text-sm text-base-content/60" data-en="{{pages.admin.facebook.customers.empty.en}}" data-es="{{pages.admin.facebook.customers.empty.es}}">{{pages.admin.facebook.customers.empty.en}}</p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3" x-show="customers.length" x-cloak>
+          <button type="button" class="btn btn-outline min-h-12" @click="changeCustomersPage(-1)" :disabled="customersPage <= 1 || customersLoading" data-en="{{pages.admin.facebook.customers.previous.en}}" data-es="{{pages.admin.facebook.customers.previous.es}}">{{pages.admin.facebook.customers.previous.en}}</button>
+          <span class="tabular-nums text-sm" x-text="label('pageLabel') + ' ' + customersPage"></span>
+          <button type="button" class="btn btn-outline min-h-12" @click="changeCustomersPage(1)" :disabled="!customersHasMore || customersLoading" data-en="{{pages.admin.facebook.customers.next.en}}" data-es="{{pages.admin.facebook.customers.next.es}}">{{pages.admin.facebook.customers.next.en}}</button>
+        </div>
+      </section>
+
+      <!-- Events log -->
+      <section role="tabpanel" x-show="activeTab === 'events'" x-cloak class="space-y-4">
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.facebook.events.title.en}}" data-es="{{pages.admin.facebook.events.title.es}}">{{pages.admin.facebook.events.title.en}}</h2>
+
+            <div class="skeleton h-56 w-full" x-show="eventsLoading && !events.length" x-cloak aria-hidden="true"></div>
+
+            <div class="hidden overflow-x-auto md:block" x-show="events.length" x-cloak>
+              <table class="table table-sm w-full">
+                <thead>
+                  <tr>
+                    <th data-en="{{pages.admin.facebook.events.time.en}}" data-es="{{pages.admin.facebook.events.time.es}}">{{pages.admin.facebook.events.time.en}}</th>
+                    <th data-en="{{pages.admin.facebook.events.event.en}}" data-es="{{pages.admin.facebook.events.event.es}}">{{pages.admin.facebook.events.event.en}}</th>
+                    <th data-en="{{pages.admin.facebook.events.eventId.en}}" data-es="{{pages.admin.facebook.events.eventId.es}}">{{pages.admin.facebook.events.eventId.en}}</th>
+                    <th data-en="{{pages.admin.facebook.events.source.en}}" data-es="{{pages.admin.facebook.events.source.es}}">{{pages.admin.facebook.events.source.en}}</th>
+                    <th data-en="{{pages.admin.facebook.events.status.en}}" data-es="{{pages.admin.facebook.events.status.es}}">{{pages.admin.facebook.events.status.en}}</th>
+                    <th data-en="{{pages.admin.facebook.events.response.en}}" data-es="{{pages.admin.facebook.events.response.es}}">{{pages.admin.facebook.events.response.en}}</th>
+                    <th data-en="{{pages.admin.facebook.events.actions.en}}" data-es="{{pages.admin.facebook.events.actions.es}}">{{pages.admin.facebook.events.actions.en}}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="ev in events" :key="ev.id || ev.event_id">
+                    <tr>
+                      <td class="whitespace-nowrap tabular-nums" x-text="fmtDateTime(ev.ts)"></td>
+                      <td class="font-medium" x-text="ev.event_name || '—'"></td>
+                      <td><span class="font-mono text-xs" :title="ev.event_id || ''" x-text="shortId(ev.event_id)"></span></td>
+                      <td x-text="sourceLabel(ev.source)"></td>
+                      <td><span class="badge badge-sm whitespace-nowrap" :class="fbStatusBadge(ev.status)" x-text="fbStatusLabel(ev.status)"></span></td>
+                      <td class="max-w-64 break-all text-sm" x-text="eventResponseText(ev)"></td>
+                      <td>
+                        <button type="button" class="btn btn-outline btn-sm min-h-11" x-show="ev.status === 'failed' && ev.booking_id != null" @click="retryEvent(ev)" :disabled="isSending(ev.booking_id)" x-text="label('retryLabel')"></button>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="grid gap-2 md:hidden" x-show="events.length" x-cloak>
+              <template x-for="ev in events" :key="'ev-' + (ev.id || ev.event_id)">
+                <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="font-medium" x-text="ev.event_name || '—'"></p>
+                      <p class="pt-0.5 text-xs tabular-nums text-base-content/50" x-text="fmtDateTime(ev.ts)"></p>
+                    </div>
+                    <span class="badge badge-sm shrink-0" :class="fbStatusBadge(ev.status)" x-text="fbStatusLabel(ev.status)"></span>
+                  </div>
+                  <dl class="grid grid-cols-2 gap-x-3 gap-y-1 pt-2 text-sm">
+                    <dt class="text-base-content/50" x-text="label('sourceLabel')"></dt><dd x-text="sourceLabel(ev.source)"></dd>
+                    <dt class="text-base-content/50" x-text="label('eventIdLabel')"></dt><dd class="min-w-0 truncate font-mono text-xs" :title="ev.event_id || ''" x-text="shortId(ev.event_id)"></dd>
+                  </dl>
+                  <p class="break-all pt-1 text-sm"><span class="text-base-content/50" x-text="label('responseLabel')"></span>: <span x-text="eventResponseText(ev)"></span></p>
+                  <button type="button" class="btn btn-outline mt-3 min-h-11 w-full" x-show="ev.status === 'failed' && ev.booking_id != null" @click="retryEvent(ev)" :disabled="isSending(ev.booking_id)" x-text="label('retryLabel')"></button>
+                </li>
+              </template>
+            </ul>
+
+            <div class="card border border-dashed border-base-300" x-show="!eventsLoading && !events.length" x-cloak>
+              <div class="card-body items-center gap-3 py-10 text-center">
+                <i data-lucide="inbox" class="size-8 text-base-content/40" aria-hidden="true"></i>
+                <p class="text-sm text-base-content/60" data-en="{{pages.admin.facebook.events.empty.en}}" data-es="{{pages.admin.facebook.events.empty.es}}">{{pages.admin.facebook.events.empty.en}}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 pt-1" x-show="events.length" x-cloak>
+              <button type="button" class="btn btn-outline min-h-12" @click="changeEventsPage(-1)" :disabled="eventsPage <= 1 || eventsLoading" data-en="{{pages.admin.facebook.events.previous.en}}" data-es="{{pages.admin.facebook.events.previous.es}}">{{pages.admin.facebook.events.previous.en}}</button>
+              <span class="tabular-nums text-sm" x-text="label('pageLabel') + ' ' + eventsPage"></span>
+              <button type="button" class="btn btn-outline min-h-12" @click="changeEventsPage(1)" :disabled="!eventsHasMore || eventsLoading" data-en="{{pages.admin.facebook.events.next.en}}" data-es="{{pages.admin.facebook.events.next.es}}">{{pages.admin.facebook.events.next.en}}</button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- Setup -->
+      <section role="tabpanel" x-show="activeTab === 'setup'" x-cloak class="space-y-4">
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-4 p-3 sm:p-4">
+            <div class="min-w-0">
+              <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.facebook.setup.title.en}}" data-es="{{pages.admin.facebook.setup.title.es}}">{{pages.admin.facebook.setup.title.en}}</h2>
+              <p class="pt-1 text-sm text-base-content/60" data-en="{{pages.admin.facebook.setup.intro.en}}" data-es="{{pages.admin.facebook.setup.intro.es}}">{{pages.admin.facebook.setup.intro.en}}</p>
+            </div>
+
+            <form class="flex flex-col gap-4" @submit.prevent="saveSettings()" novalidate>
+              <label class="form-control w-full">
+                <span class="label-text pb-1.5 font-medium" data-en="{{pages.admin.facebook.setup.pixelLabel.en}}" data-es="{{pages.admin.facebook.setup.pixelLabel.es}}">{{pages.admin.facebook.setup.pixelLabel.en}}</span>
+                <input id="fb-pixel-id" class="input input-bordered min-h-12 w-full" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" x-model="form.pixel_id">
+                <span class="label-text-alt pt-1.5 text-base-content/60" data-en="{{pages.admin.facebook.setup.pixelHint.en}}" data-es="{{pages.admin.facebook.setup.pixelHint.es}}">{{pages.admin.facebook.setup.pixelHint.en}}</span>
+              </label>
+
+              <label class="form-control w-full">
+                <span class="label-text pb-1.5 font-medium" data-en="{{pages.admin.facebook.setup.testCodeLabel.en}}" data-es="{{pages.admin.facebook.setup.testCodeLabel.es}}">{{pages.admin.facebook.setup.testCodeLabel.en}}</span>
+                <input id="fb-test-code" class="input input-bordered min-h-12 w-full" type="text" autocomplete="off" spellcheck="false" x-model="form.test_event_code">
+                <span class="label-text-alt pt-1.5 text-base-content/60" data-en="{{pages.admin.facebook.setup.testCodeHint.en}}" data-es="{{pages.admin.facebook.setup.testCodeHint.es}}">{{pages.admin.facebook.setup.testCodeHint.en}}</span>
+              </label>
+
+              <label class="form-control w-full">
+                <span class="label-text pb-1.5 font-medium" data-en="{{pages.admin.facebook.setup.modeLabel.en}}" data-es="{{pages.admin.facebook.setup.modeLabel.es}}">{{pages.admin.facebook.setup.modeLabel.en}}</span>
+                <select id="fb-mode" class="select select-bordered min-h-12 w-full" x-model="form.mode">
+                  <option value="off" data-en="{{pages.admin.facebook.setup.modeOff.en}}" data-es="{{pages.admin.facebook.setup.modeOff.es}}">{{pages.admin.facebook.setup.modeOff.en}}</option>
+                  <option value="manual" data-en="{{pages.admin.facebook.setup.modeManual.en}}" data-es="{{pages.admin.facebook.setup.modeManual.es}}">{{pages.admin.facebook.setup.modeManual.en}}</option>
+                  <option value="auto" data-en="{{pages.admin.facebook.setup.modeAuto.en}}" data-es="{{pages.admin.facebook.setup.modeAuto.es}}">{{pages.admin.facebook.setup.modeAuto.en}}</option>
+                </select>
+              </label>
+
+              <p class="text-sm"><span class="font-mono">META_CAPI_TOKEN:</span> <span class="font-medium" x-text="tokenIsSet() ? label('set') : label('notSet')"></span></p>
+
+              <p class="alert text-sm" :class="settingsMessageError ? 'alert-error' : 'alert-success'" x-show="settingsMessage" x-cloak role="status" x-text="settingsMessage"></p>
+
+              <button type="submit" class="btn btn-primary min-h-12 sm:self-start sm:px-8" :disabled="savingSettings">
+                <span class="loading loading-spinner loading-sm" x-show="savingSettings" x-cloak aria-hidden="true"></span>
+                <span x-show="!savingSettings" data-en="{{pages.admin.facebook.setup.save.en}}" data-es="{{pages.admin.facebook.setup.save.es}}">{{pages.admin.facebook.setup.save.en}}</span>
+                <span x-show="savingSettings" x-cloak data-en="{{pages.admin.facebook.setup.saving.en}}" data-es="{{pages.admin.facebook.setup.saving.es}}">{{pages.admin.facebook.setup.saving.en}}</span>
+              </button>
+            </form>
+
+            <div class="space-y-3 border-t border-base-300 pt-4">
+              <button type="button" class="btn btn-outline min-h-12" @click="sendTestEvent()" :disabled="testSending">
+                <span class="loading loading-spinner loading-sm" x-show="testSending" x-cloak aria-hidden="true"></span>
+                <span x-show="!testSending" data-en="{{pages.admin.facebook.setup.sendTest.en}}" data-es="{{pages.admin.facebook.setup.sendTest.es}}">{{pages.admin.facebook.setup.sendTest.en}}</span>
+                <span x-show="testSending" x-cloak data-en="{{pages.admin.facebook.setup.testSending.en}}" data-es="{{pages.admin.facebook.setup.testSending.es}}">{{pages.admin.facebook.setup.testSending.en}}</span>
+              </button>
+              <p class="alert text-sm" :class="testResultError ? 'alert-error' : 'alert-success'" x-show="testResult" x-cloak role="status" x-text="testResult"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <h2 class="font-display text-base font-semibold" data-en="{{pages.admin.facebook.setup.checklistTitle.en}}" data-es="{{pages.admin.facebook.setup.checklistTitle.es}}">{{pages.admin.facebook.setup.checklistTitle.en}}</h2>
+
+            <div class="skeleton h-56 w-full" x-show="checklistLoading && !checklist.length" x-cloak aria-hidden="true"></div>
+
+            <ul class="divide-y divide-base-300" x-show="checklist.length" x-cloak>
+              <template x-for="step in checklist" :key="step.id">
+                <li class="flex min-h-12 items-start gap-3 py-3">
+                  <span class="mt-0.5 shrink-0 text-success" x-show="step.done" x-cloak>
+                    <i data-lucide="check-circle" class="h-5 w-5" aria-hidden="true"></i>
+                    <span class="sr-only" x-text="label('doneLabel')"></span>
+                  </span>
+                  <span class="mt-0.5 shrink-0 text-base-content/40" x-show="!step.done">
+                    <i data-lucide="circle" class="h-5 w-5" aria-hidden="true"></i>
+                    <span class="sr-only" x-text="label('notDoneLabel')"></span>
+                  </span>
+                  <span class="min-w-0">
+                    <span class="block font-medium" x-text="step.title"></span>
+                    <span class="block pt-0.5 text-sm text-base-content/60" x-show="step.note" x-text="step.note"></span>
+                  </span>
+                </li>
+              </template>
+            </ul>
+
+            <p class="text-sm text-base-content/60" data-en="{{pages.admin.facebook.setup.domainNote.en}}" data-es="{{pages.admin.facebook.setup.domainNote.es}}">{{pages.admin.facebook.setup.domainNote.en}}</p>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-side z-50" :class="navOpen ? 'visible' : 'invisible lg:visible'">
+    <label for="admin-drawer" class="drawer-overlay" aria-label="Close menu"></label>
+    <aside class="admin-side min-h-full w-72 border-r border-base-300 bg-base-200" id="admin-nav">
+      <div class="flex h-full flex-col">
+        <div class="flex items-center justify-between gap-3 border-b border-base-300 p-4">
+          <a class="inline-flex items-center gap-2 font-display text-lg font-semibold" href="/index.html" aria-label="{{shop.name}}">
+            {{> brand-mark}}
+            <span>{{shop.name}}</span>
+          </a>
+          <button type="button" class="btn btn-square btn-ghost btn-sm lg:hidden" @click="toggleNav()" :aria-label="lang === 'es' ? '{{pages.admin.app.menu.es}}' : '{{pages.admin.app.menu.en}}'">
+            <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <ul class="menu w-full flex-1 gap-1 p-3">
+          <li>
+            <a class="min-h-12" href="/admin/index.html" @click="navOpen = false">
+              <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/analytics.html" @click="navOpen = false">
+              <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.analytics.en}}" data-es="{{pages.admin.app.nav.analytics.es}}">{{pages.admin.app.nav.analytics.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="menu-active min-h-12" href="/admin/facebook.html" aria-current="page" @click="navOpen = false">
+              <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.facebook.en}}" data-es="{{pages.admin.app.nav.facebook.es}}">{{pages.admin.app.nav.facebook.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false">
+              <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.settings.en}}" data-es="{{pages.admin.app.nav.settings.es}}">{{pages.admin.app.nav.settings.en}}</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false">
+              <i data-lucide="external-link" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{pages.admin.app.nav.viewSite.en}}" data-es="{{pages.admin.app.nav.viewSite.es}}">{{pages.admin.app.nav.viewSite.en}}</span>
+            </a>
+          </li>
+          {{#if preview.enabled}}
+          <li x-show="preview" x-cloak data-preview-ui>
+            <a class="min-h-12" href="{{preview.portfolioUrl}}" target="_blank" rel="noopener">
+              <i data-lucide="palette" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="{{preview.sidebarPortfolio.en}}" data-es="{{preview.sidebarPortfolio.es}}">{{preview.sidebarPortfolio.en}}</span>
+            </a>
+          </li>
+          {{/if}}
+        </ul>
+
+        <div class="space-y-3 border-t border-base-300 p-3">
+          <div class="join" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+          </div>
+          <p class="truncate px-1 text-xs text-base-content/60" x-show="!preview" x-text="session.email"></p>
+          <button class="btn btn-ghost btn-sm w-full justify-start" type="button" @click="adminLogout()">
+            <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+            <span data-en="{{pages.admin.app.logout.en}}" data-es="{{pages.admin.app.logout.es}}">{{pages.admin.app.logout.en}}</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="facebook-payload-dialog" class="modal" x-ref="payloadDialog" @close="resetPayload()" aria-labelledby="facebook-payload-title">
+    <div class="modal-box flex max-h-[92svh] w-[calc(100%-1.5rem)] max-w-3xl flex-col overflow-hidden p-0">
+      <header class="flex items-start justify-between gap-3 border-b border-base-300 bg-base-200 p-4 sm:p-5">
+        <div class="min-w-0">
+          <p class="text-xs font-medium uppercase tracking-wide text-base-content/50" x-show="payloadCustomer" x-cloak>
+            <span x-text="payloadCustomer ? (payloadCustomer.name || '') : ''"></span>
+            <span x-show="payloadCustomer && payloadCustomer.tracking_code"> · <span x-text="payloadCustomer ? payloadCustomer.tracking_code : ''"></span></span>
+          </p>
+          <h2 class="truncate font-display text-xl font-semibold tracking-tight" id="facebook-payload-title" data-en="{{pages.admin.facebook.payload.title.en}}" data-es="{{pages.admin.facebook.payload.title.es}}">{{pages.admin.facebook.payload.title.en}}</h2>
+        </div>
+        <button type="button" class="btn btn-square btn-ghost btn-sm" @click="closePayload()" :aria-label="lang === 'es' ? '{{pages.admin.facebook.payload.close.es}}' : '{{pages.admin.facebook.payload.close.en}}'">
+          <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+        <p class="text-sm text-base-content/60" x-show="!payloadFallback" data-en="{{pages.admin.facebook.payload.note.en}}" data-es="{{pages.admin.facebook.payload.note.es}}">{{pages.admin.facebook.payload.note.en}}</p>
+        <p class="text-sm text-base-content/60" x-show="payloadFallback" x-cloak data-en="{{pages.admin.facebook.payload.fallbackNote.en}}" data-es="{{pages.admin.facebook.payload.fallbackNote.es}}">{{pages.admin.facebook.payload.fallbackNote.en}}</p>
+
+        <div class="space-y-3" x-show="payloadLoading" x-cloak aria-hidden="true">
+          <div class="skeleton h-6 w-48"></div>
+          <div class="skeleton h-56 w-full"></div>
+          <p class="text-sm text-base-content/60" data-en="{{pages.admin.facebook.payload.loading.en}}" data-es="{{pages.admin.facebook.payload.loading.es}}">{{pages.admin.facebook.payload.loading.en}}</p>
+        </div>
+
+        <div class="alert alert-error" role="alert" x-show="payloadError && !payloadLoading" x-cloak>
+          <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          <span class="flex-1" data-en="{{pages.admin.facebook.payload.error.en}}" data-es="{{pages.admin.facebook.payload.error.es}}">{{pages.admin.facebook.payload.error.en}}</span>
+        </div>
+
+        <pre class="whitespace-pre-wrap break-all rounded-box bg-base-300/40 p-3 text-xs" x-show="!payloadLoading && payloadText" x-cloak x-text="payloadText"></pre>
+      </div>
+
+      <footer class="flex items-center justify-end gap-2 border-t border-base-300 bg-base-200 p-4 sm:p-5">
+        <button type="button" class="btn btn-outline min-h-12" @click="closePayload()" data-en="{{pages.admin.facebook.payload.close.en}}" data-es="{{pages.admin.facebook.payload.close.es}}">{{pages.admin.facebook.payload.close.en}}</button>
+      </footer>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button aria-label="Close">close</button>
+    </form>
+  </dialog>
+</div>
+
+<div class="admin-labels-data" hidden aria-hidden="true">
+  <span data-fb-label="set" data-en="{{pages.admin.facebook.overview.set.en}}" data-es="{{pages.admin.facebook.overview.set.es}}"></span>
+  <span data-fb-label="notSet" data-en="{{pages.admin.facebook.overview.notSet.en}}" data-es="{{pages.admin.facebook.overview.notSet.es}}"></span>
+  <span data-fb-label="modeOff" data-en="{{pages.admin.facebook.overview.modeOff.en}}" data-es="{{pages.admin.facebook.overview.modeOff.es}}"></span>
+  <span data-fb-label="modeManual" data-en="{{pages.admin.facebook.overview.modeManual.en}}" data-es="{{pages.admin.facebook.overview.modeManual.es}}"></span>
+  <span data-fb-label="modeAuto" data-en="{{pages.admin.facebook.overview.modeAuto.en}}" data-es="{{pages.admin.facebook.overview.modeAuto.es}}"></span>
+  <span data-fb-label="statusSent" data-en="{{pages.admin.facebook.customers.statusSent.en}}" data-es="{{pages.admin.facebook.customers.statusSent.es}}"></span>
+  <span data-fb-label="statusFailed" data-en="{{pages.admin.facebook.customers.statusFailed.en}}" data-es="{{pages.admin.facebook.customers.statusFailed.es}}"></span>
+  <span data-fb-label="statusSkipped" data-en="{{pages.admin.facebook.customers.statusSkipped.en}}" data-es="{{pages.admin.facebook.customers.statusSkipped.es}}"></span>
+  <span data-fb-label="statusNotSent" data-en="{{pages.admin.facebook.customers.statusNotSent.en}}" data-es="{{pages.admin.facebook.customers.statusNotSent.es}}"></span>
+  <span data-fb-label="statusSimulated" data-en="{{pages.admin.facebook.customers.statusSimulated.en}}" data-es="{{pages.admin.facebook.customers.statusSimulated.es}}"></span>
+  <span data-fb-label="sourceServer" data-en="{{pages.admin.facebook.events.sourceServer.en}}" data-es="{{pages.admin.facebook.events.sourceServer.es}}"></span>
+  <span data-fb-label="sourceBrowser" data-en="{{pages.admin.facebook.events.sourceBrowser.en}}" data-es="{{pages.admin.facebook.events.sourceBrowser.es}}"></span>
+  <span data-fb-label="sourceSimulated" data-en="{{pages.admin.facebook.events.sourceSimulated.en}}" data-es="{{pages.admin.facebook.events.sourceSimulated.es}}"></span>
+  <span data-fb-label="sourceLabel" data-en="{{pages.admin.facebook.events.source.en}}" data-es="{{pages.admin.facebook.events.source.es}}"></span>
+  <span data-fb-label="eventIdLabel" data-en="{{pages.admin.facebook.events.eventId.en}}" data-es="{{pages.admin.facebook.events.eventId.es}}"></span>
+  <span data-fb-label="responseLabel" data-en="{{pages.admin.facebook.events.response.en}}" data-es="{{pages.admin.facebook.events.response.es}}"></span>
+  <span data-fb-label="reasonNoConsent" data-en="{{pages.admin.facebook.customers.reasonNoConsent.en}}" data-es="{{pages.admin.facebook.customers.reasonNoConsent.es}}"></span>
+  <span data-fb-label="reasonNoToken" data-en="{{pages.admin.facebook.customers.reasonNoToken.en}}" data-es="{{pages.admin.facebook.customers.reasonNoToken.es}}"></span>
+  <span data-fb-label="reasonTooOld" data-en="{{pages.admin.facebook.customers.reasonTooOld.en}}" data-es="{{pages.admin.facebook.customers.reasonTooOld.es}}"></span>
+  <span data-fb-label="reasonSent" data-en="{{pages.admin.facebook.customers.reasonSent.en}}" data-es="{{pages.admin.facebook.customers.reasonSent.es}}"></span>
+  <span data-fb-label="consentYes" data-en="{{pages.admin.facebook.customers.consented.en}}" data-es="{{pages.admin.facebook.customers.consented.es}}"></span>
+  <span data-fb-label="consentNo" data-en="{{pages.admin.facebook.customers.noConsentBadge.en}}" data-es="{{pages.admin.facebook.customers.noConsentBadge.es}}"></span>
+  <span data-fb-label="qualityLabel" data-en="{{pages.admin.facebook.customers.quality.en}}" data-es="{{pages.admin.facebook.customers.quality.es}}"></span>
+  <span data-fb-label="createdLabel" data-en="{{pages.admin.facebook.customers.created.en}}" data-es="{{pages.admin.facebook.customers.created.es}}"></span>
+  <span data-fb-label="pageLabel" data-en="{{pages.admin.facebook.customers.page.en}}" data-es="{{pages.admin.facebook.customers.page.es}}"></span>
+  <span data-fb-label="sendLabel" data-en="{{pages.admin.facebook.customers.send.en}}" data-es="{{pages.admin.facebook.customers.send.es}}"></span>
+  <span data-fb-label="sendingLabel" data-en="{{pages.admin.facebook.customers.sending.en}}" data-es="{{pages.admin.facebook.customers.sending.es}}"></span>
+  <span data-fb-label="previewPayloadLabel" data-en="{{pages.admin.facebook.customers.previewPayload.en}}" data-es="{{pages.admin.facebook.customers.previewPayload.es}}"></span>
+  <span data-fb-label="selectLabel" data-en="{{pages.admin.facebook.customers.select.en}}" data-es="{{pages.admin.facebook.customers.select.es}}"></span>
+  <span data-fb-label="retryLabel" data-en="{{pages.admin.facebook.events.retry.en}}" data-es="{{pages.admin.facebook.events.retry.es}}"></span>
+  <span data-fb-label="eventsReceived" data-en="{{pages.admin.facebook.events.eventsReceived.en}}" data-es="{{pages.admin.facebook.events.eventsReceived.es}}"></span>
+  <span data-fb-label="fbtraceId" data-en="{{pages.admin.facebook.events.fbtraceId.en}}" data-es="{{pages.admin.facebook.events.fbtraceId.es}}"></span>
+  <span data-fb-label="modeSaved" data-en="{{pages.admin.facebook.customers.modeSaved.en}}" data-es="{{pages.admin.facebook.customers.modeSaved.es}}"></span>
+  <span data-fb-label="modeError" data-en="{{pages.admin.facebook.customers.modeError.en}}" data-es="{{pages.admin.facebook.customers.modeError.es}}"></span>
+  <span data-fb-label="settingsSaved" data-en="{{pages.admin.facebook.setup.saved.en}}" data-es="{{pages.admin.facebook.setup.saved.es}}"></span>
+  <span data-fb-label="settingsError" data-en="{{pages.admin.facebook.setup.saveError.en}}" data-es="{{pages.admin.facebook.setup.saveError.es}}"></span>
+  <span data-fb-label="testSuccess" data-en="{{pages.admin.facebook.setup.testSuccess.en}}" data-es="{{pages.admin.facebook.setup.testSuccess.es}}"></span>
+  <span data-fb-label="testError" data-en="{{pages.admin.facebook.setup.testError.en}}" data-es="{{pages.admin.facebook.setup.testError.es}}"></span>
+  <span data-fb-label="sendSuccess" data-en="{{pages.admin.facebook.feedback.sendSuccess.en}}" data-es="{{pages.admin.facebook.feedback.sendSuccess.es}}"></span>
+  <span data-fb-label="sendSimulated" data-en="{{pages.admin.facebook.feedback.sendSimulated.en}}" data-es="{{pages.admin.facebook.feedback.sendSimulated.es}}"></span>
+  <span data-fb-label="sendFailed" data-en="{{pages.admin.facebook.feedback.sendFailed.en}}" data-es="{{pages.admin.facebook.feedback.sendFailed.es}}"></span>
+  <span data-fb-label="confirmSend" data-en="{{pages.admin.facebook.confirm.send.en}}" data-es="{{pages.admin.facebook.confirm.send.es}}"></span>
+  <span data-fb-label="confirmBulk" data-en="{{pages.admin.facebook.confirm.bulk.en}}" data-es="{{pages.admin.facebook.confirm.bulk.es}}"></span>
+  <span data-fb-label="confirmRetry" data-en="{{pages.admin.facebook.confirm.retry.en}}" data-es="{{pages.admin.facebook.confirm.retry.es}}"></span>
+  <span data-fb-label="payloadError" data-en="{{pages.admin.facebook.payload.error.en}}" data-es="{{pages.admin.facebook.payload.error.es}}"></span>
+  <span data-fb-label="paramYes" data-en="{{pages.admin.facebook.params.yes.en}}" data-es="{{pages.admin.facebook.params.yes.es}}"></span>
+  <span data-fb-label="paramNo" data-en="{{pages.admin.facebook.params.no.en}}" data-es="{{pages.admin.facebook.params.no.es}}"></span>
+  <span data-fb-label="selectedLabel" data-en="{{pages.admin.facebook.customers.selected.en}}" data-es="{{pages.admin.facebook.customers.selected.es}}"></span>
+  <span data-fb-label="rawLabel" data-en="{{pages.admin.facebook.pipeline.raw.en}}" data-es="{{pages.admin.facebook.pipeline.raw.es}}"></span>
+  <span data-fb-label="cleanedLabel" data-en="{{pages.admin.facebook.pipeline.cleaned.en}}" data-es="{{pages.admin.facebook.pipeline.cleaned.es}}"></span>
+  <span data-fb-label="hashedLabel" data-en="{{pages.admin.facebook.pipeline.hashed.en}}" data-es="{{pages.admin.facebook.pipeline.hashed.es}}"></span>
+  <span data-fb-label="doneLabel" data-en="{{pages.admin.facebook.setup.done.en}}" data-es="{{pages.admin.facebook.setup.done.es}}"></span>
+  <span data-fb-label="notDoneLabel" data-en="{{pages.admin.facebook.setup.notDone.en}}" data-es="{{pages.admin.facebook.setup.notDone.es}}"></span>
+  {{#each pages.admin.facebook.params.rows}}
+  <span data-fb-param="{{id}}" data-en="{{en}}" data-es="{{es}}"></span>
+  {{/each}}
+  {{#each pages.admin.facebook.setup.steps}}
+  <span data-fb-step="{{id}}" data-en="{{en}}" data-es="{{es}}"></span>
+  {{/each}}
+  {{#each pages.admin.facebook.pipeline.fields}}
+  <span data-fb-pipeline-field="{{id}}" data-en="{{en}}" data-es="{{es}}"></span>
+  {{/each}}
+</div>
+
+{{> admin-scripts}}
+</body>
+</html>

@@ -1,4 +1,7 @@
 <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+{{#if page.facebook}}
+<script src="/js/preview-facebook.js" defer></script>
+{{/if}}
 <script src="/js/preview-store.js" defer></script>
 <script src="/js/admin-data.js" defer></script>
 <script src="/js/admin.js" defer></script>
@@ -7,6 +10,9 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <script src="/js/admin-analytics.js" defer></script>
+{{/if}}
+{{#if page.facebook}}
+<script src="/js/admin-facebook.js" defer></script>
 {{/if}}
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
 <!-- Admin pages load no GSAP, Swiper or main.js. -->

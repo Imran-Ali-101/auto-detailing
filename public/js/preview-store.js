@@ -126,15 +126,7 @@
       if (!hasTied) tieBookedVisitors(store.sections);
     }
     /* Fill facebook on migration when empty and helper is present */
-    var fb = store.sections.facebook;
-    var fbNeedsSeed = !fb || typeof fb !== 'object' || !Array.isArray(fb.customers) || !Array.isArray(fb.events) || !fb.settings;
-    if (fbNeedsSeed && window.GulfPreviewFacebook && typeof window.GulfPreviewFacebook.seed === 'function') {
-      seedFacebook(store.sections, new Date());
-    } else if (fb && typeof fb === 'object') {
-      if (!fb.settings) fb.settings = { pixel_id: '123456789012345', mode: 'manual', test_event_code: '' };
-      if (!Array.isArray(fb.customers)) fb.customers = [];
-      if (!Array.isArray(fb.events)) fb.events = [];
-    }
+    ensureFacebook(store);
     store.version = VERSION;
     return store;
   }
@@ -230,14 +222,21 @@
     }
   }
 
-  function ensureFacebookSection(store) {
+  var _seedingFacebook = false;
+  function ensureFacebook(store) {
     if (!store.sections.facebook || typeof store.sections.facebook !== 'object') {
       store.sections.facebook = {};
     }
     var fb = store.sections.facebook;
-    var needsSeed = !Array.isArray(fb.customers) || !Array.isArray(fb.events) || !fb.settings;
-    if (needsSeed && window.GulfPreviewFacebook && typeof window.GulfPreviewFacebook.seed === 'function') {
-      seedFacebook(store.sections, new Date());
+    var missingOrEmpty = !Array.isArray(fb.customers) || fb.customers.length === 0 || !Array.isArray(fb.events) || fb.events.length === 0;
+    if (missingOrEmpty && !_seedingFacebook && window.GulfPreviewFacebook && typeof window.GulfPreviewFacebook.seed === 'function') {
+      _seedingFacebook = true;
+      try {
+        seedFacebook(store.sections, new Date());
+        write(store);
+      } finally {
+        _seedingFacebook = false;
+      }
       return true;
     }
     if (!fb.settings) fb.settings = { pixel_id: '123456789012345', mode: 'manual', test_event_code: '' };
@@ -481,8 +480,7 @@
 
   function facebookSection() {
     var store = read();
-    var changed = ensureFacebookSection(store);
-    if (changed) write(store);
+    ensureFacebook(store);
     return store.sections.facebook;
   }
 
@@ -508,7 +506,7 @@
 
   function facebookSaveSettings(patch) {
     var store = read();
-    ensureFacebookSection(store);
+    ensureFacebook(store);
     var fb = store.sections.facebook;
     var next = patch || {};
     if (!fb.settings || typeof fb.settings !== 'object') {
@@ -523,7 +521,7 @@
 
   function facebookAppendEvent(event) {
     var store = read();
-    ensureFacebookSection(store);
+    ensureFacebook(store);
     var fb = store.sections.facebook;
     if (!Array.isArray(fb.events)) fb.events = [];
     var row = clone(event || {});
@@ -536,7 +534,7 @@
 
   function facebookMarkSent(bookingIds) {
     var store = read();
-    ensureFacebookSection(store);
+    ensureFacebook(store);
     var fb = store.sections.facebook;
     var ids = Array.isArray(bookingIds) ? bookingIds.map(function (v) { return String(v); }) : [];
     var nowIso = new Date().toISOString();
@@ -555,7 +553,7 @@
 
   function facebookClearMatchData(bookingId) {
     var store = read();
-    ensureFacebookSection(store);
+    ensureFacebook(store);
     var fb = store.sections.facebook;
     var id = String(bookingId);
     var found = null;

@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="en" data-theme="gulf">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      try {
+        var query = new URLSearchParams(window.location.search).get('lang');
+        var saved = null;
+        try { saved = window.localStorage.getItem('lang'); } catch (e) {}
+        var lang = query === 'es' || query === 'en'
+          ? query
+          : saved === 'es' || saved === 'en'
+            ? saved
+            : 'en';
+        root.lang = lang;
+        root.setAttribute('data-lang', lang);
+        if (lang !== 'en') {
+          root.classList.add('lang-pending');
+          window.setTimeout(function () { root.classList.remove('lang-pending'); }, 1200);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <meta name="robots" content="noindex">
+  <title>Facebook | Gulf Standard admin</title>
+  <meta name="description" content="Send consented bookings to Meta and check what was sent.">
+  <meta name="theme-color" content="#f1f2ec">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <!-- daisyUI 4.12.24 is the Tailwind 3 line; pinned and frozen on jsDelivr.
+       It loads before the Tailwind runtime so generated utilities can win. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@4.12.24/dist/styled.css">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/js/tailwind.config.js"></script>
+  <script>
+    /* The public reset in css/base.css is not loaded here, so the admin turns
+       Tailwind preflight back on and gives every bare border our hairline. */
+    tailwind.config.corePlugins.preflight = true;
+    tailwind.config.theme.extend.borderColor = Object.assign(
+      { DEFAULT: '#daddd3' },
+      tailwind.config.theme.extend.borderColor || {}
+    );
+    /* daisyUI's component classes need matching colour utilities. The values
+       stay CSS variables, so the one theme block is still the only palette. */
+    tailwind.config.theme.extend.colors = Object.assign({
+      primary: 'oklch(var(--p) / <alpha-value>)',
+      'primary-content': 'oklch(var(--pc) / <alpha-value>)',
+      secondary: 'oklch(var(--s) / <alpha-value>)',
+      'secondary-content': 'oklch(var(--sc) / <alpha-value>)',
+      accent: 'oklch(var(--a) / <alpha-value>)',
+      'accent-content': 'oklch(var(--ac) / <alpha-value>)',
+      neutral: 'oklch(var(--n) / <alpha-value>)',
+      'neutral-content': 'oklch(var(--nc) / <alpha-value>)',
+      'base-100': 'oklch(var(--b1) / <alpha-value>)',
+      'base-200': 'oklch(var(--b2) / <alpha-value>)',
+      'base-300': 'oklch(var(--b3) / <alpha-value>)',
+      'base-content': 'oklch(var(--bc) / <alpha-value>)',
+      info: 'oklch(var(--in) / <alpha-value>)',
+      'info-content': 'oklch(var(--inc) / <alpha-value>)',
+      success: 'oklch(var(--su) / <alpha-value>)',
+      'success-content': 'oklch(var(--suc) / <alpha-value>)',
+      warning: 'oklch(var(--wa) / <alpha-value>)',
+      'warning-content': 'oklch(var(--wac) / <alpha-value>)',
+      error: 'oklch(var(--er) / <alpha-value>)',
+      'error-content': 'oklch(var(--erc) / <alpha-value>)'
+    }, tailwind.config.theme.extend.colors || {});
+  </script>
+  <link rel="stylesheet" href="/css/brand.css">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/admin.css">
+
+</head>
+<body class="min-h-svh bg-base-100 font-body text-base-content antialiased" x-data="adminApp" data-shop="Gulf Standard" data-wa="18135550147" data-preview-enabled="true" :class="{ 'overflow-hidden': navOpen || dialogOpen }" @keydown.escape.window="navOpen = false">
+<!-- Admin pages use absolute /css and /js paths because they live under /admin/. -->
+
+<div id="admin-preview-banner" class="border-b border-warning/40 bg-warning/15 px-3 py-2 sm:px-4 lg:px-6" x-show="preview" x-cloak data-preview-ui>
+  <div class="mx-auto flex max-w-[1400px] flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+    <p class="flex-1 text-sm leading-snug">
+      <span class="badge badge-secondary badge-sm mr-1 align-middle" :aria-label="lang === 'es' ? 'Datos de ejemplo' : 'Preview data'">PREVIEW</span>
+      <span data-en="Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database." data-es="Panel de ejemplo. Todo aquí son datos de ejemplo. Los cambios se guardan solo en este navegador. Entra como admin para ver tu base de datos real.">Preview dashboard. Everything here is sample data. Changes are saved only in this browser. Sign in as admin to see your real database.</span>
+    </p>
+    <div class="flex shrink-0 gap-2">
+      <button type="button" class="btn sm:btn-sm" @click="resetPreview()" data-en="Reset sample data" data-es="Reiniciar datos de ejemplo">Reset sample data</button>
+      <button type="button" class="btn btn-primary sm:btn-sm" @click="previewSignIn()" data-en="Sign in" data-es="Entrar">Sign in</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="admin-preview-welcome" class="modal" x-ref="previewWelcome" aria-labelledby="preview-welcome-title" data-preview-ui>
+  <div class="modal-box max-w-lg">
+    <h2 id="preview-welcome-title" class="font-display text-2xl font-medium tracking-tight" data-en="Welcome to the preview" data-es="Bienvenido al panel de ejemplo">Welcome to the preview</h2>
+    <p class="mt-3 text-sm leading-relaxed text-base-content/70" data-en="This is a sample detailing dashboard with made-up orders. Try changing a status, adding a note or resetting the data. Everything stays in this browser." data-es="Este es un panel de ejemplo con órdenes inventadas. Prueba cambiar un estado, agregar una nota o reiniciar los datos. Todo se queda en este navegador.">This is a sample detailing dashboard with made-up orders. Try changing a status, adding a note or resetting the data. Everything stays in this browser.</p>
+    <div class="modal-action flex-col gap-2 sm:flex-row">
+      <a class="btn btn-outline min-h-11" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener" data-en="Visit portfolio" data-es="Ver mi portafolio">Visit portfolio</a>
+      <button type="button" class="btn btn-primary min-h-11" @click="closePreviewWelcome()" data-en="Explore the preview" data-es="Explorar el ejemplo">Explore the preview</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button aria-label="Close">close</button>
+  </form>
+</dialog>
+
+<span hidden data-preview-message="password" data-en="Not available in the preview" data-es="No disponible en el ejemplo"></span>
+
+
+
+<div class="drawer lg:drawer-open" data-admin-page="facebook" x-data="facebookPage">
+  <input id="admin-drawer" type="checkbox" class="drawer-toggle" x-model="navOpen">
+
+  <div class="drawer-content flex min-h-svh min-w-0 flex-col">
+    <header class="navbar z-40 min-h-16 gap-2 border-b border-base-300 bg-base-100/95 px-3 backdrop-blur sm:px-4 lg:px-6" :class="preview ? 'relative' : 'sticky top-0'">
+      <button class="btn btn-square btn-ghost lg:hidden" type="button" @click="toggleNav()" :aria-expanded="navOpen" aria-controls="admin-nav" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
+        <i data-lucide="menu" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="sr-only" data-en="Menu" data-es="Menú">Menu</span>
+      </button>
+
+      <div class="min-w-0 flex-1">
+        <h1 class="truncate font-display text-lg font-semibold tracking-tight sm:text-xl" data-en="Facebook" data-es="Facebook">Facebook</h1>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-2">
+        <span class="admin-mode-badge badge gap-1.5" x-show="preview || health.loaded" x-cloak :class="preview ? 'border-secondary/40 bg-secondary/10 text-secondary' : (health.mode === 'demo' ? 'border-base-300 bg-base-200 text-base-content/70' : 'border-primary/30 bg-primary/10 text-primary')" :aria-label="preview ? (lang === 'es' ? 'Datos de ejemplo' : 'Preview data') : (health.mode === 'demo' ? (lang === 'es' ? 'Datos de demostración' : 'Demo data') : (lang === 'es' ? 'Datos en vivo' : 'Live data'))">
+          <span class="inline-block size-2 rounded-full bg-current" aria-hidden="true"></span>
+          <span x-text="preview ? 'PREVIEW' : (health.mode === 'demo' ? 'DEMO' : 'LIVE')">LIVE</span>
+        </span>
+
+        <button class="btn btn-square btn-ghost" type="button" @click="loadAll()" :disabled="loading" :aria-label="lang === 'es' ? 'Actualizar' : 'Refresh'">
+          <span class="inline-flex" :class="loading ? 'animate-spin' : ''">
+            <i data-lucide="refresh-cw" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only" data-en="Refresh" data-es="Actualizar">Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 space-y-4 p-3 sm:p-4 lg:p-6">
+      <p class="text-sm text-base-content/60" data-en="See what Meta receives, send consented bookings, and check the log." data-es="Consulta qué recibe Meta, envía reservas con consentimiento y revisa el registro.">See what Meta receives, send consented bookings, and check the log.</p>
+
+      <div class="alert alert-info items-start text-sm" x-show="isPreview" x-cloak role="note">
+        <i data-lucide="info" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="flex-1" data-en="Sample Facebook data. Nothing is sent to Meta in preview." data-es="Datos de ejemplo de Facebook. En la vista previa no se envía nada a Meta.">Sample Facebook data. Nothing is sent to Meta in preview.</span>
+      </div>
+
+      <div class="alert text-sm" :class="sendNoticeError ? 'alert-error' : 'alert-success'" x-show="sendNotice" x-cloak role="status">
+        <span x-show="!sendNoticeError"><i data-lucide="check" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
+        <span x-show="sendNoticeError" x-cloak><i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
+        <span class="flex-1" x-text="sendNotice"></span>
+      </div>
+
+      <div class="alert alert-error" x-show="error && !loading" x-cloak role="alert">
+        <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="flex-1" data-en="Facebook data did not load. Check your connection and try again." data-es="Los datos de Facebook no cargaron. Revisa tu conexión e inténtalo otra vez.">Facebook data did not load. Check your connection and try again.</span>
+        <button type="button" class="btn btn-sm min-h-11" @click="loadAll()" data-en="Try again" data-es="Inténtalo otra vez">Try again</button>
+      </div>
+
+      <div class="tabs tabs-boxed w-full overflow-x-auto" role="tablist" :aria-label="lang === 'es' ? 'Facebook' : 'Facebook'" aria-label="Facebook">
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'overview' ? 'tab-active' : ''" :aria-selected="activeTab === 'overview'" @click="setTab('overview')">
+          <span data-en="Overview" data-es="Resumen">Overview</span>
+        </button>
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'needs' ? 'tab-active' : ''" :aria-selected="activeTab === 'needs'" @click="setTab('needs')">
+          <span data-en="What Meta needs" data-es="Qué necesita Meta">What Meta needs</span>
+        </button>
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'customers' ? 'tab-active' : ''" :aria-selected="activeTab === 'customers'" @click="setTab('customers')">
+          <span data-en="Customers" data-es="Clientes">Customers</span>
+        </button>
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'events' ? 'tab-active' : ''" :aria-selected="activeTab === 'events'" @click="setTab('events')">
+          <span data-en="Events log" data-es="Registro de eventos">Events log</span>
+        </button>
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'setup' ? 'tab-active' : ''" :aria-selected="activeTab === 'setup'" @click="setTab('setup')">
+          <span data-en="Setup" data-es="Configuración">Setup</span>
+        </button>
+      </div>
+
+      <!-- Overview -->
+      <section role="tabpanel" x-show="activeTab === 'overview'" x-cloak class="space-y-4">
+        <div class="grid gap-3" x-show="overviewLoading && !overview" aria-hidden="true">
+          <div class="skeleton h-28 w-full"></div>
+          <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div class="skeleton h-24 w-full"></div>
+            <div class="skeleton h-24 w-full"></div>
+            <div class="skeleton h-24 w-full"></div>
+            <div class="skeleton h-24 w-full"></div>
+          </div>
+          <div class="skeleton h-24 w-full"></div>
+        </div>
+
+        <div class="space-y-4" x-show="overview && !overviewLoading" x-cloak>
+          <section class="card border border-base-300 bg-base-200 shadow-sm">
+            <div class="card-body gap-3 p-3 sm:p-4">
+              <h2 class="font-display text-base font-semibold" data-en="Connection" data-es="Conexión">Connection</h2>
+              <dl class="grid gap-2 text-sm sm:grid-cols-3">
+                <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <dt class="text-base-content/60" data-en="Pixel ID" data-es="Pixel ID">Pixel ID</dt>
+                  <dd class="pt-1 font-medium" x-text="overview && overview.pixel_id ? (label('set') + ' — ' + overview.pixel_id) : label('notSet')"></dd>
+                </div>
+                <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <dt class="text-base-content/60" data-en="Access token" data-es="Token de acceso">Access token</dt>
+                  <dd class="pt-1 font-medium" x-text="tokenIsSet() ? label('set') : label('notSet')"></dd>
+                </div>
+                <div class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <dt class="text-base-content/60" data-en="Mode" data-es="Modo">Mode</dt>
+                  <dd class="pt-1 font-medium" x-text="modeLabel(effectiveMode())"></dd>
+                </div>
+              </dl>
+
+              <div class="space-y-2">
+                <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="overview && !overview.pixel_id" x-cloak>
+                  <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                  <span data-en="Add your Pixel ID in Setup" data-es="Agrega tu Pixel ID en Configuración">Add your Pixel ID in Setup</span>
+                </p>
+                <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="overview && overview.token_set === false" x-cloak>
+                  <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                  <span data-en="Add META_CAPI_TOKEN in Vercel" data-es="Agrega META_CAPI_TOKEN en Vercel">Add META_CAPI_TOKEN in Vercel</span>
+                </p>
+                <p class="alert alert-warning items-start px-3 py-2 text-sm" x-show="overview && effectiveMode() === 'off'" x-cloak>
+                  <i data-lucide="alert-triangle" class="mt-0.5 h-[18px] w-[18px]" aria-hidden="true"></i>
+                  <span data-en="Choose Auto-send or Manual in Customers" data-es="Elige Envío automático o Manual en Clientes">Choose Auto-send or Manual in Customers</span>
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div class="card border border-base-300 bg-base-200 shadow-sm">
+              <div class="card-body gap-1 p-4">
+                <p class="text-xs text-base-content/60" data-en="Sent" data-es="Enviados">Sent</p>
+                <p class="font-display text-2xl font-semibold tabular-nums" x-text="countFor('sent')"></p>
+              </div>
+            </div>
+            <div class="card border border-base-300 bg-base-200 shadow-sm">
+              <div class="card-body gap-1 p-4">
+                <p class="text-xs text-base-content/60" data-en="Failed" data-es="Fallidos">Failed</p>
+                <p class="font-display text-2xl font-semibold tabular-nums" x-text="countFor('failed')"></p>
+              </div>
+            </div>
+            <div class="card border border-base-300 bg-base-200 shadow-sm">
+              <div class="card-body gap-1 p-4">
+                <p class="text-xs text-base-content/60" data-en="Skipped" data-es="Omitidos">Skipped</p>
+                <p class="font-display text-2xl font-semibold tabular-nums" x-text="countFor('skipped')"></p>
+              </div>
+            </div>
+            <div class="card border border-base-300 bg-base-200 shadow-sm">
+              <div class="card-body gap-1 p-4">
+                <p class="text-xs text-base-content/60" data-en="Not sent" data-es="Sin enviar">Sin enviar</p>
+                <p class="font-display text-2xl font-semibold tabular-nums" x-text="countFor('not_sent')"></p>
+              </div>
+            </div>
+          </div>
+
+          <section class="card border border-base-300 bg-base-200 shadow-sm">
+            <div class="card-body gap-2 p-3 sm:p-4">
+              <h2 class="font-display text-base font-semibold" data-en="Last event" data-es="Último evento">Last event</h2>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" x-show="lastEvent()" x-cloak>
+                <span class="tabular-nums" x-text="lastEvent() ? fmtDateTime(lastEvent().ts) : ''"></span>
+                <span class="font-medium" x-text="lastEvent() ? lastEvent().event_name : ''"></span>
+                <span class="badge badge-sm" :class="lastEvent() ? fbStatusBadge(lastEvent().status) : ''" x-text="lastEvent() ? fbStatusLabel(lastEvent().status) : ''"></span>
+              </div>
+              <p class="text-sm text-base-content/60" x-show="!lastEvent()" x-cloak data-en="No events sent yet." data-es="Aún no se ha enviado ningún evento.">No events sent yet.</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- What Meta needs -->
+      <section role="tabpanel" x-show="activeTab === 'needs'" x-cloak class="space-y-4">
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <div class="min-w-0">
+              <h2 class="font-display text-base font-semibold" data-en="What Meta needs" data-es="Qué necesita Meta">What Meta needs</h2>
+              <p class="pt-1 text-sm text-base-content/60" data-en="Meta matches a person when it recognizes details like an email or phone number. This table shows what we collect for consented customers." data-es="Meta relaciona a una persona cuando reconoce datos como un correo o un número de teléfono. Esta tabla muestra lo que recopilamos de los clientes con consentimiento.">Meta matches a person when it recognizes details like an email or phone number. This table shows what we collect for consented customers.</p>
+              <p class="pt-1 text-xs text-base-content/50" data-en="Based on the loaded rows. Percentages count only consented customers in the list currently loaded. A few parameters are added by the browser or server at send time and do not appear in the customer list." data-es="Según las filas cargadas. Los porcentajes cuentan solo clientes con consentimiento en la lista cargada ahora. Algunos parámetros los agrega el navegador o el servidor al enviar y no aparecen en la lista de clientes.">Based on the loaded rows. Percentages count only consented customers in the list currently loaded. A few parameters are added by the browser or server at send time and do not appear in the customer list.</p>
+            </div>
+
+            <div class="skeleton h-56 w-full" x-show="customersLoading && !customers.length" x-cloak aria-hidden="true"></div>
+
+            <div class="hidden overflow-x-auto md:block" x-show="!customersLoading || customers.length" x-cloak>
+              <table class="table table-sm w-full">
+                <thead>
+                  <tr>
+                    <th data-en="Parameter" data-es="Parámetro">Parameter</th>
+                    <th data-en="What it is, in plain words" data-es="Qué es, en palabras simples">What it is, in plain words</th>
+                    <th data-en="Collected" data-es="Recopilado">Collected</th>
+                    <th class="text-right" data-en="% of consented customers" data-es="% de clientes con consentimiento">% of consented customers</th>
+                    <th data-en="Match quality" data-es="Calidad de coincidencia">Match quality</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="row in paramRows" :key="row.id">
+                    <tr>
+                      <td class="font-mono text-sm font-medium" x-text="row.id"></td>
+                      <td x-text="row.description"></td>
+                      <td><span class="badge badge-sm" :class="row.collected ? 'badge-success' : 'badge-ghost'" x-text="row.collected ? label('paramYes') : label('paramNo')"></span></td>
+                      <td class="text-right tabular-nums" x-text="row.pctText"></td>
+                      <td class="min-w-32">
+                        <progress class="progress progress-primary w-full" :value="row.pct100" max="100" :aria-label="row.id"></progress>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="grid gap-2 md:hidden" x-show="!customersLoading || customers.length" x-cloak>
+              <template x-for="row in paramRows" :key="'param-' + row.id">
+                <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <div class="flex items-start justify-between gap-3">
+                    <p class="font-mono text-sm font-medium" x-text="row.id"></p>
+                    <span class="badge badge-sm shrink-0" :class="row.collected ? 'badge-success' : 'badge-ghost'" x-text="row.collected ? label('paramYes') : label('paramNo')"></span>
+                  </div>
+                  <p class="pt-1 text-sm text-base-content/70" x-text="row.description"></p>
+                  <div class="flex items-center gap-3 pt-2">
+                    <progress class="progress progress-primary flex-1" :value="row.pct100" max="100" :aria-label="row.id"></progress>
+                    <span class="shrink-0 text-sm tabular-nums" x-text="row.pctText"></span>
+                  </div>
+                </li>
+              </template>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <div class="min-w-0">
+              <h2 class="font-display text-base font-semibold" data-en="Cleaning pipeline: one sample customer" data-es="Proceso de limpieza: un cliente de ejemplo">Cleaning pipeline: one sample customer</h2>
+              <p class="pt-1 text-sm text-base-content/60" data-en="The server cleans each value, then hashes it before sending. Your browser never receives the full hash. Only the first 16 characters are shown here." data-es="El servidor limpia cada valor y luego lo convierte en hash antes de enviarlo. Tu navegador nunca recibe el hash completo. Aquí solo se muestran los primeros 16 caracteres.">The server cleans each value, then hashes it before sending. Your browser never receives the full hash. Only the first 16 characters are shown here.</p>
+              <p class="pt-1 text-sm font-medium" x-show="pipelineCustomer" x-cloak>
+                <span x-text="pipelineCustomer ? pipelineCustomer.name : ''"></span>
+                <span class="text-base-content/50" x-show="pipelineCustomer && pipelineCustomer.tracking_code"> · <span x-text="pipelineCustomer ? pipelineCustomer.tracking_code : ''"></span></span>
+              </p>
+            </div>
+
+            <div class="skeleton h-40 w-full" x-show="customersLoading && !pipelineCustomer" x-cloak aria-hidden="true"></div>
+
+            <div class="hidden overflow-x-auto md:block" x-show="pipelineCustomer" x-cloak>
+              <table class="table table-sm w-full">
+                <thead>
+                  <tr>
+                    <th data-en="Field" data-es="Campo">Field</th>
+                    <th data-en="Raw value" data-es="Valor original">Raw value</th>
+                    <th data-en="Cleaned value" data-es="Valor limpio">Cleaned value</th>
+                    <th data-en="Hashed (first 16 characters)" data-es="Hash (primeros 16 caracteres)">Hashed (first 16 characters)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="row in pipelineRows" :key="'pipe-' + row.id">
+                    <tr>
+                      <td class="font-medium" x-text="row.label"></td>
+                      <td class="break-all" x-text="row.raw"></td>
+                      <td class="break-all" x-text="row.cleaned"></td>
+                      <td class="break-all font-mono text-xs" x-text="row.hashed"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="grid gap-2 md:hidden" x-show="pipelineCustomer" x-cloak>
+              <template x-for="row in pipelineRows" :key="'pipe-m-' + row.id">
+                <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <p class="font-medium" x-text="row.label"></p>
+                  <dl class="grid gap-1 pt-2 text-sm">
+                    <div class="flex flex-wrap gap-x-2"><dt class="text-base-content/50" x-text="label('rawLabel')"></dt><dd class="min-w-0 break-all" x-text="row.raw"></dd></div>
+                    <div class="flex flex-wrap gap-x-2"><dt class="text-base-content/50" x-text="label('cleanedLabel')"></dt><dd class="min-w-0 break-all" x-text="row.cleaned"></dd></div>
+                    <div class="flex flex-wrap gap-x-2"><dt class="text-base-content/50" x-text="label('hashedLabel')"></dt><dd class="min-w-0 break-all font-mono text-xs" x-text="row.hashed"></dd></div>
+                  </dl>
+                </li>
+              </template>
+            </ul>
+
+            <p class="text-sm text-base-content/60" x-show="!customersLoading && !pipelineCustomer" x-cloak data-en="No customer to show yet." data-es="Todavía no hay un cliente para mostrar.">No customer to show yet.</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- Customers -->
+      <section role="tabpanel" x-show="activeTab === 'customers'" x-cloak class="space-y-4">
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div class="min-w-0">
+                <h2 class="font-display text-base font-semibold" data-en="Sending mode" data-es="Modo de envío">Sending mode</h2>
+                <p class="pt-1 text-sm text-base-content/60" data-en="Auto-send sends new consented bookings automatically. Manual lets you choose who to send." data-es="El envío automático envía las reservas nuevas con consentimiento de forma automática. Manual te permite elegir a quién enviar.">Auto-send sends new consented bookings automatically. Manual lets you choose who to send.</p>
+              </div>
+              <label class="flex min-h-12 cursor-pointer items-center gap-3 rounded-box border border-base-300 bg-base-100 px-3 py-2">
+                <span class="text-sm" :class="!isAutoMode() ? 'font-semibold' : 'text-base-content/60'" data-en="Manual" data-es="Manual">Manual</span>
+                <input type="checkbox" class="toggle toggle-primary" :checked="isAutoMode()" :disabled="modeSaving" @change="onModeSwitch($event.target.checked)" :aria-label="label('modeAuto')">
+                <span class="text-sm" :class="isAutoMode() ? 'font-semibold' : 'text-base-content/60'" data-en="Auto-send" data-es="Envío automático">Auto-send</span>
+              </label>
+            </div>
+
+            <div class="flex flex-col gap-2 border-t border-base-300 pt-3 sm:flex-row sm:items-center sm:justify-between">
+              <p class="text-sm text-base-content/60">
+                <span class="font-semibold text-base-content tabular-nums" x-text="selectedCount()"></span>
+                <span x-text="label('selectedLabel')"></span>
+              </p>
+              <button type="button" class="btn btn-primary min-h-12" @click="sendSelected()" :disabled="!selectedCount() || sendingIds.length">
+                <span class="loading loading-spinner loading-sm" x-show="sendingIds.length > 1" x-cloak aria-hidden="true"></span>
+                <span data-en="Send selected" data-es="Enviar seleccionados">Send selected</span>
+              </button>
+            </div>
+            <p class="text-sm text-base-content/60" data-en="Consented bookings you can send to Meta. No consent, no send." data-es="Reservas con consentimiento que puedes enviar a Meta. Sin consentimiento, no se envía.">Consented bookings you can send to Meta. No consent, no send.</p>
+          </div>
+        </section>
+
+        <div class="skeleton h-56 w-full" x-show="customersLoading && !customers.length" x-cloak aria-hidden="true"></div>
+
+        <div class="hidden overflow-x-auto md:block" x-show="customers.length" x-cloak>
+          <table class="table table-sm w-full">
+            <thead>
+              <tr>
+                <th><span class="sr-only" data-en="Select to send" data-es="Seleccionar para enviar">Select to send</span></th>
+                <th data-en="Customer" data-es="Cliente">Customer</th>
+                <th data-en="Contact" data-es="Contacto">Contact</th>
+                <th data-en="Consent" data-es="Consentimiento">Consent</th>
+                <th data-en="Data quality" data-es="Calidad de los datos">Data quality</th>
+                <th data-en="Facebook status" data-es="Estado en Facebook">Facebook status</th>
+                <th data-en="Created" data-es="Creado">Created</th>
+                <th data-en="Actions" data-es="Acciones">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="c in customers" :key="c.booking_id">
+                <tr>
+                  <td>
+                    <label class="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                      <input type="checkbox" class="checkbox checkbox-primary" :checked="isSelected(c.booking_id)" :disabled="!canSend(c)" @change="toggleSelect(c.booking_id)" :aria-label="label('selectLabel')">
+                    </label>
+                  </td>
+                  <td>
+                    <span class="block font-medium" x-text="c.name || '—'"></span>
+                    <span class="block text-xs tabular-nums text-base-content/50" x-text="c.tracking_code || '—'"></span>
+                  </td>
+                  <td>
+                    <span class="block break-all" x-text="contactText(c)"></span>
+                    <span class="block pt-0.5 text-xs text-base-content/50" x-text="addressText(c)"></span>
+                  </td>
+                  <td>
+                    <span class="badge badge-sm whitespace-nowrap" :class="c.marketing_consent ? 'badge-success' : 'badge-ghost'" x-text="c.marketing_consent ? label('consentYes') : label('consentNo')"></span>
+                  </td>
+                  <td class="min-w-28">
+                    <span class="tabular-nums" x-text="qualityText(c)"></span>
+                    <progress class="progress progress-primary mt-1 w-full" :value="qualityPct(c)" max="100" :aria-label="label('qualityLabel')"></progress>
+                  </td>
+                  <td>
+                    <span class="badge badge-sm whitespace-nowrap" :class="fbStatusBadge(c.fb_status)" x-text="fbStatusLabel(c.fb_status)"></span>
+                    <span class="block max-w-48 break-all pt-1 text-xs text-error" x-show="c.fb_last_error" x-text="c.fb_last_error"></span>
+                  </td>
+                  <td class="whitespace-nowrap tabular-nums" x-text="fmtDate(c.created_at)"></td>
+                  <td>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" class="btn btn-primary btn-sm min-h-11" @click="sendCustomer(c)" :disabled="!canSend(c) || isSending(c.booking_id)" x-text="isSending(c.booking_id) ? label('sendingLabel') : label('sendLabel')"></button>
+                      <button type="button" class="btn btn-outline btn-sm min-h-11" @click="openPayload(c)" :disabled="!canPreview(c)" x-text="label('previewPayloadLabel')"></button>
+                    </div>
+                    <p class="pt-1 text-xs text-base-content/60" x-show="blockedReason(c)" x-text="blockedReason(c)"></p>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+
+        <ul class="grid gap-2 md:hidden" x-show="customers.length" x-cloak>
+          <template x-for="c in customers" :key="'cust-' + c.booking_id">
+            <li class="rounded-box border border-base-300 bg-base-100 p-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="font-medium" x-text="c.name || '—'"></p>
+                  <p class="text-xs tabular-nums text-base-content/50" x-text="c.tracking_code || '—'"></p>
+                </div>
+                <label class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center">
+                  <input type="checkbox" class="checkbox checkbox-primary" :checked="isSelected(c.booking_id)" :disabled="!canSend(c)" @change="toggleSelect(c.booking_id)" :aria-label="label('selectLabel')">
+                </label>
+              </div>
+              <p class="break-all pt-2 text-sm" x-text="contactText(c)"></p>
+              <p class="pt-0.5 text-sm text-base-content/60" x-text="addressText(c)"></p>
+              <div class="flex flex-wrap gap-2 pt-2">
+                <span class="badge badge-sm" :class="c.marketing_consent ? 'badge-success' : 'badge-ghost'" x-text="c.marketing_consent ? label('consentYes') : label('consentNo')"></span>
+                <span class="badge badge-sm" :class="fbStatusBadge(c.fb_status)" x-text="fbStatusLabel(c.fb_status)"></span>
+              </div>
+              <dl class="grid grid-cols-2 gap-x-3 gap-y-1 pt-2 text-sm">
+                <dt class="text-base-content/50" x-text="label('qualityLabel')"></dt>
+                <dd class="tabular-nums" x-text="qualityText(c)"></dd>
+                <dt class="text-base-content/50" x-text="label('createdLabel')"></dt>
+                <dd class="tabular-nums" x-text="fmtDate(c.created_at)"></dd>
+              </dl>
+              <progress class="progress progress-primary mt-2 w-full" :value="qualityPct(c)" max="100"></progress>
+              <p class="break-all pt-1 text-xs text-error" x-show="c.fb_last_error" x-text="c.fb_last_error"></p>
+              <div class="grid grid-cols-2 gap-2 pt-3">
+                <button type="button" class="btn btn-primary min-h-12" @click="sendCustomer(c)" :disabled="!canSend(c) || isSending(c.booking_id)" x-text="isSending(c.booking_id) ? label('sendingLabel') : label('sendLabel')"></button>
+                <button type="button" class="btn btn-outline min-h-12" @click="openPayload(c)" :disabled="!canPreview(c)" x-text="label('previewPayloadLabel')"></button>
+              </div>
+              <p class="pt-2 text-xs text-base-content/60" x-show="blockedReason(c)" x-text="blockedReason(c)"></p>
+            </li>
+          </template>
+        </ul>
+
+        <div class="card border border-dashed border-base-300 bg-base-200" x-show="!customersLoading && !customers.length" x-cloak>
+          <div class="card-body items-center gap-3 py-10 text-center">
+            <i data-lucide="inbox" class="size-8 text-base-content/40" aria-hidden="true"></i>
+            <p class="text-sm text-base-content/60" data-en="No customers loaded." data-es="No se cargó ningún cliente.">No customers loaded.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3" x-show="customers.length" x-cloak>
+          <button type="button" class="btn btn-outline min-h-12" @click="changeCustomersPage(-1)" :disabled="customersPage <= 1 || customersLoading" data-en="Previous" data-es="Anterior">Previous</button>
+          <span class="tabular-nums text-sm" x-text="label('pageLabel') + ' ' + customersPage"></span>
+          <button type="button" class="btn btn-outline min-h-12" @click="changeCustomersPage(1)" :disabled="!customersHasMore || customersLoading" data-en="Next" data-es="Siguiente">Next</button>
+        </div>
+      </section>
+
+      <!-- Events log -->
+      <section role="tabpanel" x-show="activeTab === 'events'" x-cloak class="space-y-4">
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <h2 class="font-display text-base font-semibold" data-en="Events log" data-es="Registro de eventos">Events log</h2>
+
+            <div class="skeleton h-56 w-full" x-show="eventsLoading && !events.length" x-cloak aria-hidden="true"></div>
+
+            <div class="hidden overflow-x-auto md:block" x-show="events.length" x-cloak>
+              <table class="table table-sm w-full">
+                <thead>
+                  <tr>
+                    <th data-en="Time" data-es="Hora">Time</th>
+                    <th data-en="Event" data-es="Evento">Event</th>
+                    <th data-en="Event ID" data-es="ID del evento">Event ID</th>
+                    <th data-en="Source" data-es="Fuente">Source</th>
+                    <th data-en="Status" data-es="Estado">Status</th>
+                    <th data-en="Meta response" data-es="Respuesta de Meta">Meta response</th>
+                    <th data-en="Actions" data-es="Acciones">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="ev in events" :key="ev.id || ev.event_id">
+                    <tr>
+                      <td class="whitespace-nowrap tabular-nums" x-text="fmtDateTime(ev.ts)"></td>
+                      <td class="font-medium" x-text="ev.event_name || '—'"></td>
+                      <td><span class="font-mono text-xs" :title="ev.event_id || ''" x-text="shortId(ev.event_id)"></span></td>
+                      <td x-text="sourceLabel(ev.source)"></td>
+                      <td><span class="badge badge-sm whitespace-nowrap" :class="fbStatusBadge(ev.status)" x-text="fbStatusLabel(ev.status)"></span></td>
+                      <td class="max-w-64 break-all text-sm" x-text="eventResponseText(ev)"></td>
+                      <td>
+                        <button type="button" class="btn btn-outline btn-sm min-h-11" x-show="ev.status === 'failed' && ev.booking_id != null" @click="retryEvent(ev)" :disabled="isSending(ev.booking_id)" x-text="label('retryLabel')"></button>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="grid gap-2 md:hidden" x-show="events.length" x-cloak>
+              <template x-for="ev in events" :key="'ev-' + (ev.id || ev.event_id)">
+                <li class="rounded-box border border-base-300 bg-base-100 p-3">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="font-medium" x-text="ev.event_name || '—'"></p>
+                      <p class="pt-0.5 text-xs tabular-nums text-base-content/50" x-text="fmtDateTime(ev.ts)"></p>
+                    </div>
+                    <span class="badge badge-sm shrink-0" :class="fbStatusBadge(ev.status)" x-text="fbStatusLabel(ev.status)"></span>
+                  </div>
+                  <dl class="grid grid-cols-2 gap-x-3 gap-y-1 pt-2 text-sm">
+                    <dt class="text-base-content/50" x-text="label('sourceLabel')"></dt><dd x-text="sourceLabel(ev.source)"></dd>
+                    <dt class="text-base-content/50" x-text="label('eventIdLabel')"></dt><dd class="min-w-0 truncate font-mono text-xs" :title="ev.event_id || ''" x-text="shortId(ev.event_id)"></dd>
+                  </dl>
+                  <p class="break-all pt-1 text-sm"><span class="text-base-content/50" x-text="label('responseLabel')"></span>: <span x-text="eventResponseText(ev)"></span></p>
+                  <button type="button" class="btn btn-outline mt-3 min-h-11 w-full" x-show="ev.status === 'failed' && ev.booking_id != null" @click="retryEvent(ev)" :disabled="isSending(ev.booking_id)" x-text="label('retryLabel')"></button>
+                </li>
+              </template>
+            </ul>
+
+            <div class="card border border-dashed border-base-300" x-show="!eventsLoading && !events.length" x-cloak>
+              <div class="card-body items-center gap-3 py-10 text-center">
+                <i data-lucide="inbox" class="size-8 text-base-content/40" aria-hidden="true"></i>
+                <p class="text-sm text-base-content/60" data-en="No events yet." data-es="Todavía no hay eventos.">No events yet.</p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 pt-1" x-show="events.length" x-cloak>
+              <button type="button" class="btn btn-outline min-h-12" @click="changeEventsPage(-1)" :disabled="eventsPage <= 1 || eventsLoading" data-en="Previous" data-es="Anterior">Previous</button>
+              <span class="tabular-nums text-sm" x-text="label('pageLabel') + ' ' + eventsPage"></span>
+              <button type="button" class="btn btn-outline min-h-12" @click="changeEventsPage(1)" :disabled="!eventsHasMore || eventsLoading" data-en="Next" data-es="Siguiente">Next</button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- Setup -->
+      <section role="tabpanel" x-show="activeTab === 'setup'" x-cloak class="space-y-4">
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-4 p-3 sm:p-4">
+            <div class="min-w-0">
+              <h2 class="font-display text-base font-semibold" data-en="Setup" data-es="Configuración">Setup</h2>
+              <p class="pt-1 text-sm text-base-content/60" data-en="Add the Pixel ID from Meta Events Manager and choose how bookings are sent. The access token never goes here. It stays in Vercel as META_CAPI_TOKEN." data-es="Agrega el Pixel ID de Meta Events Manager y elige cómo se envían las reservas. El token de acceso nunca va aquí. Permanece en Vercel como META_CAPI_TOKEN.">Add the Pixel ID from Meta Events Manager and choose how bookings are sent. The access token never goes here. It stays in Vercel as META_CAPI_TOKEN.</p>
+            </div>
+
+            <form class="flex flex-col gap-4" @submit.prevent="saveSettings()" novalidate>
+              <label class="form-control w-full">
+                <span class="label-text pb-1.5 font-medium" data-en="Pixel ID" data-es="Pixel ID">Pixel ID</span>
+                <input id="fb-pixel-id" class="input input-bordered min-h-12 w-full" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" x-model="form.pixel_id">
+                <span class="label-text-alt pt-1.5 text-base-content/60" data-en="Numbers only, from Meta Events Manager." data-es="Solo números, desde Meta Events Manager.">Numbers only, from Meta Events Manager.</span>
+              </label>
+
+              <label class="form-control w-full">
+                <span class="label-text pb-1.5 font-medium" data-en="Test event code" data-es="Código del evento de prueba">Test event code</span>
+                <input id="fb-test-code" class="input input-bordered min-h-12 w-full" type="text" autocomplete="off" spellcheck="false" x-model="form.test_event_code">
+                <span class="label-text-alt pt-1.5 text-base-content/60" data-en="From Test Events in Meta Events Manager, while testing." data-es="Desde Eventos de prueba en Meta Events Manager, mientras pruebas.">From Test Events in Meta Events Manager, while testing.</span>
+              </label>
+
+              <label class="form-control w-full">
+                <span class="label-text pb-1.5 font-medium" data-en="Sending mode" data-es="Modo de envío">Sending mode</span>
+                <select id="fb-mode" class="select select-bordered min-h-12 w-full" x-model="form.mode">
+                  <option value="off" data-en="Off" data-es="Apagado">Off</option>
+                  <option value="manual" data-en="Manual" data-es="Manual">Manual</option>
+                  <option value="auto" data-en="Auto-send" data-es="Envío automático">Auto-send</option>
+                </select>
+              </label>
+
+              <p class="text-sm"><span class="font-mono">META_CAPI_TOKEN:</span> <span class="font-medium" x-text="tokenIsSet() ? label('set') : label('notSet')"></span></p>
+
+              <p class="alert text-sm" :class="settingsMessageError ? 'alert-error' : 'alert-success'" x-show="settingsMessage" x-cloak role="status" x-text="settingsMessage"></p>
+
+              <button type="submit" class="btn btn-primary min-h-12 sm:self-start sm:px-8" :disabled="savingSettings">
+                <span class="loading loading-spinner loading-sm" x-show="savingSettings" x-cloak aria-hidden="true"></span>
+                <span x-show="!savingSettings" data-en="Save settings" data-es="Guardar ajustes">Save settings</span>
+                <span x-show="savingSettings" x-cloak data-en="Saving…" data-es="Guardando…">Saving…</span>
+              </button>
+            </form>
+
+            <div class="space-y-3 border-t border-base-300 pt-4">
+              <button type="button" class="btn btn-outline min-h-12" @click="sendTestEvent()" :disabled="testSending">
+                <span class="loading loading-spinner loading-sm" x-show="testSending" x-cloak aria-hidden="true"></span>
+                <span x-show="!testSending" data-en="Send test event" data-es="Enviar evento de prueba">Send test event</span>
+                <span x-show="testSending" x-cloak data-en="Sending test…" data-es="Enviando prueba…">Sending test…</span>
+              </button>
+              <p class="alert text-sm" :class="testResultError ? 'alert-error' : 'alert-success'" x-show="testResult" x-cloak role="status" x-text="testResult"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card border border-base-300 bg-base-200 shadow-sm">
+          <div class="card-body gap-3 p-3 sm:p-4">
+            <h2 class="font-display text-base font-semibold" data-en="Setup checklist" data-es="Lista de configuración">Setup checklist</h2>
+
+            <div class="skeleton h-56 w-full" x-show="checklistLoading && !checklist.length" x-cloak aria-hidden="true"></div>
+
+            <ul class="divide-y divide-base-300" x-show="checklist.length" x-cloak>
+              <template x-for="step in checklist" :key="step.id">
+                <li class="flex min-h-12 items-start gap-3 py-3">
+                  <span class="mt-0.5 shrink-0 text-success" x-show="step.done" x-cloak>
+                    <i data-lucide="check-circle" class="h-5 w-5" aria-hidden="true"></i>
+                    <span class="sr-only" x-text="label('doneLabel')"></span>
+                  </span>
+                  <span class="mt-0.5 shrink-0 text-base-content/40" x-show="!step.done">
+                    <i data-lucide="circle" class="h-5 w-5" aria-hidden="true"></i>
+                    <span class="sr-only" x-text="label('notDoneLabel')"></span>
+                  </span>
+                  <span class="min-w-0">
+                    <span class="block font-medium" x-text="step.title"></span>
+                    <span class="block pt-0.5 text-sm text-base-content/60" x-show="step.note" x-text="step.note"></span>
+                  </span>
+                </li>
+              </template>
+            </ul>
+
+            <p class="text-sm text-base-content/60" data-en="Domain verification needs a domain the shop owns. A vercel.app subdomain cannot be verified." data-es="La verificación del dominio necesita un dominio que el taller posea. Un subdominio vercel.app no se puede verificar.">Domain verification needs a domain the shop owns. A vercel.app subdomain cannot be verified.</p>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-side z-50" :class="navOpen ? 'visible' : 'invisible lg:visible'">
+    <label for="admin-drawer" class="drawer-overlay" aria-label="Close menu"></label>
+    <aside class="admin-side min-h-full w-72 border-r border-base-300 bg-base-200" id="admin-nav">
+      <div class="flex h-full flex-col">
+        <div class="flex items-center justify-between gap-3 border-b border-base-300 p-4">
+          <a class="inline-flex items-center gap-2 font-display text-lg font-semibold" href="/index.html" aria-label="Gulf Standard">
+            <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="mark-sun" d="M5.9 15.1a6.1 6.1 0 0 1 12.2 0Z"/>
+  <path class="mark-line" d="M2.6 15.1h18.8"/>
+</svg>
+
+            <span>Gulf Standard</span>
+          </a>
+          <button type="button" class="btn btn-square btn-ghost btn-sm lg:hidden" @click="toggleNav()" :aria-label="lang === 'es' ? 'Menú' : 'Menu'">
+            <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <ul class="menu w-full flex-1 gap-1 p-3">
+          <li>
+            <a class="min-h-12" href="/admin/index.html" @click="navOpen = false">
+              <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Orders" data-es="Órdenes">Orders</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/analytics.html" @click="navOpen = false">
+              <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Analytics" data-es="Analítica">Analytics</span>
+            </a>
+          </li>
+          <li>
+            <a class="menu-active min-h-12" href="/admin/facebook.html" aria-current="page" @click="navOpen = false">
+              <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Facebook" data-es="Facebook">Facebook</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false">
+              <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Settings" data-es="Ajustes">Settings</span>
+            </a>
+          </li>
+          <li>
+            <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false">
+              <i data-lucide="external-link" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="View the site" data-es="Ver el sitio">View the site</span>
+            </a>
+          </li>
+
+          <li x-show="preview" x-cloak data-preview-ui>
+            <a class="min-h-12" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener">
+              <i data-lucide="palette" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+              <span data-en="Want this design for your shop? See my portfolio" data-es="¿Quieres este diseño para tu taller? Mira mi portafolio">Want this design for your shop? See my portfolio</span>
+            </a>
+          </li>
+
+        </ul>
+
+        <div class="space-y-3 border-t border-base-300 p-3">
+          <div class="join" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
+            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+            <button class="admin-lang-btn btn btn-sm join-item flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+          </div>
+          <p class="truncate px-1 text-xs text-base-content/60" x-show="!preview" x-text="session.email"></p>
+          <button class="btn btn-ghost btn-sm w-full justify-start" type="button" @click="adminLogout()">
+            <i data-lucide="log-out" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+            <span data-en="Sign out" data-es="Salir">Sign out</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="facebook-payload-dialog" class="modal" x-ref="payloadDialog" @close="resetPayload()" aria-labelledby="facebook-payload-title">
+    <div class="modal-box flex max-h-[92svh] w-[calc(100%-1.5rem)] max-w-3xl flex-col overflow-hidden p-0">
+      <header class="flex items-start justify-between gap-3 border-b border-base-300 bg-base-200 p-4 sm:p-5">
+        <div class="min-w-0">
+          <p class="text-xs font-medium uppercase tracking-wide text-base-content/50" x-show="payloadCustomer" x-cloak>
+            <span x-text="payloadCustomer ? (payloadCustomer.name || '') : ''"></span>
+            <span x-show="payloadCustomer && payloadCustomer.tracking_code"> · <span x-text="payloadCustomer ? payloadCustomer.tracking_code : ''"></span></span>
+          </p>
+          <h2 class="truncate font-display text-xl font-semibold tracking-tight" id="facebook-payload-title" data-en="Preview payload" data-es="Ver el envío">Preview payload</h2>
+        </div>
+        <button type="button" class="btn btn-square btn-ghost btn-sm" @click="closePayload()" :aria-label="lang === 'es' ? 'Cerrar' : 'Close'">
+          <i data-lucide="x" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+        <p class="text-sm text-base-content/60" x-show="!payloadFallback" data-en="This is the exact JSON that would be sent to Meta. Values are hashed on the server." data-es="Este es el JSON exacto que se enviaría a Meta. Los valores se convierten en hash en el servidor.">This is the exact JSON that would be sent to Meta. Values are hashed on the server.</p>
+        <p class="text-sm text-base-content/60" x-show="payloadFallback" x-cloak data-en="The hashed payload was not returned, so the customer fields are shown instead. Hashing happens on the server and the browser never receives the full hash." data-es="No se devolvió el envío con hash, así que se muestran los datos del cliente. El hash se genera en el servidor y el navegador nunca recibe el hash completo.">The hashed payload was not returned, so the customer fields are shown instead. Hashing happens on the server and the browser never receives the full hash.</p>
+
+        <div class="space-y-3" x-show="payloadLoading" x-cloak aria-hidden="true">
+          <div class="skeleton h-6 w-48"></div>
+          <div class="skeleton h-56 w-full"></div>
+          <p class="text-sm text-base-content/60" data-en="Preparing the payload…" data-es="Preparando el envío…">Preparing the payload…</p>
+        </div>
+
+        <div class="alert alert-error" role="alert" x-show="payloadError && !payloadLoading" x-cloak>
+          <i data-lucide="alert-circle" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          <span class="flex-1" data-en="The payload preview did not load." data-es="La vista previa del envío no cargó.">The payload preview did not load.</span>
+        </div>
+
+        <pre class="whitespace-pre-wrap break-all rounded-box bg-base-300/40 p-3 text-xs" x-show="!payloadLoading && payloadText" x-cloak x-text="payloadText"></pre>
+      </div>
+
+      <footer class="flex items-center justify-end gap-2 border-t border-base-300 bg-base-200 p-4 sm:p-5">
+        <button type="button" class="btn btn-outline min-h-12" @click="closePayload()" data-en="Close" data-es="Cerrar">Close</button>
+      </footer>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button aria-label="Close">close</button>
+    </form>
+  </dialog>
+</div>
+
+<div class="admin-labels-data" hidden aria-hidden="true">
+  <span data-fb-label="set" data-en="set" data-es="configurado"></span>
+  <span data-fb-label="notSet" data-en="not set" data-es="sin configurar"></span>
+  <span data-fb-label="modeOff" data-en="Off" data-es="Apagado"></span>
+  <span data-fb-label="modeManual" data-en="Manual" data-es="Manual"></span>
+  <span data-fb-label="modeAuto" data-en="Auto-send" data-es="Envío automático"></span>
+  <span data-fb-label="statusSent" data-en="Sent" data-es="Enviado"></span>
+  <span data-fb-label="statusFailed" data-en="Failed" data-es="Fallido"></span>
+  <span data-fb-label="statusSkipped" data-en="Skipped" data-es="Omitido"></span>
+  <span data-fb-label="statusNotSent" data-en="Not sent" data-es="Sin enviar"></span>
+  <span data-fb-label="statusSimulated" data-en="Simulated" data-es="Simulado"></span>
+  <span data-fb-label="sourceServer" data-en="Server" data-es="Servidor"></span>
+  <span data-fb-label="sourceBrowser" data-en="Browser" data-es="Navegador"></span>
+  <span data-fb-label="sourceSimulated" data-en="Simulated" data-es="Simulado"></span>
+  <span data-fb-label="sourceLabel" data-en="Source" data-es="Fuente"></span>
+  <span data-fb-label="eventIdLabel" data-en="Event ID" data-es="ID del evento"></span>
+  <span data-fb-label="responseLabel" data-en="Meta response" data-es="Respuesta de Meta"></span>
+  <span data-fb-label="reasonNoConsent" data-en="No consent. Cannot be sent to Meta." data-es="Sin consentimiento. No se puede enviar a Meta."></span>
+  <span data-fb-label="reasonNoToken" data-en="No access token set." data-es="No hay token de acceso configurado."></span>
+  <span data-fb-label="reasonTooOld" data-en="Too old to send (over 7 days)." data-es="Demasiado antiguo para enviar (más de 7 días)."></span>
+  <span data-fb-label="reasonSent" data-en="Already sent to Meta." data-es="Ya se envió a Meta."></span>
+  <span data-fb-label="consentYes" data-en="Consented" data-es="Con consentimiento"></span>
+  <span data-fb-label="consentNo" data-en="No consent" data-es="Sin consentimiento"></span>
+  <span data-fb-label="qualityLabel" data-en="Data quality" data-es="Calidad de los datos"></span>
+  <span data-fb-label="createdLabel" data-en="Created" data-es="Creado"></span>
+  <span data-fb-label="pageLabel" data-en="Page" data-es="Página"></span>
+  <span data-fb-label="sendLabel" data-en="Send" data-es="Enviar"></span>
+  <span data-fb-label="sendingLabel" data-en="Sending…" data-es="Enviando…"></span>
+  <span data-fb-label="previewPayloadLabel" data-en="Preview payload" data-es="Ver el envío"></span>
+  <span data-fb-label="selectLabel" data-en="Select to send" data-es="Seleccionar para enviar"></span>
+  <span data-fb-label="retryLabel" data-en="Retry" data-es="Reintentar"></span>
+  <span data-fb-label="eventsReceived" data-en="events_received" data-es="events_received"></span>
+  <span data-fb-label="fbtraceId" data-en="fbtrace_id" data-es="fbtrace_id"></span>
+  <span data-fb-label="modeSaved" data-en="Sending mode saved." data-es="Modo de envío guardado."></span>
+  <span data-fb-label="modeError" data-en="The sending mode did not save. Try again." data-es="El modo de envío no se guardó. Inténtalo otra vez."></span>
+  <span data-fb-label="settingsSaved" data-en="Settings saved." data-es="Ajustes guardados."></span>
+  <span data-fb-label="settingsError" data-en="Settings did not save. Try again." data-es="Los ajustes no se guardaron. Inténtalo otra vez."></span>
+  <span data-fb-label="testSuccess" data-en="Test event received." data-es="Evento de prueba recibido."></span>
+  <span data-fb-label="testError" data-en="The test event did not go through." data-es="El evento de prueba no pasó."></span>
+  <span data-fb-label="sendSuccess" data-en="Sent to Meta." data-es="Enviado a Meta."></span>
+  <span data-fb-label="sendSimulated" data-en="Simulated in preview. Nothing was sent to Meta." data-es="Simulado en la vista previa. No se envió nada a Meta."></span>
+  <span data-fb-label="sendFailed" data-en="Sending did not finish. Check the results below and try again." data-es="El envío no terminó. Revisa los resultados abajo e inténtalo otra vez."></span>
+  <span data-fb-label="confirmSend" data-en="Send this customer to Meta now?" data-es="¿Enviar este cliente a Meta ahora?"></span>
+  <span data-fb-label="confirmBulk" data-en="Send the selected customers to Meta now?" data-es="¿Enviar los clientes seleccionados a Meta ahora?"></span>
+  <span data-fb-label="confirmRetry" data-en="Send this event to Meta again?" data-es="¿Enviar este evento a Meta otra vez?"></span>
+  <span data-fb-label="payloadError" data-en="The payload preview did not load." data-es="La vista previa del envío no cargó."></span>
+  <span data-fb-label="paramYes" data-en="Yes" data-es="Sí"></span>
+  <span data-fb-label="paramNo" data-en="No" data-es="No"></span>
+  <span data-fb-label="selectedLabel" data-en="selected" data-es="seleccionados"></span>
+  <span data-fb-label="rawLabel" data-en="Raw value" data-es="Valor original"></span>
+  <span data-fb-label="cleanedLabel" data-en="Cleaned value" data-es="Valor limpio"></span>
+  <span data-fb-label="hashedLabel" data-en="Hashed (first 16 characters)" data-es="Hash (primeros 16 caracteres)"></span>
+  <span data-fb-label="doneLabel" data-en="Done" data-es="Listo"></span>
+  <span data-fb-label="notDoneLabel" data-en="Not done yet" data-es="Aún no"></span>
+
+  <span data-fb-param="em" data-en="Email address, so Meta can match the person to an account." data-es="Dirección de correo, para que Meta pueda relacionar a la persona con su cuenta."></span>
+
+  <span data-fb-param="ph" data-en="Phone number, digits only." data-es="Número de teléfono, solo dígitos."></span>
+
+  <span data-fb-param="fn" data-en="First name." data-es="Primer nombre."></span>
+
+  <span data-fb-param="ln" data-en="Last name." data-es="Apellido."></span>
+
+  <span data-fb-param="ct" data-en="City." data-es="Ciudad."></span>
+
+  <span data-fb-param="st" data-en="State or province." data-es="Estado o provincia."></span>
+
+  <span data-fb-param="zp" data-en="ZIP or postal code." data-es="Código postal."></span>
+
+  <span data-fb-param="country" data-en="Country, such as US." data-es="País, como US."></span>
+
+  <span data-fb-param="external_id" data-en="Your own ID for this booking, the tracking code." data-es="Tu propio ID para esta reserva, el código de seguimiento."></span>
+
+  <span data-fb-param="client_ip_address" data-en="IP address seen by the server at booking time." data-es="Dirección IP que ve el servidor al momento de la reserva."></span>
+
+  <span data-fb-param="client_user_agent" data-en="Browser description sent by the visitor browser." data-es="Descripción del navegador que envía el navegador del visitante."></span>
+
+  <span data-fb-param="fbp" data-en="Meta browser ID stored in the visitor browser, when available." data-es="ID de navegador de Meta guardado en el navegador del visitante, cuando está disponible."></span>
+
+  <span data-fb-param="fbc" data-en="Meta click ID from a Facebook or Instagram ad click, when available." data-es="ID de clic de Meta de un anuncio de Facebook o Instagram, cuando está disponible."></span>
+
+
+  <span data-fb-step="pixel_created" data-en="Create a Pixel in Meta Events Manager" data-es="Crea un píxel en Meta Events Manager"></span>
+
+  <span data-fb-step="pixel_id_copied" data-en="Copy the Pixel ID here" data-es="Copia aquí el Pixel ID"></span>
+
+  <span data-fb-step="token_added" data-en="Generate a Conversions API token and add META_CAPI_TOKEN in Vercel" data-es="Genera un token de Conversions API y agrega META_CAPI_TOKEN en Vercel"></span>
+
+  <span data-fb-step="test_code" data-en="Open Test Events and enter the test code" data-es="Abre Eventos de prueba e ingresa el código de prueba"></span>
+
+  <span data-fb-step="test_event_sent" data-en="Send a test event" data-es="Envía un evento de prueba"></span>
+
+  <span data-fb-step="domain_verified" data-en="Verify the domain" data-es="Verificar el dominio"></span>
+
+  <span data-fb-step="consent_banner_live" data-en="Confirm the consent banner and privacy page are live" data-es="Confirma que el banner de consentimiento y la página de privacidad estén en vivo"></span>
+
+
+  <span data-fb-pipeline-field="email" data-en="Email" data-es="Correo"></span>
+
+  <span data-fb-pipeline-field="phone" data-en="Phone" data-es="Teléfono"></span>
+
+  <span data-fb-pipeline-field="name" data-en="Name" data-es="Nombre"></span>
+
+  <span data-fb-pipeline-field="city" data-en="City" data-es="Ciudad"></span>
+
+  <span data-fb-pipeline-field="state" data-en="State" data-es="Estado"></span>
+
+  <span data-fb-pipeline-field="zip" data-en="ZIP code" data-es="Código postal"></span>
+
+  <span data-fb-pipeline-field="country" data-en="Country" data-es="País"></span>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+
+<script src="/js/preview-facebook.js" defer></script>
+
+<script src="/js/preview-store.js" defer></script>
+<script src="/js/admin-data.js" defer></script>
+<script src="/js/admin.js" defer></script>
+
+
+<script src="/js/admin-facebook.js" defer></script>
+
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
+<!-- Admin pages load no GSAP, Swiper or main.js. -->
+</body>
+</html>

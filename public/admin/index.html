@@ -583,11 +583,10 @@
             </a>
           </li>
           <li>
-            <span class="menu-disabled">
+            <a class="min-h-12" href="/admin/facebook.html" @click="navOpen = false">
               <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span data-en="Facebook" data-es="Facebook">Facebook</span>
-              <span class="badge badge-ghost badge-sm" data-en="Coming next" data-es="Próximamente">Coming next</span>
-            </span>
+            </a>
           </li>
           <li>
             <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false">
@@ -873,9 +872,11 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" defer></script>
+
 <script src="/js/preview-store.js" defer></script>
 <script src="/js/admin-data.js" defer></script>
 <script src="/js/admin.js" defer></script>
+
 
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" defer></script>
 <!-- Admin pages load no GSAP, Swiper or main.js. -->
