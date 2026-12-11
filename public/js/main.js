@@ -207,7 +207,7 @@
           });
         },
 
-        /* Keep the docked circle off a visible submit or WhatsApp button. */
+        /* Keep the docked circle off a visible submit/WhatsApp button or quote card. */
         _avoidForms: function () {
           if (this.open || !this.$refs.circle) {
             this.blocked = false;
@@ -215,7 +215,7 @@
           }
           var r = this.$refs.circle.getBoundingClientRect();
           var hit = false;
-          document.querySelectorAll('form button[type="submit"], form input[type="submit"], a[href*="wa.me"]').forEach(function (el) {
+          document.querySelectorAll('form button[type="submit"], form input[type="submit"], a[href*="wa.me"], .quote-card, footer').forEach(function (el) {
             var style = window.getComputedStyle(el);
             if (style.display === 'none' || style.visibility === 'hidden') return;
             var b = el.getBoundingClientRect();

@@ -217,12 +217,12 @@
             <h2 data-en="History" data-es="Historial">History</h2>
             <ol class="tracking-timeline">
               <template x-for="(ev, i) in (tracking.result ? tracking.result.timeline : [])" :key="i">
-                <li class="tracking-event">
-                  <span class="tracking-event-dot" aria-hidden="true"></span>
-                  <span class="tracking-event-body">
-                    <span class="tracking-event-status" x-text="trackingStatusById(ev.status)"></span>
-                    <span class="tracking-event-time" x-text="trackingFormatDate(ev.at)"></span>
-                    <span class="tracking-event-note" x-show="ev.note" x-text="ev.note"></span>
+                <li class="tracking-event min-w-0">
+                  <span class="tracking-event-dot shrink-0" aria-hidden="true"></span>
+                  <span class="tracking-event-body min-w-0">
+                    <span class="tracking-event-status min-w-0 break-words" x-text="trackingStatusById(ev.status)"></span>
+                    <span class="tracking-event-time shrink-0 whitespace-nowrap" x-text="trackingFormatDate(ev.at)"></span>
+                    <span class="tracking-event-note min-w-0 break-words whitespace-pre-wrap [overflow-wrap:anywhere]" x-show="trackingVisibleNote(ev)" x-text="trackingVisibleNote(ev)"></span>
                   </span>
                 </li>
               </template>
@@ -250,7 +250,7 @@
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer pb-[calc(env(safe-area-inset-bottom)+10rem)] sm:pb-24">
     <div class="wrap footer-top">
       <div class="footer-brand">
         <p class="footer-mark">
@@ -315,7 +315,7 @@
   </nav>
 
 
-<div id="preview-nudge" class="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-[90] sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-1/2 sm:w-[24rem] sm:-translate-y-1/2" x-data="previewNudge" x-show="enabled && !blockedByDialog" x-cloak data-preview-ui @keydown.escape.window="open && close()">
+<div id="preview-nudge" class="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-[90] sm:inset-x-auto sm:bottom-[calc(env(safe-area-inset-bottom)+84px)] sm:right-6 sm:top-auto sm:w-[24rem] sm:translate-y-0 lg:bottom-6" x-data="previewNudge" x-show="enabled && !blockedByDialog" x-cloak data-preview-ui @keydown.escape.window="open && close()">
   <button id="preview-nudge-toggle" type="button" x-ref="circle" x-show="!open"
     x-transition:enter="motion-safe:transition motion-safe:duration-200 motion-safe:ease-out"
     x-transition:enter-start="opacity-0 scale-75"
@@ -366,7 +366,7 @@
          max-w-[calc(100%-32px)]
          lg:left-6 lg:bottom-6 lg:inset-x-auto lg:translate-x-0 lg:max-w-[340px]">
   <h2 id="consent-title" class="font-display text-lg font-semibold leading-snug text-ink" data-en="We use simple analytics on this site" data-es="Usamos analítica sencilla en este sitio">We use simple analytics on this site</h2>
-  <p id="consent-body" class="mt-2 text-ink-soft" data-en="It helps us see which pages and links are useful, such as calls and WhatsApp messages. Nothing is sold and nothing identifies you." data-es="Nos ayuda a ver qué páginas y enlaces resultan útiles, como llamadas y mensajes de WhatsApp. No se vende nada y nada te identifica.">It helps us see which pages and links are useful, such as calls and WhatsApp messages. Nothing is sold and nothing identifies you.</p>
+  <p id="consent-body" class="mt-2 text-ink-soft" data-en="It helps us see which pages and links are useful. If you accept, we also load Google Tag Manager / Google Analytics and the Meta Pixel for measurement and advertising. If you decline, none of them load." data-es="Nos ayuda a ver qué páginas y enlaces son útiles. Si aceptas, también cargamos Google Tag Manager / Google Analytics y el Meta Pixel para medición y publicidad. Si rechazas, ninguno se carga.">It helps us see which pages and links are useful. If you accept, we also load Google Tag Manager / Google Analytics and the Meta Pixel for measurement and advertising. If you decline, none of them load.</p>
   <div class="mt-4 grid grid-cols-2 gap-3">
     <button type="button" data-consent-accept class="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line-strong px-4 text-sm font-medium text-ink hover:border-teal hover:text-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" data-en="Accept" data-es="Aceptar">Accept</button>
     <button type="button" data-consent-decline class="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line-strong px-4 text-sm font-medium text-ink hover:border-teal hover:text-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" data-en="Decline" data-es="Rechazar">Decline</button>

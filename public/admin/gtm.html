@@ -176,6 +176,10 @@
                 <dt class="text-base-content/60" data-en="API secret" data-es="Secreto de API">API secret</dt>
                 <dd class="pt-1 font-medium"><span class="font-mono">GTM_API_SECRET:</span> <span x-text="apiSecretIsSet() ? label('set') : label('notSet')"></span></dd>
               </div>
+              <div class="rounded-box border border-base-300 bg-base-100 p-3 sm:col-span-2">
+                <dt class="text-base-content/60" data-en="Server forwarding" data-es="Reenvío del servidor">Server forwarding</dt>
+                <dd class="pt-1 font-medium" x-text="settings.server_forward ? label('on') : label('off')"></dd>
+              </div>
             </dl>
 
             <div class="space-y-2">
@@ -231,6 +235,16 @@
               <span class="pt-1.5 text-sm text-error" role="alert" x-show="formErrors.measurement_id" x-cloak x-text="label(formErrors.measurement_id)"></span>
             </label>
 
+            <div class="rounded-box border border-base-300 bg-base-100 p-3">
+              <label class="flex min-h-12 cursor-pointer items-start gap-3">
+                <input id="gtm-server-forward" type="checkbox" class="toggle toggle-primary mt-0.5 shrink-0" x-model="form.server_forward">
+                <span class="min-w-0">
+                  <span class="block text-sm font-medium" data-en="Forward events from the server" data-es="Reenviar eventos desde el servidor">Forward events from the server</span>
+                  <span class="mt-1 block text-sm leading-relaxed text-base-content/60" data-en="Turn this on only when your GTM container does not already send the same events to GA4. If both send them, events are counted twice." data-es="Actívalo solo cuando tu contenedor de GTM no envíe ya los mismos eventos a GA4. Si ambos los envían, los eventos se cuentan dos veces.">Turn this on only when your GTM container does not already send the same events to GA4. If both send them, events are counted twice.</span>
+                </span>
+              </label>
+            </div>
+
             <p class="alert text-sm" :class="settingsMessageError ? 'alert-error' : 'alert-success'" x-show="settingsMessage" x-cloak role="status" x-text="settingsMessage"></p>
 
             <button type="submit" class="btn btn-primary min-h-12 sm:self-start sm:px-8" :disabled="savingSettings">
@@ -261,7 +275,7 @@
         <div class="card-body gap-3 p-3 sm:p-4">
           <h2 class="font-display text-base font-semibold" data-en="How it works" data-es="Cómo funciona">How it works</h2>
           <p class="text-sm leading-relaxed text-base-content/70" data-en="The browser container loads only after a visitor accepts analytics, and never when the browser sends Global Privacy Control (GPC) or Do Not Track. With GPC or DNT, analytics stays off." data-es="El contenedor del navegador solo carga después de que el visitante acepta la analítica, y nunca cuando el navegador envía Global Privacy Control (GPC) o Do Not Track. Con GPC o DNT, la analítica permanece desactivada.">The browser container loads only after a visitor accepts analytics, and never when the browser sends Global Privacy Control (GPC) or Do Not Track. With GPC or DNT, analytics stays off.</p>
-          <p class="text-sm leading-relaxed text-base-content/70" data-en="Every accepted analytics event is also forwarded from the server to the GA4 Measurement Protocol: through your GTM server container when a server URL is set, or directly to google-analytics.com when it is not. That way, adblocked browser tags still deliver." data-es="Cada evento de analítica aceptado también se reenvía desde el servidor al Measurement Protocol de GA4: a través de tu contenedor del servidor de GTM cuando hay una URL del servidor, o directo a google-analytics.com cuando no la hay. Así, las etiquetas bloqueadas en el navegador igual llegan.">Every accepted analytics event is also forwarded from the server to the GA4 Measurement Protocol: through your GTM server container when a server URL is set, or directly to google-analytics.com when it is not. That way, adblocked browser tags still deliver.</p>
+          <p class="text-sm leading-relaxed text-base-content/70" data-en="If server forwarding is on, accepted analytics events are also sent from the server to GA4 (through your GTM server container when a server URL is set, or directly to google-analytics.com when it is not). Turn it on only when your GTM container does not already send the same events to GA4, or events will be counted twice." data-es="Si el reenvío del servidor está activado, los eventos de analítica aceptados también se envían desde el servidor a GA4 (a través de tu contenedor del servidor de GTM cuando hay una URL del servidor, o directo a google-analytics.com cuando no la hay). Actívalo solo cuando tu contenedor de GTM no envíe ya los mismos eventos a GA4, o los eventos se contarán dos veces.">If server forwarding is on, accepted analytics events are also sent from the server to GA4 (through your GTM server container when a server URL is set, or directly to google-analytics.com when it is not). Turn it on only when your GTM container does not already send the same events to GA4, or events will be counted twice.</p>
           <p class="text-sm leading-relaxed text-base-content/70" data-en="No full IP address or user agent is forwarded with these events." data-es="No se reenvía la dirección IP completa ni el user agent con estos eventos.">No full IP address or user agent is forwarded with these events.</p>
         </div>
       </section>
@@ -352,6 +366,8 @@
 <div class="admin-labels-data" hidden aria-hidden="true">
   <span data-gtm-label="set" data-en="set" data-es="configurado"></span>
   <span data-gtm-label="notSet" data-en="not set" data-es="sin configurar"></span>
+  <span data-gtm-label="on" data-en="On" data-es="Activado"></span>
+  <span data-gtm-label="off" data-en="Off" data-es="Desactivado"></span>
   <span data-gtm-label="settingsSaved" data-en="Settings saved." data-es="Ajustes guardados."></span>
   <span data-gtm-label="settingsError" data-en="Settings did not save. Try again." data-es="Los ajustes no se guardaron. Inténtalo otra vez."></span>
   <span data-gtm-label="invalidContainer" data-en="Use a Container ID like GTM-XXXXXXX, or leave it empty." data-es="Usa un ID de contenedor como GTM-XXXXXXX, o déjalo vacío."></span>
