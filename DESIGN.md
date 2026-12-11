@@ -305,6 +305,43 @@ with a Demo note.
 `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`); no CSP because
 the site depends on the Tailwind Play CDN, Alpine, GSAP, GLightbox and the OpenStreetMap iframe.
 
+## Preview dashboard and demo popups
+
+The admin has a client-only preview mode for people who want to see the dashboard
+without a server account. It is not a demo login: no demo credentials exist on the
+API, and the real admin login and live data path are unchanged.
+
+A mode flag in `sessionStorage` puts the admin in preview, so a new visit still
+lands on the login page, while the preview data lives in `localStorage` under
+`gs_preview_v1`. A first entry seeds 14 sample orders across every status, with
+random names, vehicles, services, dates around today, `GS-DEMO-` codes and timeline
+events. The store is versioned and split into sections (`orders`, then `analytics`,
+`facebook`, `settings`) so later screens can add data without a rewrite.
+
+Every admin data call goes through one adapter (`public/js/admin-data.js`) with two
+implementations: LIVE calls `/api/admin/*`, PREVIEW reads and writes the local store.
+The templates and Alpine code are shared. Preview never calls an admin endpoint and
+never renders live data, even if a real admin cookie exists. Status moves, customer
+notes, internal notes and estimated dates behave like the server: a status change
+adds a timeline event, the other edits update the row.
+
+The preview is unmistakable: a top banner on every admin page, a PREVIEW badge in
+the header (daisyUI `badge-secondary`, distinct from the green LIVE badge), a
+welcome dialog once per session, and a portfolio link in the sidebar. Reset sample
+data reseeds the store; Sign in leaves preview. Password change says it is not
+available. Sign out in preview exits preview.
+
+The public site shows one dismissible, non-modal card after 60 seconds of
+accumulated visible time (sessionStorage, counted across pages, hidden-tab time
+excluded). It is suppressed for 24 hours after dismissal, never appears on admin
+pages, and waits while another dialog is open. On phones it is a bottom sheet above
+the sticky bar; on desktop it is a corner card. It never takes focus, Escape closes
+it, and reduced motion turns off the transition.
+
+Tracking codes that start with `GS-DEMO-` resolve from the same preview store, so a
+status changed in the preview dashboard shows on the tracking page in that browser.
+Real codes always go to the API and never read local storage.
+
 ## Admin pages
 
 `/admin/*.html` is staff-only and shares the brand but not the marketing layout. It is built from

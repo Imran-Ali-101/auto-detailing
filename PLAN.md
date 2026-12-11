@@ -288,6 +288,17 @@ Dark theme and analytics. The token layer keeps a slot for dark mode.
 
 - Static site moved to public/ so Vercel serves it from the CDN and only /api/* reaches FastAPI; local dev serves public/ too (scripts/dev.py).
 
+### Done (preview dashboard)
+
+- Client-side preview for the admin, replacing the earlier server-side demo login plan. The API keeps no demo credentials.
+- `preview` block in `data/site.js`: `enabled` (default true), `portfolioUrl`, `idleMs`.
+- One admin data adapter with LIVE (`/api/admin/*`) and PREVIEW (`gs_preview_v1` localStorage) implementations; all admin pages share the same UI code.
+- Versioned preview store with separate sections, seeded with 14 sample orders across every status, timeline events and GS-DEMO codes. Status moves, notes and estimated dates follow the server's event rules.
+- Preview banner, PREVIEW badge, welcome dialog, sidebar portfolio link, reset and sign-in actions on every admin page. Password change is unavailable in preview; sign out exits preview.
+- Tracking resolves GS-DEMO codes from the preview store in the same browser. Real codes never read local storage.
+- Public preview card after 60s of visible time, once per session and suppressed for 24h after dismissal, with no focus steal, Escape to close, reduced-motion support and no admin-page display.
+- Playwright coverage at 390 and 1280 for preview entry, seeded orders, persistence, reset, tracking, the welcome dialog, the 60-second card via the clock API, zero admin API calls and `preview.enabled=false`.
+
 ### Known issues
 
 - Tailwind Play CDN prints its production warning. Expected for this static template; a compiled
