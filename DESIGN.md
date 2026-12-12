@@ -195,8 +195,24 @@ slide flex column. Every review is labelled "Sample review". No invented rating 
 ## Service area
 
 Chips for Tampa, South Tampa, Hyde Park, Westchase, Brandon. A plain line about mobile service.
-A lazy-loaded OpenStreetMap iframe of the Tampa area — no API key needed, with a quiet
-"Open in Google Maps" text link below it.
+
+## Google Maps on public pages (home service area + contact)
+
+- The OpenStreetMap iframe is replaced by a click-to-load Google Maps placeholder.
+- The map loads **automatically only when the consent banner was accepted** (and never when Global
+  Privacy Control or Do Not Track is set). Otherwise it loads after an explicit **Load map** button
+  click.
+- The embed `src` lives in `data/site.js` as `map.embedUrl` (Google Maps → Share → Embed a map →
+  copy src). An empty value means an address-only card with no iframe.
+- The placeholder card shows the address and a **Load map** button. One line of body text reads:
+  *"Loading the map shares data with Google"*.
+- The iframe is lazy-loaded, has a proper `title` attribute, and uses a responsive aspect-ratio
+  container. The **"Open in Google Maps"** link
+  (`https://www.google.com/maps/search/?api=1&query=<address>`) stays rendered under the iframe.
+- **privacy.html** states that Google Maps shares data with Google and only loads after consent or
+  an explicit click.
+- The admin Analytics Leaflet/OpenStreetMap map is **unchanged** — this replacement applies only to
+  the public-facing home and contact pages.
 
 A quiet "Already booked? Track your car" strip sits just before the FAQ: a plain GET form that
 submits to `tracking.html?code=`.
@@ -242,6 +258,14 @@ honest status line. It does not send anything: a valid submit opens WhatsApp wit
 message filled in, and a mailto link offers the same message by email. No success message is shown
 for a send that never happened. The form section carries enough bottom padding that the fixed
 mobile bar never sits on the submit button.
+
+## Contact form actions
+
+- The primary **Send message** button is full-width on phones, spanning the full width of the form.
+- The two quiet secondary links (WhatsApp prefill and mailto) each sit on their own row underneath
+  the input area, so they are never overlapped by the docked preview circle or other elements.
+- The docked 48px teal preview circle (bottom-right) never covers the form buttons or the quiet
+  links — it maintains clear space below the fixed mobile bar and above the footer.
 
 ## Booking page
 
@@ -401,6 +425,47 @@ to CSS variables), daisyUI, the brand tokens and the admin script. They do not l
 theme variables, plus the one `[x-cloak]` rule Alpine needs. Everything else is a daisyUI component
 or a Tailwind utility. Status chips stay calm: neutral for early and late states, teal for active
 work, copper for ready, and a muted red only for cancelled; a small copper dot marks a new card.
+
+## Active state everywhere
+
+- **Links**: `aria-current="page"` when the link represents the current page. Styling is driven by
+  Tailwind `aria-current` variants so assistive tech and visual appearance always agree.
+- **Tabs** (nav pills, in-page tab groups): `role="tab"` + `aria-selected`. The selected tab gets a
+  filled background, semibold text and an underline with at least 4.5:1 contrast against the page
+  background. The unselected tabs remain neutral.
+- **Filters / toggles**: `aria-pressed` toggles state. Styling is driven by Tailwind `aria-pressed`
+  variants — the pressed/on state receives the same teal tint, text and icon treatment as other
+  active states.
+- **Admin drawer / rail / sidebar**: The admin has an exact pathname route map. The known items are
+  `messages`, `orders`, `analytics`, `facebook`, `gtm`, `settings`. Unknown paths = none — never a
+  default. Exactly one item is current at all times, set in the drawer, rail and full sidebar based on
+  the current route. Active style: 10% teal tint on background, teal text and icon, semibold font, and
+  a 3px teal inset bar on the left edge. The phone drawer scrolls the active item into view.
+- **In-page tab groups** (Facebook tabs, Analytics range switcher, message filters, EN/ES language
+  toggle): one selected tab is indicated with a filled background, semibold text and an underline.
+  Contrast ratio meets at least 4.5:1.
+- **Public header** (desktop): the current-page link gets a teal underline.
+- **Public header** (mobile menu): the current page gets a left teal bar and bold text.
+- **Footer**: stays neutral — no active styling.
+
+## Google Maps on public pages (home service area + contact)
+
+- The OpenStreetMap iframe is replaced by a click-to-load Google Maps placeholder.
+- The map loads **automatically only when the consent banner was accepted** (and never when Global
+  Privacy Control or Do Not Track is set). Otherwise it loads after an explicit **Load map** button
+  click.
+- The embed `src` lives in `data/site.js` as `map.embedUrl` (Google Maps → Share → Embed a map →
+  copy src). An empty value means an address-only card with no iframe.
+- The placeholder card shows the address and a **Load map** button. One line of body text reads:
+  *"Loading the map shares data with Google"*.
+- The iframe is lazy-loaded, has a proper `title` attribute, and uses a responsive aspect-ratio
+  container. The **"Open in Google Maps"** link
+  (`https://www.google.com/maps/search/?api=1&query=<address>`) stays rendered under the iframe.
+- **privacy.html** states that Google Maps shares data with Google and only loads after consent or
+  an explicit click.
+- The admin Analytics Leaflet/OpenStreetMap map is **unchanged** — this replacement applies only to
+  the public-facing home and contact pages.
+
 The Orders board is columns of cards from 1024px and a card list with a scrolling status tab row
 below that. The header badge reads `/api/health`, and the login card says plainly when admin is not
 configured.

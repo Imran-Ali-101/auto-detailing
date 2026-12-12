@@ -150,6 +150,10 @@ own before/after work. Replace them with the shop's real detail photos when thos
   correct bounds.
 - /api/health reports booleans for the analytics_events, facebook_events and settings tables and for
   ANALYTICS_SALT, CRON_SECRET, META_CAPI_TOKEN and GTM_API_SECRET (set or not set, never values).
+- Active states verified: links have `aria-current="page"`, tabs have `role="tab"` +
+  `aria-selected`, filters/toggles have `aria-pressed`; styling driven by the same attribute so
+  assistive tech and visual appearance always agree (especially admin drawer current item, in-page
+  tab groups, and public header current-page styling).
 
 ## 5. Deploy
 
@@ -175,6 +179,24 @@ Add these env var names in Vercel project settings (names only, never values):
 Without the Supabase pair the API runs in demo mode: `POST /api/bookings`
 returns a sample tracking code with `demo: true`, nothing is written, and the tracking page offers
 sample codes as chips.
+
+## Google Maps embed per shop
+
+The Google Maps embed URL and address are configured in `data/site.js` under `map.embedUrl` and
+`map.address`.
+
+1. **Copy the embed src** — Go to Google Maps, find the shop's address, click **Share** → **Embed a
+   map**, and copy the `<iframe src="...">` URL. Paste it into `data/site.js` as
+   `map.embedUrl`. If the shop has no map yet, leave the field empty — an address-only card will
+   appear instead of an iframe.
+2. **Update the address used by the search link** — the "Open in Google Maps" link uses the same
+   address string. Ensure `map.address` in `data/site.js` matches the city/state used for the embed
+   so the link (`https://www.google.com/maps/search/?api=1&query=<address>`) resolves correctly.
+3. **Privacy note** — `privacy.html` must state that Google Maps shares data with Google and only
+   loads after consent or an explicit click. The consent banner and `privacy.html` copy live in
+   `data/site.js` under `pages.privacy.*`. Review the EN/ES copy with a lawyer before launch; the
+   default sample text states that Accept also allows Google Tag Manager / Google Analytics and Meta
+   measurement / advertising, and that Decline loads none of them.
 
 ## Facebook Pixel setup per shop
 
