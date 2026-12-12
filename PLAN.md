@@ -390,6 +390,23 @@ Dark theme. The token layer keeps a slot for dark mode. Analytics (first-party c
   (no .drawer-open rule, implemented with Tailwind utilities), tinted alert/toast rows, small-screen
   Facebook modal fixes, preview banner with info toggle, and horizontal order-dialog timeline rows.
 
+
+
+### Done (maps and layout)
+
+- Google Maps embed now loads automatically with the page (lazy iframe); the 'Load map' button,
+  click-to-load placeholder and 'Open in Google Maps' text link are gone; the address card stays.
+  The iframe src is data/site.js map.embedUrl. Privacy: the page map is provided by Google Maps and
+  loads when the page opens, while analytics, Facebook/Meta and Google Tag Manager stay strictly
+  behind consent (Decline loads none of those). The floating preview circle's overlap guard covers
+  the map/address card.
+- Before/after slider: from 1024px up the frame is constrained to max width ~900px, 16:9, max
+  height ~65vh so frame + caption + link fit on one screen; phones stay 4:3 full width. Same slider
+  on gallery.html. Updated the Before/after paragraph to reflect the new constraint.
+- HOME nav: a Home item now sits above Services in the desktop nav and mobile menu (EN Home / ES
+  Inicio), and gets aria-current on the home page.
+- ADMIN nav: menu items are vertically centered (icon, label and badge share the row centre).
+
 ### Known issues
 
 - Tailwind Play CDN prints its production warning. Expected for this static template; a compiled

@@ -128,8 +128,7 @@ cleanly at 390px in both languages.
 
 ## Before / after
 
-One wide frame sits between "How we work" and the detail strip: 4:3 on phones, about 16:9 from
-720px up. It uses the pinned `img-comparison-slider`, not a hand-built slider. The frame has a 1px
+One wide frame sits between "How we work" and the detail strip: 4:3 on phones to max width ~900px and max height ~65vh from 1024px up. At 1280x720 the 65vh cap wins (900x468), at 1440x900 the 65vh cap wins (900x506). Same slider on gallery.html. On phones the frame is full width 4:3. It uses the pinned `img-comparison-slider`, not a hand-built slider. The frame has a 1px
 `--line-strong` hairline border. The divider is a 2px paper line, the handle is a 44px paper disc
 with two teal chevrons, and the Before and After tags are sentence case in the top corners. No
 gradients, no uppercase labels.
@@ -198,21 +197,16 @@ Chips for Tampa, South Tampa, Hyde Park, Westchase, Brandon. A plain line about 
 
 ## Google Maps on public pages (home service area + contact)
 
-- The OpenStreetMap iframe is replaced by a click-to-load Google Maps placeholder.
-- The map loads **automatically only when the consent banner was accepted** (and never when Global
-  Privacy Control or Do Not Track is set). Otherwise it loads after an explicit **Load map** button
-  click.
-- The embed `src` lives in `data/site.js` as `map.embedUrl` (Google Maps → Share → Embed a map →
-  copy src). An empty value means an address-only card with no iframe.
-- The placeholder card shows the address and a **Load map** button. One line of body text reads:
-  *"Loading the map shares data with Google"*.
-- The iframe is lazy-loaded, has a proper `title` attribute, and uses a responsive aspect-ratio
-  container. The **"Open in Google Maps"** link
-  (`https://www.google.com/maps/search/?api=1&query=<address>`) stays rendered under the iframe.
-- **privacy.html** states that Google Maps shares data with Google and only loads after consent or
-  an explicit click.
-- The admin Analytics Leaflet/OpenStreetMap map is **unchanged** — this replacement applies only to
-  the public-facing home and contact pages.
+- The public map is Google Maps, loaded automatically with the page (lazy iframe). The embed
+  `src` lives in `data/site.js` as `map.embedUrl` (Google Maps → Share → Embed a map → copy src).
+  An empty value means an address-only card with no iframe.
+- The address card stays visible. The "Open in Google Maps" text link has been removed from the
+  public pages; only the address card remains. (Google's own "Open in Maps" control inside the
+  embed is Google's, not ours.)
+- `privacy.html` and the consent banner (EN/ES) now state that the page map is provided by Google
+  Maps and loads when the page opens, while analytics, Facebook/Meta and Google Tag Manager stay
+  strictly behind consent (Decline loads none of those).
+- The floating preview circle's overlap guard covers the map/address card.
 
 A quiet "Already booked? Track your car" strip sits just before the FAQ: a plain GET form that
 submits to `tracking.html?code=`.
@@ -248,7 +242,7 @@ note: the quiet line under the before/after frame. The intro has none.
 ## Contact page
 
 Contact cards for address, hours, tap-to-call, WhatsApp and email, the service-area chips and the
-same lazy OpenStreetMap embed as the home page, with its single attribution and "Open in Google
+same lazy Google Maps embed as the home page, with its single attribution and "Open in Google
 Maps" link. Hours are a two-column grid: the day column keeps an 84px minimum with a 12px gap, so
 the times line up in EN and ES. The rule is more specific than `.contact-card p`, which otherwise
 breaks the rows apart.
@@ -336,7 +330,7 @@ tables/fields that wrap at 390px.
 
 `vercel.json` exists for security headers only (`X-Content-Type-Options: nosniff`,
 `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`); no CSP because
-the site depends on the Tailwind Play CDN, Alpine, GSAP, GLightbox and the OpenStreetMap iframe.
+the site depends on the Tailwind Play CDN, Alpine, GSAP, GLightbox and the Google Maps embed.
 
 ## Preview dashboard and demo popups
 
@@ -400,7 +394,7 @@ EN/ES, the PREVIEW, LIVE or DEMO badge and the 30-second refresh.
   a ~256px full sidebar with icon+label, LIVE/PREVIEW badge, user email, language toggle and sign out.
   A desktop collapse/expand toggle is remembered in `localStorage` under `gs_admin_nav_collapsed`
   (default expanded). The sidebar is sticky/fixed and the content scrolls on its own, with no
-  horizontal page scroll.
+  horizontal page scroll. Menu items are vertically centered (icon, label and badge share the row centre).
 - **daisyUI drawer caveat:** the prebuilt daisyUI styled.css used here has no `.drawer-open` rule
   (it is a Tailwind-plugin feature), so the persistent layout is implemented with Tailwind
   utilities (`md:!flex`, `md:!sticky`, `transform-none`, order and width utilities). Note this so a
@@ -446,25 +440,8 @@ work, copper for ready, and a muted red only for cancelled; a small copper dot m
   Contrast ratio meets at least 4.5:1.
 - **Public header** (desktop): the current-page link gets a teal underline.
 - **Public header** (mobile menu): the current page gets a left teal bar and bold text.
+- **Home link**: `aria-current="page"` on the home page. The Home item sits above Services in the desktop nav and mobile menu (EN Home / ES Inicio).
 - **Footer**: stays neutral — no active styling.
-
-## Google Maps on public pages (home service area + contact)
-
-- The OpenStreetMap iframe is replaced by a click-to-load Google Maps placeholder.
-- The map loads **automatically only when the consent banner was accepted** (and never when Global
-  Privacy Control or Do Not Track is set). Otherwise it loads after an explicit **Load map** button
-  click.
-- The embed `src` lives in `data/site.js` as `map.embedUrl` (Google Maps → Share → Embed a map →
-  copy src). An empty value means an address-only card with no iframe.
-- The placeholder card shows the address and a **Load map** button. One line of body text reads:
-  *"Loading the map shares data with Google"*.
-- The iframe is lazy-loaded, has a proper `title` attribute, and uses a responsive aspect-ratio
-  container. The **"Open in Google Maps"** link
-  (`https://www.google.com/maps/search/?api=1&query=<address>`) stays rendered under the iframe.
-- **privacy.html** states that Google Maps shares data with Google and only loads after consent or
-  an explicit click.
-- The admin Analytics Leaflet/OpenStreetMap map is **unchanged** — this replacement applies only to
-  the public-facing home and contact pages.
 
 The Orders board is columns of cards from 1024px and a card list with a scrolling status tab row
 below that. The header badge reads `/api/health`, and the login card says plainly when admin is not

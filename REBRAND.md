@@ -188,15 +188,20 @@ The Google Maps embed URL and address are configured in `data/site.js` under `ma
 1. **Copy the embed src** — Go to Google Maps, find the shop's address, click **Share** → **Embed a
    map**, and copy the `<iframe src="...">` URL. Paste it into `data/site.js` as
    `map.embedUrl`. If the shop has no map yet, leave the field empty — an address-only card will
-   appear instead of an iframe.
+   appear instead of an iframe. The map loads on page open (lazy iframe).
 2. **Update the address used by the search link** — the "Open in Google Maps" link uses the same
    address string. Ensure `map.address` in `data/site.js` matches the city/state used for the embed
    so the link (`https://www.google.com/maps/search/?api=1&query=<address>`) resolves correctly.
-3. **Privacy note** — `privacy.html` must state that Google Maps shares data with Google and only
-   loads after consent or an explicit click. The consent banner and `privacy.html` copy live in
+3. **Privacy note** — `privacy.html` now states that the Google Maps map shares data with Google
+   and loads on page open, while analytics, Facebook/Meta and Google Tag Manager stay strictly
+   behind consent (Decline loads none of those). The consent banner and `privacy.html` copy live in
    `data/site.js` under `pages.privacy.*`. Review the EN/ES copy with a lawyer before launch; the
    default sample text states that Accept also allows Google Tag Manager / Google Analytics and Meta
    measurement / advertising, and that Decline loads none of them.
+
+The Home nav entry (EN Home / ES Inicio) needs no rebrand step — the labels are plain strings
+in the site nav array in `data/site.js` (EN "Home" / ES "Inicio"), and the `aria-current="page"`
+state is driven by the home page route.
 
 ## Facebook Pixel setup per shop
 
