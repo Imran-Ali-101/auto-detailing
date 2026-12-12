@@ -1814,6 +1814,11 @@ const site = {
     "language": "Language",
     "nav": [
       {
+        "href": "index.html",
+        "en": "Home",
+        "es": "Inicio"
+      },
+      {
         "href": "services.html",
         "en": "Services",
         "es": "Servicios"
