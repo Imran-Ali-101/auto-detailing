@@ -3,14 +3,9 @@
           <div class="aspect-video w-full">
             <iframe class="h-full w-full border-0" src="{{map.embedUrl}}" title="{{map.title.en}}" data-title-en="{{map.title.en}}" data-title-es="{{map.title.es}}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
           </div>
-          <div class="border-t border-line p-5 sm:p-7">
-            <p class="font-display text-[1.0625rem] font-medium tracking-[-0.01em] text-ink sm:text-[1.125rem]">{{address.line1}}</p>
-            <p class="mt-1 text-sm text-ink-soft">{{address.line2}}</p>
-          </div>
-          {{else}}
-          <div class="p-5 sm:p-7">
-            <p class="font-display text-[1.0625rem] font-medium tracking-[-0.01em] text-ink sm:text-[1.125rem]">{{address.line1}}</p>
-            <p class="mt-1 text-sm text-ink-soft">{{address.line2}}</p>
-          </div>
           {{/if}}
+          <div class="p-5 sm:p-7{{#if map.embedUrl}} border-t border-line{{/if}}">
+            <p class="font-display text-[1.0625rem] font-medium tracking-[-0.01em] text-ink sm:text-[1.125rem]">{{address.line1}}</p>
+            <p class="mt-1 text-sm text-ink-soft">{{address.line2}}</p>
+          </div>
         </div>
