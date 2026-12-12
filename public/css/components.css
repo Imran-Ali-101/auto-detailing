@@ -1397,7 +1397,7 @@
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   overflow: hidden;
-  background: var(--line);
+  background: var(--surface);
 }
 
 .area-map {
@@ -1405,16 +1405,6 @@
   width: 100%;
   height: clamp(280px, 35vw, 420px);
   border: 0;
-}
-
-.map-open {
-  display: inline-block;
-  margin-top: var(--sp-3);
-}
-
-.map-link {
-  color: inherit;
-  border-bottom: 1px solid currentColor;
 }
 
 /* ---------- FAQ ---------- */
@@ -1574,6 +1564,12 @@
 
 .compare-figure {
   margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .compare-slider {
+    width: min(100%, 900px, calc(65vh * 16 / 9));
+  }
 }
 
 .compare-slider {
