@@ -171,17 +171,17 @@
             </button>
           </div>
 
-          <div class="tabs tabs-boxed w-full overflow-x-auto" role="group" data-aria-en="Date range" data-aria-es="Rango de fechas" aria-label="Date range">
-            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filters.range === '7d' ? 'tab-active' : ''" @click="setRange('7d')" :aria-pressed="filters.range === '7d'">
+          <div class="tabs tabs-boxed w-full overflow-x-auto" role="tablist" data-aria-en="Date range" data-aria-es="Rango de fechas" aria-label="Date range">
+            <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap aria-[selected=true]:font-semibold aria-[selected=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="filters.range === '7d' ? 'tab-active' : ''" @click="setRange('7d')" :aria-selected="filters.range === '7d'">
               <span data-en="7 days" data-es="7 días">7 days</span>
             </button>
-            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filters.range === '30d' ? 'tab-active' : ''" @click="setRange('30d')" :aria-pressed="filters.range === '30d'">
+            <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap aria-[selected=true]:font-semibold aria-[selected=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="filters.range === '30d' ? 'tab-active' : ''" @click="setRange('30d')" :aria-selected="filters.range === '30d'">
               <span data-en="30 days" data-es="30 días">30 days</span>
             </button>
-            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filters.range === '6m' ? 'tab-active' : ''" @click="setRange('6m')" :aria-pressed="filters.range === '6m'">
+            <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap aria-[selected=true]:font-semibold aria-[selected=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="filters.range === '6m' ? 'tab-active' : ''" @click="setRange('6m')" :aria-selected="filters.range === '6m'">
               <span data-en="6 months" data-es="6 meses">6 months</span>
             </button>
-            <button type="button" class="tab min-h-12 whitespace-nowrap" :class="filters.range === 'custom' ? 'tab-active' : ''" @click="setRange('custom')" :aria-pressed="filters.range === 'custom'">
+            <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap aria-[selected=true]:font-semibold aria-[selected=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="filters.range === 'custom' ? 'tab-active' : ''" @click="setRange('custom')" :aria-selected="filters.range === 'custom'">
               <span data-en="Custom" data-es="Personalizado">Custom</span>
             </button>
           </div>
@@ -636,37 +636,37 @@
 
         <ul class="menu w-full flex-1 gap-1 p-3">
           <li>
-            <a class="min-h-12" href="/admin/messages.html" @click="navOpen = false" :title="lang === 'es' ? 'Mensajes' : 'Messages'" title="Messages">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/messages.html" @click="navOpen = false" :title="lang === 'es' ? 'Mensajes' : 'Messages'" title="Messages" :aria-current="_page === 'messages' ? 'page' : false">
               <i data-lucide="mail" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Messages" data-es="Mensajes">Messages</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? 'Órdenes' : 'Orders'" title="Orders">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? 'Órdenes' : 'Orders'" title="Orders" :aria-current="_page === 'orders' ? 'page' : false">
               <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Orders" data-es="Órdenes">Orders</span>
             </a>
           </li>
           <li>
-            <a class="menu-active min-h-12" href="/admin/analytics.html" aria-current="page" @click="navOpen = false" :title="lang === 'es' ? 'Analítica' : 'Analytics'" title="Analytics">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/analytics.html" @click="navOpen = false" :title="lang === 'es' ? 'Analítica' : 'Analytics'" title="Analytics" :aria-current="_page === 'analytics' ? 'page' : false">
               <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Analytics" data-es="Analítica">Analytics</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/facebook.html" @click="navOpen = false" :title="lang === 'es' ? 'Facebook Pixel' : 'Facebook Pixel'" title="Facebook Pixel">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/facebook.html" @click="navOpen = false" :title="lang === 'es' ? 'Facebook Pixel' : 'Facebook Pixel'" title="Facebook Pixel" :aria-current="_page === 'facebook' ? 'page' : false">
               <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Facebook Pixel" data-es="Facebook Pixel">Facebook Pixel</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/gtm.html" @click="navOpen = false" :title="lang === 'es' ? 'Google Tag Manager' : 'Google Tag Manager'" title="Google Tag Manager">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/gtm.html" @click="navOpen = false" :title="lang === 'es' ? 'Google Tag Manager' : 'Google Tag Manager'" title="Google Tag Manager" :aria-current="_page === 'gtm' ? 'page' : false">
               <i data-lucide="tag" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Google Tag Manager" data-es="Google Tag Manager">Google Tag Manager</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false" :title="lang === 'es' ? 'Ajustes' : 'Settings'" title="Settings">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/settings.html" @click="navOpen = false" :title="lang === 'es' ? 'Ajustes' : 'Settings'" title="Settings" :aria-current="_page === 'settings' ? 'page' : false">
               <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Settings" data-es="Ajustes">Settings</span>
             </a>
@@ -689,8 +689,8 @@
 
         <div class="space-y-3 border-t border-base-300 p-3">
           <div class="join md:hidden lg:flex" :class="navCollapsed ? 'lg:!hidden' : ''" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
-            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
-            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary font-semibold' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary font-semibold' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
           </div>
           <button type="button" class="btn btn-square btn-ghost hidden w-full md:flex lg:hidden" :class="navCollapsed ? 'lg:!flex' : ''" @click="setLang(lang === 'es' ? 'en' : 'es')" :aria-label="lang === 'es' ? 'Idioma' : 'Language'" aria-label="Language" title="Language">
             <i data-lucide="globe" class="h-[18px] w-[18px]" aria-hidden="true"></i>

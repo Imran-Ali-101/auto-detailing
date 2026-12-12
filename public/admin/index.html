@@ -194,46 +194,46 @@
             </div>
 
             <div class="admin-chips tabs tabs-boxed w-full overflow-x-auto lg:w-auto" role="group" :aria-label="lang === 'es' ? 'Filtrar por estado' : 'Filter by status'" aria-label="Filter by status">
-              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap" :class="orders.filters.status === '' ? 'is-on tab-active' : ''" @click="setStatusFilter('')">
+              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap aria-[pressed=true]:font-semibold aria-[pressed=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="orders.filters.status === '' ? 'is-on tab-active' : ''" :aria-pressed="orders.filters.status === ''" @click="setStatusFilter('')">
                 <span data-en="All" data-es="Todas">All</span>
               </button>
 
-              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap" :class="orders.filters.status === 'new' ? 'is-on tab-active' : ''" @click="setStatusFilter('new')">
+              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap aria-[pressed=true]:font-semibold aria-[pressed=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="orders.filters.status === 'new' ? 'is-on tab-active' : ''" :aria-pressed="orders.filters.status === 'new'" @click="setStatusFilter('new')">
                 <span data-en="Request received" data-es="Solicitud recibida">Request received</span>
                 <span class="badge badge-sm badge-ghost ml-1" x-text="orders.summary.counts['new'] || 0"></span>
               </button>
 
-              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap" :class="orders.filters.status === 'confirmed' ? 'is-on tab-active' : ''" @click="setStatusFilter('confirmed')">
+              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap aria-[pressed=true]:font-semibold aria-[pressed=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="orders.filters.status === 'confirmed' ? 'is-on tab-active' : ''" :aria-pressed="orders.filters.status === 'confirmed'" @click="setStatusFilter('confirmed')">
                 <span data-en="Confirmed" data-es="Confirmada">Confirmed</span>
                 <span class="badge badge-sm badge-ghost ml-1" x-text="orders.summary.counts['confirmed'] || 0"></span>
               </button>
 
-              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap" :class="orders.filters.status === 'checked_in' ? 'is-on tab-active' : ''" @click="setStatusFilter('checked_in')">
+              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap aria-[pressed=true]:font-semibold aria-[pressed=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="orders.filters.status === 'checked_in' ? 'is-on tab-active' : ''" :aria-pressed="orders.filters.status === 'checked_in'" @click="setStatusFilter('checked_in')">
                 <span data-en="Car arrived" data-es="Auto recibido">Car arrived</span>
                 <span class="badge badge-sm badge-ghost ml-1" x-text="orders.summary.counts['checked_in'] || 0"></span>
               </button>
 
-              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap" :class="orders.filters.status === 'in_progress' ? 'is-on tab-active' : ''" @click="setStatusFilter('in_progress')">
+              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap aria-[pressed=true]:font-semibold aria-[pressed=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="orders.filters.status === 'in_progress' ? 'is-on tab-active' : ''" :aria-pressed="orders.filters.status === 'in_progress'" @click="setStatusFilter('in_progress')">
                 <span data-en="In progress" data-es="En proceso">In progress</span>
                 <span class="badge badge-sm badge-ghost ml-1" x-text="orders.summary.counts['in_progress'] || 0"></span>
               </button>
 
-              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap" :class="orders.filters.status === 'quality_check' ? 'is-on tab-active' : ''" @click="setStatusFilter('quality_check')">
+              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap aria-[pressed=true]:font-semibold aria-[pressed=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="orders.filters.status === 'quality_check' ? 'is-on tab-active' : ''" :aria-pressed="orders.filters.status === 'quality_check'" @click="setStatusFilter('quality_check')">
                 <span data-en="Final check" data-es="Revisión final">Final check</span>
                 <span class="badge badge-sm badge-ghost ml-1" x-text="orders.summary.counts['quality_check'] || 0"></span>
               </button>
 
-              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap" :class="orders.filters.status === 'ready' ? 'is-on tab-active' : ''" @click="setStatusFilter('ready')">
+              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap aria-[pressed=true]:font-semibold aria-[pressed=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="orders.filters.status === 'ready' ? 'is-on tab-active' : ''" :aria-pressed="orders.filters.status === 'ready'" @click="setStatusFilter('ready')">
                 <span data-en="Ready for pickup" data-es="Listo para recoger">Ready for pickup</span>
                 <span class="badge badge-sm badge-ghost ml-1" x-text="orders.summary.counts['ready'] || 0"></span>
               </button>
 
-              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap" :class="orders.filters.status === 'completed' ? 'is-on tab-active' : ''" @click="setStatusFilter('completed')">
+              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap aria-[pressed=true]:font-semibold aria-[pressed=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="orders.filters.status === 'completed' ? 'is-on tab-active' : ''" :aria-pressed="orders.filters.status === 'completed'" @click="setStatusFilter('completed')">
                 <span data-en="Completed" data-es="Completado">Completed</span>
                 <span class="badge badge-sm badge-ghost ml-1" x-text="orders.summary.counts['completed'] || 0"></span>
               </button>
 
-              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap" :class="orders.filters.status === 'cancelled' ? 'is-on tab-active' : ''" @click="setStatusFilter('cancelled')">
+              <button type="button" class="admin-chip tab min-h-12 whitespace-nowrap aria-[pressed=true]:font-semibold aria-[pressed=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="orders.filters.status === 'cancelled' ? 'is-on tab-active' : ''" :aria-pressed="orders.filters.status === 'cancelled'" @click="setStatusFilter('cancelled')">
                 <span data-en="Cancelled" data-es="Cancelado">Cancelled</span>
                 <span class="badge badge-sm badge-ghost ml-1" x-text="orders.summary.counts['cancelled'] || 0"></span>
               </button>
@@ -591,38 +591,38 @@
 
         <ul class="menu w-full flex-1 gap-1 p-3">
           <li>
-            <a class="min-h-12" href="/admin/messages.html" @click="navOpen = false" :title="lang === 'es' ? 'Mensajes' : 'Messages'" title="Messages">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/messages.html" @click="navOpen = false" :title="lang === 'es' ? 'Mensajes' : 'Messages'" title="Messages" :aria-current="_page === 'messages' ? 'page' : false">
               <i data-lucide="mail" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Messages" data-es="Mensajes">Messages</span>
             </a>
           </li>
           <li>
-            <a class="menu-active min-h-12" href="/admin/index.html" aria-current="page" @click="navOpen = false" :title="lang === 'es' ? 'Órdenes' : 'Orders'" title="Orders">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? 'Órdenes' : 'Orders'" title="Orders" :aria-current="_page === 'orders' ? 'page' : false">
               <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Orders" data-es="Órdenes">Orders</span>
               <span class="badge badge-primary badge-sm md:hidden lg:inline-flex" :class="navCollapsed ? 'lg:!hidden' : ''" x-text="orders.summary.counts.new || 0"></span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/analytics.html" @click="navOpen = false" :title="lang === 'es' ? 'Analítica' : 'Analytics'" title="Analytics">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/analytics.html" @click="navOpen = false" :title="lang === 'es' ? 'Analítica' : 'Analytics'" title="Analytics" :aria-current="_page === 'analytics' ? 'page' : false">
               <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Analytics" data-es="Analítica">Analytics</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/facebook.html" @click="navOpen = false" :title="lang === 'es' ? 'Facebook Pixel' : 'Facebook Pixel'" title="Facebook Pixel">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/facebook.html" @click="navOpen = false" :title="lang === 'es' ? 'Facebook Pixel' : 'Facebook Pixel'" title="Facebook Pixel" :aria-current="_page === 'facebook' ? 'page' : false">
               <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Facebook Pixel" data-es="Facebook Pixel">Facebook Pixel</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/gtm.html" @click="navOpen = false" :title="lang === 'es' ? 'Google Tag Manager' : 'Google Tag Manager'" title="Google Tag Manager">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/gtm.html" @click="navOpen = false" :title="lang === 'es' ? 'Google Tag Manager' : 'Google Tag Manager'" title="Google Tag Manager" :aria-current="_page === 'gtm' ? 'page' : false">
               <i data-lucide="tag" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Google Tag Manager" data-es="Google Tag Manager">Google Tag Manager</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false" :title="lang === 'es' ? 'Ajustes' : 'Settings'" title="Settings">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/settings.html" @click="navOpen = false" :title="lang === 'es' ? 'Ajustes' : 'Settings'" title="Settings" :aria-current="_page === 'settings' ? 'page' : false">
               <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Settings" data-es="Ajustes">Settings</span>
             </a>
@@ -645,8 +645,8 @@
 
         <div class="space-y-3 border-t border-base-300 p-3">
           <div class="join md:hidden lg:flex" :class="navCollapsed ? 'lg:!hidden' : ''" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
-            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
-            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary font-semibold' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary font-semibold' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
           </div>
           <button type="button" class="btn btn-square btn-ghost hidden w-full md:flex lg:hidden" :class="navCollapsed ? 'lg:!flex' : ''" @click="setLang(lang === 'es' ? 'en' : 'es')" :aria-label="lang === 'es' ? 'Idioma' : 'Language'" aria-label="Language" title="Language">
             <i data-lucide="globe" class="h-[18px] w-[18px]" aria-hidden="true"></i>

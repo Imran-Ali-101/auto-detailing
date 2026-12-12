@@ -75,7 +75,7 @@
 
           <li><a href="booking.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Booking" data-es="Reservar">Booking</span></a></li>
 
-          <li><a href="contact.html" class="transition-colors duration-200 hover:text-teal" aria-current="page"><span data-en="Contact" data-es="Contacto">Contact</span></a></li>
+          <li><a href="contact.html" class="transition-colors duration-200 hover:text-teal max-[899px]:!font-bold max-[899px]:shadow-[inset_4px_0_0_0_var(--teal)]" aria-current="page"><span data-en="Contact" data-es="Contacto">Contact</span></a></li>
 
           <li><a href="tracking.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Track your car" data-es="Rastrea tu auto">Track your car</span></a></li>
 
@@ -181,9 +181,37 @@
       </div>
 
       <div class="contact-map">
-        <div class="map-card" data-reveal>
-          <iframe class="area-map" title="Map of the Tampa service area" data-title-en="Map of the Tampa service area" data-title-es="Mapa del área de servicio en Tampa" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=-82.65%2C27.78%2C-82.25%2C28.10&amp;layer=mapnik&amp;marker=27.9506%2C-82.4572"></iframe>
-          <a class="text-link map-open transition-colors duration-200 hover:border-copper hover:text-teal" href="https://maps.google.com/?q=Tampa%2C+FL" target="_blank" rel="noopener">Open in Google Maps</a>
+        <div class="map-card" data-reveal x-data="mapCard()" data-embed-url="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d225470.28811053737!2d-82.594367!3d27.9947147!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x88c2b782b3b9d1e1%3A0xa75f1389af96b463!2sTampa%2C%20FL!5e0!3m2!1sen!2sus!4v1710000000000!5m2!1sen!2sus" data-title-en="Map of the Tampa service area" data-title-es="Mapa del área de servicio en Tampa">
+
+          <div class="map-shell relative overflow-hidden rounded-[10px] border border-line bg-bone">
+            <div class="aspect-video w-full" x-show="!loaded">
+              <div class="flex h-full w-full flex-col items-start justify-center gap-4 p-5 sm:p-7">
+                <div>
+                  <p class="font-display text-[1.0625rem] font-medium tracking-[-0.01em] text-ink sm:text-[1.125rem]">1200 Sample Street</p>
+                  <p class="mt-1 text-sm text-ink-soft">Tampa, FL 33602</p>
+                </div>
+                <button type="button" class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" @click="load()">
+                  <i data-lucide="map" class="icon" aria-hidden="true"></i>
+                  <span data-en="Load map" data-es="Cargar mapa">Load map</span>
+                </button>
+                <p class="max-w-[28rem] text-xs leading-relaxed text-ink-muted" data-en="Loading the map shares data with Google." data-es="Cargar el mapa comparte datos con Google.">Loading the map shares data with Google.</p>
+              </div>
+            </div>
+            <div class="aspect-video w-full" x-show="loaded" x-cloak>
+              <template x-if="loaded">
+                <iframe class="h-full w-full border-0" :src="embedUrl" :title="title()" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+              </template>
+            </div>
+          </div>
+
+          <div class="map-shell rounded-[10px] border border-line bg-bone p-5 sm:p-7">
+            <p class="font-display text-[1.0625rem] font-medium tracking-[-0.01em] text-ink sm:text-[1.125rem]">1200 Sample Street</p>
+            <p class="mt-1 text-sm text-ink-soft">Tampa, FL 33602</p>
+          </div>
+
+          <a class="text-link map-open transition-colors duration-200 hover:border-copper hover:text-teal" href="https://www.google.com/maps/search/?api=1&amp;query=1234+Sample+Street%2C+Tampa%2C+FL+33602" target="_blank" rel="noopener">
+            <span data-en="Open in Google Maps" data-es="Abrir en Google Maps">Open in Google Maps</span>
+          </a>
         </div>
 
       </div>
@@ -231,15 +259,17 @@
             <p class="field-error" id="contact-message-error" x-show="contactError('message')" x-text="contactError('message')"></p>
           </div>
 
-          <div class="form-actions">
-            <button class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" type="submit" :disabled="contactForm.busy">
+          <div class="form-actions flex-col !items-stretch gap-3 sm:!flex-row sm:!items-center sm:gap-x-5 sm:gap-y-3">
+            <button class="btn btn-primary w-full justify-center transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px sm:w-auto" type="submit" :disabled="contactForm.busy">
               <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
               <span data-en="Send message" data-es="Enviar mensaje">Send message</span>
             </button>
-            <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" :href="contactMailto()"><span data-en="Or send it by email" data-es="O envíalo por correo">Or send it by email</span></a>
-            <button class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" type="button" @click="contactWhatsApp()">
-              <span data-en="Send on WhatsApp instead" data-es="Enviar por WhatsApp en su lugar">Send on WhatsApp instead</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
+              <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" :href="contactMailto()"><span data-en="Or send it by email" data-es="O envíalo por correo">Or send it by email</span></a>
+              <button class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" type="button" @click="contactWhatsApp()">
+                <span data-en="Send on WhatsApp instead" data-es="Enviar por WhatsApp en su lugar">Send on WhatsApp instead</span>
+              </button>
+            </div>
           </div>
 
           <p class="form-status" role="status" aria-live="polite" x-text="contactForm.status"></p>
