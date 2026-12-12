@@ -101,11 +101,22 @@
     return lang === 'es' ? (entry.es || entry.en || '') : (entry.en || entry.es || '');
   }
 
+  /* One exact route map for the admin shell: pathname -> page key.
+     Unknown admin routes map to '' (none), never default to orders. */
+  var ADMIN_ROUTES = {
+    '/admin/messages.html': 'messages',
+    '/admin/index.html': 'orders',
+    '/admin/': 'orders',
+    '/admin/analytics.html': 'analytics',
+    '/admin/facebook.html': 'facebook',
+    '/admin/gtm.html': 'gtm',
+    '/admin/settings.html': 'settings',
+    '/admin/login.html': 'login'
+  };
+
   function pageName() {
-    var path = (window.location.pathname || '').toLowerCase();
-    if (path.indexOf('/admin/login') !== -1) return 'login';
-    if (path.indexOf('/admin/settings') !== -1) return 'settings';
-    return 'orders';
+    var path = window.location.pathname || '';
+    return Object.prototype.hasOwnProperty.call(ADMIN_ROUTES, path) ? ADMIN_ROUTES[path] : '';
   }
 
   function requestJson(url, options) {
@@ -232,7 +243,7 @@
         },
         settings: { current: '', next: '', confirm: '', busy: false, error: '', success: '' },
         seenOrders: {},
-        _page: 'orders',
+        _page: '',
         _wa: '',
         _shop: '',
         _statusList: [],
@@ -536,6 +547,15 @@
 
         toggleNav: function () {
           this.navOpen = !this.navOpen;
+          if (this.navOpen) {
+            var self = this;
+            this.$nextTick(function () {
+              var active = document.querySelector('#admin-nav a[aria-current="page"]');
+              if (active && typeof active.scrollIntoView === 'function') {
+                active.scrollIntoView({ block: 'nearest' });
+              }
+            });
+          }
         },
 
         toggleNavCollapse: function () {

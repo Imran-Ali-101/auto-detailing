@@ -10,7 +10,7 @@
       <nav class="nav" id="site-nav" aria-label="Main" :aria-label="lang === 'es' ? 'Principal' : 'Main'" :class="{ 'is-open': menuOpen }" @click="if ($event.target.closest('a')) menuOpen = false">
         <ul class="nav-list">
           {{#each ui.nav}}
-          <li><a href="{{href}}" class="transition-colors duration-200 hover:text-teal"{{#if current}} aria-current="page"{{/if}}><span data-en="{{en}}" data-es="{{es}}">{{en}}</span></a></li>
+          <li><a href="{{href}}" class="transition-colors duration-200 hover:text-teal{{#if current}} max-[899px]:!font-bold max-[899px]:shadow-[inset_4px_0_0_0_var(--teal)]{{/if}}"{{#if current}} aria-current="page"{{/if}}><span data-en="{{en}}" data-es="{{es}}">{{en}}</span></a></li>
           {{/each}}
         </ul>
         {{#if adminLinkDemo}}<a class="nav-admin-link transition-colors duration-200 hover:text-teal" href="/admin/login.html" data-en="{{ui.adminDemo.en}}" data-es="{{ui.adminDemo.es}}">{{ui.adminDemo.en}}</a>{{/if}}

@@ -51,19 +51,19 @@
       </div>
 
       <div class="tabs tabs-boxed w-full overflow-x-auto" role="tablist" :aria-label="lang === 'es' ? '{{pages.admin.facebook.heading.es}}' : '{{pages.admin.facebook.heading.en}}'" aria-label="{{pages.admin.facebook.heading.en}}">
-        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'overview' ? 'tab-active' : ''" :aria-selected="activeTab === 'overview'" @click="setTab('overview')">
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap aria-[selected=true]:font-semibold aria-[selected=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="activeTab === 'overview' ? 'tab-active' : ''" :aria-selected="activeTab === 'overview'" @click="setTab('overview')">
           <span data-en="{{pages.admin.facebook.tabs.overview.en}}" data-es="{{pages.admin.facebook.tabs.overview.es}}">{{pages.admin.facebook.tabs.overview.en}}</span>
         </button>
-        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'needs' ? 'tab-active' : ''" :aria-selected="activeTab === 'needs'" @click="setTab('needs')">
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap aria-[selected=true]:font-semibold aria-[selected=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="activeTab === 'needs' ? 'tab-active' : ''" :aria-selected="activeTab === 'needs'" @click="setTab('needs')">
           <span data-en="{{pages.admin.facebook.tabs.needs.en}}" data-es="{{pages.admin.facebook.tabs.needs.es}}">{{pages.admin.facebook.tabs.needs.en}}</span>
         </button>
-        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'customers' ? 'tab-active' : ''" :aria-selected="activeTab === 'customers'" @click="setTab('customers')">
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap aria-[selected=true]:font-semibold aria-[selected=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="activeTab === 'customers' ? 'tab-active' : ''" :aria-selected="activeTab === 'customers'" @click="setTab('customers')">
           <span data-en="{{pages.admin.facebook.tabs.customers.en}}" data-es="{{pages.admin.facebook.tabs.customers.es}}">{{pages.admin.facebook.tabs.customers.en}}</span>
         </button>
-        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'events' ? 'tab-active' : ''" :aria-selected="activeTab === 'events'" @click="setTab('events')">
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap aria-[selected=true]:font-semibold aria-[selected=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="activeTab === 'events' ? 'tab-active' : ''" :aria-selected="activeTab === 'events'" @click="setTab('events')">
           <span data-en="{{pages.admin.facebook.tabs.events.en}}" data-es="{{pages.admin.facebook.tabs.events.es}}">{{pages.admin.facebook.tabs.events.en}}</span>
         </button>
-        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap" :class="activeTab === 'setup' ? 'tab-active' : ''" :aria-selected="activeTab === 'setup'" @click="setTab('setup')">
+        <button type="button" role="tab" class="tab min-h-12 whitespace-nowrap aria-[selected=true]:font-semibold aria-[selected=true]:[box-shadow:inset_0_-3px_0_0_oklch(var(--pc))]" :class="activeTab === 'setup' ? 'tab-active' : ''" :aria-selected="activeTab === 'setup'" @click="setTab('setup')">
           <span data-en="{{pages.admin.facebook.tabs.setup.en}}" data-es="{{pages.admin.facebook.tabs.setup.es}}">{{pages.admin.facebook.tabs.setup.en}}</span>
         </button>
       </div>
@@ -585,37 +585,37 @@
 
         <ul class="menu w-full flex-1 gap-1 p-3">
           <li>
-            <a class="min-h-12" href="/admin/messages.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.messages.es}}' : '{{pages.admin.app.nav.messages.en}}'" title="{{pages.admin.app.nav.messages.en}}">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/messages.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.messages.es}}' : '{{pages.admin.app.nav.messages.en}}'" title="{{pages.admin.app.nav.messages.en}}" :aria-current="_page === 'messages' ? 'page' : false">
               <i data-lucide="mail" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.messages.en}}" data-es="{{pages.admin.app.nav.messages.es}}">{{pages.admin.app.nav.messages.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.orders.es}}' : '{{pages.admin.app.nav.orders.en}}'" title="{{pages.admin.app.nav.orders.en}}">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.orders.es}}' : '{{pages.admin.app.nav.orders.en}}'" title="{{pages.admin.app.nav.orders.en}}" :aria-current="_page === 'orders' ? 'page' : false">
               <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/analytics.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.analytics.es}}' : '{{pages.admin.app.nav.analytics.en}}'" title="{{pages.admin.app.nav.analytics.en}}">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/analytics.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.analytics.es}}' : '{{pages.admin.app.nav.analytics.en}}'" title="{{pages.admin.app.nav.analytics.en}}" :aria-current="_page === 'analytics' ? 'page' : false">
               <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.analytics.en}}" data-es="{{pages.admin.app.nav.analytics.es}}">{{pages.admin.app.nav.analytics.en}}</span>
             </a>
           </li>
           <li>
-            <a class="menu-active min-h-12" href="/admin/facebook.html" aria-current="page" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.facebook.es}}' : '{{pages.admin.app.nav.facebook.en}}'" title="{{pages.admin.app.nav.facebook.en}}">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/facebook.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.facebook.es}}' : '{{pages.admin.app.nav.facebook.en}}'" title="{{pages.admin.app.nav.facebook.en}}" :aria-current="_page === 'facebook' ? 'page' : false">
               <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.facebook.en}}" data-es="{{pages.admin.app.nav.facebook.es}}">{{pages.admin.app.nav.facebook.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/gtm.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.gtm.es}}' : '{{pages.admin.app.nav.gtm.en}}'" title="{{pages.admin.app.nav.gtm.en}}">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/gtm.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.gtm.es}}' : '{{pages.admin.app.nav.gtm.en}}'" title="{{pages.admin.app.nav.gtm.en}}" :aria-current="_page === 'gtm' ? 'page' : false">
               <i data-lucide="tag" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.gtm.en}}" data-es="{{pages.admin.app.nav.gtm.es}}">{{pages.admin.app.nav.gtm.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/admin/settings.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.settings.es}}' : '{{pages.admin.app.nav.settings.en}}'" title="{{pages.admin.app.nav.settings.en}}">
+            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/settings.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.settings.es}}' : '{{pages.admin.app.nav.settings.en}}'" title="{{pages.admin.app.nav.settings.en}}" :aria-current="_page === 'settings' ? 'page' : false">
               <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
               <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.settings.en}}" data-es="{{pages.admin.app.nav.settings.es}}">{{pages.admin.app.nav.settings.en}}</span>
             </a>
@@ -638,8 +638,8 @@
 
         <div class="space-y-3 border-t border-base-300 p-3">
           <div class="join md:hidden lg:flex" :class="navCollapsed ? 'lg:!hidden' : ''" role="group" aria-label="Language" :aria-label="lang === 'es' ? 'Idioma' : 'Language'">
-            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
-            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
+            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('en')" :class="lang === 'en' ? 'btn-primary font-semibold' : 'btn-ghost'" :aria-pressed="lang === 'en'" lang="en">EN</button>
+            <button class="admin-lang-btn btn btn-sm join-item min-h-11 flex-1" type="button" @click="setLang('es')" :class="lang === 'es' ? 'btn-primary font-semibold' : 'btn-ghost'" :aria-pressed="lang === 'es'" lang="es">ES</button>
           </div>
           <button type="button" class="btn btn-square btn-ghost hidden w-full md:flex lg:hidden" :class="navCollapsed ? 'lg:!flex' : ''" @click="setLang(lang === 'es' ? 'en' : 'es')" :aria-label="lang === 'es' ? 'Idioma' : 'Language'" aria-label="Language" title="Language">
             <i data-lucide="globe" class="h-[18px] w-[18px]" aria-hidden="true"></i>
