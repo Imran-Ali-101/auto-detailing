@@ -28,8 +28,8 @@ const site = {
         "es": "Usamos analítica sencilla en este sitio"
       },
       "body": {
-        "en": "It helps us see which pages and links are useful. If you accept, we also load Google Tag Manager / Google Analytics and the Meta Pixel for measurement and advertising. If you decline, none of them load.",
-        "es": "Nos ayuda a ver qué páginas y enlaces son útiles. Si aceptas, también cargamos Google Tag Manager / Google Analytics y el Meta Pixel para medición y publicidad. Si rechazas, ninguno se carga."
+        "en": "The page map is provided by Google Maps and loads when the page opens. Analytics, Facebook/Meta and Google Tag Manager stay strictly behind consent. If you accept, we load them for measurement and advertising; if you decline, none of those load.",
+        "es": "El mapa de la página lo proporciona Google Maps y se carga al abrir la página. La analítica, Facebook/Meta y Google Tag Manager quedan estrictamente detrás del consentimiento. Si aceptas, los cargamos para medición y publicidad; si rechazas, no cargamos ninguno de ellos."
       },
       "accept": {
         "en": "Accept",
@@ -726,8 +726,8 @@ const site = {
           },
           "body": [
             {
-              "en": "Our contact and service-area pages can show a Google Map. Loading the map shares data with Google (such as your IP address and the page you viewed). The map is only loaded after you accept analytics or after you click Load map. If you do not load it, you can still use the Open in Google Maps link.",
-              "es": "Nuestras páginas de contacto y área de servicio pueden mostrar un mapa de Google. Cargar el mapa comparte datos con Google (como tu dirección IP y la página que viste). El mapa solo se carga después de que aceptes la analítica o después de que hagas clic en Cargar mapa. Si no lo cargas, igual puedes usar el enlace Abrir en Google Maps."
+              "en": "Our contact and service-area pages show a map provided by Google Maps, and it loads when the page opens. Loading the map shares data with Google (such as your IP address and the page you viewed). Analytics, Facebook/Meta and Google Tag Manager stay strictly behind consent and do not load if you decline.",
+              "es": "Nuestras páginas de contacto y área de servicio muestran un mapa proporcionado por Google Maps, y se carga al abrir la página. Cargar el mapa comparte datos con Google (como tu dirección IP y la página que viste). La analítica, Facebook/Meta y Google Tag Manager quedan estrictamente detrás del consentimiento y no se cargan si rechazas."
             }
           ]
         },
