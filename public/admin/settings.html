@@ -234,52 +234,52 @@
 
         <ul class="menu w-full flex-1 gap-1 p-3">
           <li>
-            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/messages.html" @click="navOpen = false" :title="lang === 'es' ? 'Mensajes' : 'Messages'" title="Messages" :aria-current="_page === 'messages' ? 'page' : false">
-              <i data-lucide="mail" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Messages" data-es="Mensajes">Messages</span>
+            <a class="min-h-12 !flex items-center aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/messages.html" @click="navOpen = false" :title="lang === 'es' ? 'Mensajes' : 'Messages'" title="Messages" :aria-current="_page === 'messages' ? 'page' : false">
+              <i data-lucide="mail" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Messages" data-es="Mensajes">Messages</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? 'Órdenes' : 'Orders'" title="Orders" :aria-current="_page === 'orders' ? 'page' : false">
-              <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Orders" data-es="Órdenes">Orders</span>
+            <a class="min-h-12 !flex items-center aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? 'Órdenes' : 'Orders'" title="Orders" :aria-current="_page === 'orders' ? 'page' : false">
+              <i data-lucide="clipboard-list" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Orders" data-es="Órdenes">Orders</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/analytics.html" @click="navOpen = false" :title="lang === 'es' ? 'Analítica' : 'Analytics'" title="Analytics" :aria-current="_page === 'analytics' ? 'page' : false">
-              <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Analytics" data-es="Analítica">Analytics</span>
+            <a class="min-h-12 !flex items-center aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/analytics.html" @click="navOpen = false" :title="lang === 'es' ? 'Analítica' : 'Analytics'" title="Analytics" :aria-current="_page === 'analytics' ? 'page' : false">
+              <i data-lucide="chart-line" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Analytics" data-es="Analítica">Analytics</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/facebook.html" @click="navOpen = false" :title="lang === 'es' ? 'Facebook Pixel' : 'Facebook Pixel'" title="Facebook Pixel" :aria-current="_page === 'facebook' ? 'page' : false">
-              <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Facebook Pixel" data-es="Facebook Pixel">Facebook Pixel</span>
+            <a class="min-h-12 !flex items-center aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/facebook.html" @click="navOpen = false" :title="lang === 'es' ? 'Facebook Pixel' : 'Facebook Pixel'" title="Facebook Pixel" :aria-current="_page === 'facebook' ? 'page' : false">
+              <i data-lucide="share-2" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Facebook Pixel" data-es="Facebook Pixel">Facebook Pixel</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/gtm.html" @click="navOpen = false" :title="lang === 'es' ? 'Google Tag Manager' : 'Google Tag Manager'" title="Google Tag Manager" :aria-current="_page === 'gtm' ? 'page' : false">
-              <i data-lucide="tag" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Google Tag Manager" data-es="Google Tag Manager">Google Tag Manager</span>
+            <a class="min-h-12 !flex items-center aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/gtm.html" @click="navOpen = false" :title="lang === 'es' ? 'Google Tag Manager' : 'Google Tag Manager'" title="Google Tag Manager" :aria-current="_page === 'gtm' ? 'page' : false">
+              <i data-lucide="tag" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Google Tag Manager" data-es="Google Tag Manager">Google Tag Manager</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/settings.html" @click="navOpen = false" :title="lang === 'es' ? 'Ajustes' : 'Settings'" title="Settings" :aria-current="_page === 'settings' ? 'page' : false">
-              <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Settings" data-es="Ajustes">Settings</span>
+            <a class="min-h-12 !flex items-center aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/settings.html" @click="navOpen = false" :title="lang === 'es' ? 'Ajustes' : 'Settings'" title="Settings" :aria-current="_page === 'settings' ? 'page' : false">
+              <i data-lucide="settings" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Settings" data-es="Ajustes">Settings</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false" :title="lang === 'es' ? 'Ver el sitio' : 'View the site'" title="View the site">
-              <i data-lucide="external-link" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="View the site" data-es="Ver el sitio">View the site</span>
+            <a class="min-h-12 !flex items-center" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false" :title="lang === 'es' ? 'Ver el sitio' : 'View the site'" title="View the site">
+              <i data-lucide="external-link" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="View the site" data-es="Ver el sitio">View the site</span>
             </a>
           </li>
 
           <li x-show="preview" x-cloak data-preview-ui>
-            <a class="min-h-12" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener" :title="lang === 'es' ? '¿Quieres este diseño para tu taller? Mira mi portafolio' : 'Want this design for your shop? See my portfolio'" title="Want this design for your shop? See my portfolio">
-              <i data-lucide="palette" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="Want this design for your shop? See my portfolio" data-es="¿Quieres este diseño para tu taller? Mira mi portafolio">Want this design for your shop? See my portfolio</span>
+            <a class="min-h-12 !flex items-center" href="https://imran-ali-101.github.io/portfolio/" target="_blank" rel="noopener" :title="lang === 'es' ? '¿Quieres este diseño para tu taller? Mira mi portafolio' : 'Want this design for your shop? See my portfolio'" title="Want this design for your shop? See my portfolio">
+              <i data-lucide="palette" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center min-w-0 truncate" data-en="Want this design for your shop? See my portfolio" data-es="¿Quieres este diseño para tu taller? Mira mi portafolio">Want this design for your shop? See my portfolio</span>
             </a>
           </li>
 

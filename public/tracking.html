@@ -69,6 +69,8 @@
       <nav class="nav" id="site-nav" aria-label="Main" :aria-label="lang === 'es' ? 'Principal' : 'Main'" :class="{ 'is-open': menuOpen }" @click="if ($event.target.closest('a')) menuOpen = false">
         <ul class="nav-list">
 
+          <li><a href="index.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Home" data-es="Inicio">Home</span></a></li>
+
           <li><a href="services.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Services" data-es="Servicios">Services</span></a></li>
 
           <li><a href="gallery.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Gallery" data-es="Galería">Gallery</span></a></li>
@@ -366,7 +368,7 @@
          max-w-[calc(100%-32px)]
          lg:left-6 lg:bottom-6 lg:inset-x-auto lg:translate-x-0 lg:max-w-[340px]">
   <h2 id="consent-title" class="font-display text-lg font-semibold leading-snug text-ink" data-en="We use simple analytics on this site" data-es="Usamos analítica sencilla en este sitio">We use simple analytics on this site</h2>
-  <p id="consent-body" class="mt-2 text-ink-soft" data-en="It helps us see which pages and links are useful. If you accept, we also load Google Tag Manager / Google Analytics and the Meta Pixel for measurement and advertising. If you decline, none of them load." data-es="Nos ayuda a ver qué páginas y enlaces son útiles. Si aceptas, también cargamos Google Tag Manager / Google Analytics y el Meta Pixel para medición y publicidad. Si rechazas, ninguno se carga.">It helps us see which pages and links are useful. If you accept, we also load Google Tag Manager / Google Analytics and the Meta Pixel for measurement and advertising. If you decline, none of them load.</p>
+  <p id="consent-body" class="mt-2 text-ink-soft" data-en="The page map is provided by Google Maps and loads when the page opens. Analytics, Facebook/Meta and Google Tag Manager stay strictly behind consent. If you accept, we load them for measurement and advertising; if you decline, none of those load." data-es="El mapa de la página lo proporciona Google Maps y se carga al abrir la página. La analítica, Facebook/Meta y Google Tag Manager quedan estrictamente detrás del consentimiento. Si aceptas, los cargamos para medición y publicidad; si rechazas, no cargamos ninguno de ellos.">The page map is provided by Google Maps and loads when the page opens. Analytics, Facebook/Meta and Google Tag Manager stay strictly behind consent. If you accept, we load them for measurement and advertising; if you decline, none of those load.</p>
   <div class="mt-4 grid grid-cols-2 gap-3">
     <button type="button" data-consent-accept class="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line-strong px-4 text-sm font-medium text-ink hover:border-teal hover:text-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" data-en="Accept" data-es="Aceptar">Accept</button>
     <button type="button" data-consent-decline class="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line-strong px-4 text-sm font-medium text-ink hover:border-teal hover:text-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" data-en="Decline" data-es="Rechazar">Decline</button>

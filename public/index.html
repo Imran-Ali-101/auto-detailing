@@ -69,6 +69,8 @@
       <nav class="nav" id="site-nav" aria-label="Main" :aria-label="lang === 'es' ? 'Principal' : 'Main'" :class="{ 'is-open': menuOpen }" @click="if ($event.target.closest('a')) menuOpen = false">
         <ul class="nav-list">
 
+          <li><a href="index.html" class="transition-colors duration-200 hover:text-teal max-[899px]:!font-bold max-[899px]:shadow-[inset_4px_0_0_0_var(--teal)]" aria-current="page"><span data-en="Home" data-es="Inicio">Home</span></a></li>
+
           <li><a href="services.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Services" data-es="Servicios">Services</span></a></li>
 
           <li><a href="gallery.html" class="transition-colors duration-200 hover:text-teal"><span data-en="Gallery" data-es="Galería">Gallery</span></a></li>
@@ -402,8 +404,8 @@
     </section>
 
     <section class="compare wrap" aria-labelledby="compare-caption" data-compare>
-      <figure class="compare-figure" data-reveal>
-        <img-comparison-slider class="compare-slider" data-start="50" role="slider" tabindex="0"
+      <figure class="compare-figure lg:max-w-[900px]" data-reveal>
+        <img-comparison-slider class="compare-slider lg:aspect-[16/9] lg:max-w-[900px] lg:max-h-[65vh]" data-start="50" role="slider" tabindex="0"
           aria-label="Before and after paint comparison"
           data-aria-en="Before and after paint comparison" data-aria-es="Comparación de pintura antes y después"
           aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50%">
@@ -648,37 +650,21 @@
           <p class="service-area-note" data-en="Mobile service is available across Hillsborough County. We confirm the exact spot when you book." data-es="El servicio móvil está disponible en todo el condado de Hillsborough. Confirmamos el lugar exacto cuando reservas.">Mobile service is available across Hillsborough County. We confirm the exact spot when you book.</p>
         </div>
 
-        <div class="map-card" data-reveal x-data="mapCard()" data-embed-url="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d225470.28811053737!2d-82.594367!3d27.9947147!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x88c2b782b3b9d1e1%3A0xa75f1389af96b463!2sTampa%2C%20FL!5e0!3m2!1sen!2sus!4v1710000000000!5m2!1sen!2sus" data-title-en="Map of the Tampa service area" data-title-es="Mapa del área de servicio en Tampa">
+        <div class="map-card" data-reveal>
 
-          <div class="map-shell relative overflow-hidden rounded-[10px] border border-line bg-bone">
-            <div class="aspect-video w-full" x-show="!loaded">
-              <div class="flex h-full w-full flex-col items-start justify-center gap-4 p-5 sm:p-7">
-                <div>
-                  <p class="font-display text-[1.0625rem] font-medium tracking-[-0.01em] text-ink sm:text-[1.125rem]">1200 Sample Street</p>
-                  <p class="mt-1 text-sm text-ink-soft">Tampa, FL 33602</p>
-                </div>
-                <button type="button" class="btn btn-outline transition-colors duration-200 hover:border-teal hover:text-teal active:bg-bone" @click="load()">
-                  <i data-lucide="map" class="icon" aria-hidden="true"></i>
-                  <span data-en="Load map" data-es="Cargar mapa">Load map</span>
-                </button>
-                <p class="max-w-[28rem] text-xs leading-relaxed text-ink-muted" data-en="Loading the map shares data with Google." data-es="Cargar el mapa comparte datos con Google.">Loading the map shares data with Google.</p>
-              </div>
-            </div>
-            <div class="aspect-video w-full" x-show="loaded" x-cloak>
-              <template x-if="loaded">
-                <iframe class="h-full w-full border-0" :src="embedUrl" :title="title()" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-              </template>
-            </div>
+          <div class="aspect-video w-full">
+            <iframe class="h-full w-full border-0" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d225470.28811053737!2d-82.594367!3d27.9947147!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x88c2b782b3b9d1e1%3A0xa75f1389af96b463!2sTampa%2C%20FL!5e0!3m2!1sen!2sus!4v1710000000000!5m2!1sen!2sus" title="Map of the Tampa service area" data-title-en="Map of the Tampa service area" data-title-es="Mapa del área de servicio en Tampa" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
           </div>
-
-          <div class="map-shell rounded-[10px] border border-line bg-bone p-5 sm:p-7">
+          <div class="border-t border-line p-5 sm:p-7">
             <p class="font-display text-[1.0625rem] font-medium tracking-[-0.01em] text-ink sm:text-[1.125rem]">1200 Sample Street</p>
             <p class="mt-1 text-sm text-ink-soft">Tampa, FL 33602</p>
           </div>
 
-          <a class="text-link map-open transition-colors duration-200 hover:border-copper hover:text-teal" href="https://www.google.com/maps/search/?api=1&amp;query=1234+Sample+Street%2C+Tampa%2C+FL+33602" target="_blank" rel="noopener">
-            <span data-en="Open in Google Maps" data-es="Abrir en Google Maps">Open in Google Maps</span>
-          </a>
+          <div class="p-5 sm:p-7">
+            <p class="font-display text-[1.0625rem] font-medium tracking-[-0.01em] text-ink sm:text-[1.125rem]">1200 Sample Street</p>
+            <p class="mt-1 text-sm text-ink-soft">Tampa, FL 33602</p>
+          </div>
+
         </div>
 
       </div>
@@ -876,7 +862,7 @@
          max-w-[calc(100%-32px)]
          lg:left-6 lg:bottom-6 lg:inset-x-auto lg:translate-x-0 lg:max-w-[340px]">
   <h2 id="consent-title" class="font-display text-lg font-semibold leading-snug text-ink" data-en="We use simple analytics on this site" data-es="Usamos analítica sencilla en este sitio">We use simple analytics on this site</h2>
-  <p id="consent-body" class="mt-2 text-ink-soft" data-en="It helps us see which pages and links are useful. If you accept, we also load Google Tag Manager / Google Analytics and the Meta Pixel for measurement and advertising. If you decline, none of them load." data-es="Nos ayuda a ver qué páginas y enlaces son útiles. Si aceptas, también cargamos Google Tag Manager / Google Analytics y el Meta Pixel para medición y publicidad. Si rechazas, ninguno se carga.">It helps us see which pages and links are useful. If you accept, we also load Google Tag Manager / Google Analytics and the Meta Pixel for measurement and advertising. If you decline, none of them load.</p>
+  <p id="consent-body" class="mt-2 text-ink-soft" data-en="The page map is provided by Google Maps and loads when the page opens. Analytics, Facebook/Meta and Google Tag Manager stay strictly behind consent. If you accept, we load them for measurement and advertising; if you decline, none of those load." data-es="El mapa de la página lo proporciona Google Maps y se carga al abrir la página. La analítica, Facebook/Meta y Google Tag Manager quedan estrictamente detrás del consentimiento. Si aceptas, los cargamos para medición y publicidad; si rechazas, no cargamos ninguno de ellos.">The page map is provided by Google Maps and loads when the page opens. Analytics, Facebook/Meta and Google Tag Manager stay strictly behind consent. If you accept, we load them for measurement and advertising; if you decline, none of those load.</p>
   <div class="mt-4 grid grid-cols-2 gap-3">
     <button type="button" data-consent-accept class="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line-strong px-4 text-sm font-medium text-ink hover:border-teal hover:text-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" data-en="Accept" data-es="Aceptar">Accept</button>
     <button type="button" data-consent-decline class="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line-strong px-4 text-sm font-medium text-ink hover:border-teal hover:text-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" data-en="Decline" data-es="Rechazar">Decline</button>
