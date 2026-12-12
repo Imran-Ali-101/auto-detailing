@@ -585,52 +585,52 @@
 
         <ul class="menu w-full flex-1 gap-1 p-3">
           <li>
-            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/messages.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.messages.es}}' : '{{pages.admin.app.nav.messages.en}}'" title="{{pages.admin.app.nav.messages.en}}" :aria-current="_page === 'messages' ? 'page' : false">
-              <i data-lucide="mail" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.messages.en}}" data-es="{{pages.admin.app.nav.messages.es}}">{{pages.admin.app.nav.messages.en}}</span>
+            <a class="min-h-12 !flex items-center aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/messages.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.messages.es}}' : '{{pages.admin.app.nav.messages.en}}'" title="{{pages.admin.app.nav.messages.en}}" :aria-current="_page === 'messages' ? 'page' : false">
+              <i data-lucide="mail" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.messages.en}}" data-es="{{pages.admin.app.nav.messages.es}}">{{pages.admin.app.nav.messages.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.orders.es}}' : '{{pages.admin.app.nav.orders.en}}'" title="{{pages.admin.app.nav.orders.en}}" :aria-current="_page === 'orders' ? 'page' : false">
-              <i data-lucide="clipboard-list" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</span>
+            <a class="min-h-12 !flex items-center aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/index.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.orders.es}}' : '{{pages.admin.app.nav.orders.en}}'" title="{{pages.admin.app.nav.orders.en}}" :aria-current="_page === 'orders' ? 'page' : false">
+              <i data-lucide="clipboard-list" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.orders.en}}" data-es="{{pages.admin.app.nav.orders.es}}">{{pages.admin.app.nav.orders.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/analytics.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.analytics.es}}' : '{{pages.admin.app.nav.analytics.en}}'" title="{{pages.admin.app.nav.analytics.en}}" :aria-current="_page === 'analytics' ? 'page' : false">
-              <i data-lucide="chart-line" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.analytics.en}}" data-es="{{pages.admin.app.nav.analytics.es}}">{{pages.admin.app.nav.analytics.en}}</span>
+            <a class="min-h-12 !flex items-center aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/analytics.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.analytics.es}}' : '{{pages.admin.app.nav.analytics.en}}'" title="{{pages.admin.app.nav.analytics.en}}" :aria-current="_page === 'analytics' ? 'page' : false">
+              <i data-lucide="chart-line" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.analytics.en}}" data-es="{{pages.admin.app.nav.analytics.es}}">{{pages.admin.app.nav.analytics.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/facebook.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.facebook.es}}' : '{{pages.admin.app.nav.facebook.en}}'" title="{{pages.admin.app.nav.facebook.en}}" :aria-current="_page === 'facebook' ? 'page' : false">
-              <i data-lucide="share-2" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.facebook.en}}" data-es="{{pages.admin.app.nav.facebook.es}}">{{pages.admin.app.nav.facebook.en}}</span>
+            <a class="min-h-12 !flex items-center aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/facebook.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.facebook.es}}' : '{{pages.admin.app.nav.facebook.en}}'" title="{{pages.admin.app.nav.facebook.en}}" :aria-current="_page === 'facebook' ? 'page' : false">
+              <i data-lucide="share-2" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.facebook.en}}" data-es="{{pages.admin.app.nav.facebook.es}}">{{pages.admin.app.nav.facebook.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/gtm.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.gtm.es}}' : '{{pages.admin.app.nav.gtm.en}}'" title="{{pages.admin.app.nav.gtm.en}}" :aria-current="_page === 'gtm' ? 'page' : false">
-              <i data-lucide="tag" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.gtm.en}}" data-es="{{pages.admin.app.nav.gtm.es}}">{{pages.admin.app.nav.gtm.en}}</span>
+            <a class="min-h-12 !flex items-center aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/gtm.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.gtm.es}}' : '{{pages.admin.app.nav.gtm.en}}'" title="{{pages.admin.app.nav.gtm.en}}" :aria-current="_page === 'gtm' ? 'page' : false">
+              <i data-lucide="tag" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.gtm.en}}" data-es="{{pages.admin.app.nav.gtm.es}}">{{pages.admin.app.nav.gtm.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12 aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/settings.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.settings.es}}' : '{{pages.admin.app.nav.settings.en}}'" title="{{pages.admin.app.nav.settings.en}}" :aria-current="_page === 'settings' ? 'page' : false">
-              <i data-lucide="settings" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.settings.en}}" data-es="{{pages.admin.app.nav.settings.es}}">{{pages.admin.app.nav.settings.en}}</span>
+            <a class="min-h-12 !flex items-center aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:[box-shadow:inset_3px_0_0_0_oklch(var(--p))]" href="/admin/settings.html" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.settings.es}}' : '{{pages.admin.app.nav.settings.en}}'" title="{{pages.admin.app.nav.settings.en}}" :aria-current="_page === 'settings' ? 'page' : false">
+              <i data-lucide="settings" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.settings.en}}" data-es="{{pages.admin.app.nav.settings.es}}">{{pages.admin.app.nav.settings.en}}</span>
             </a>
           </li>
           <li>
-            <a class="min-h-12" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.viewSite.es}}' : '{{pages.admin.app.nav.viewSite.en}}'" title="{{pages.admin.app.nav.viewSite.en}}">
-              <i data-lucide="external-link" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.viewSite.en}}" data-es="{{pages.admin.app.nav.viewSite.es}}">{{pages.admin.app.nav.viewSite.en}}</span>
+            <a class="min-h-12 !flex items-center" href="/index.html" target="_blank" rel="noopener" @click="navOpen = false" :title="lang === 'es' ? '{{pages.admin.app.nav.viewSite.es}}' : '{{pages.admin.app.nav.viewSite.en}}'" title="{{pages.admin.app.nav.viewSite.en}}">
+              <i data-lucide="external-link" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{pages.admin.app.nav.viewSite.en}}" data-es="{{pages.admin.app.nav.viewSite.es}}">{{pages.admin.app.nav.viewSite.en}}</span>
             </a>
           </li>
           {{#if preview.enabled}}
           <li x-show="preview" x-cloak data-preview-ui>
-            <a class="min-h-12" href="{{preview.portfolioUrl}}" target="_blank" rel="noopener" :title="lang === 'es' ? '{{preview.sidebarPortfolio.es}}' : '{{preview.sidebarPortfolio.en}}'" title="{{preview.sidebarPortfolio.en}}">
-              <i data-lucide="palette" class="h-[18px] w-[18px]" aria-hidden="true"></i>
-              <span class="md:hidden lg:block" :class="navCollapsed ? 'lg:!hidden' : ''" data-en="{{preview.sidebarPortfolio.en}}" data-es="{{preview.sidebarPortfolio.es}}">{{preview.sidebarPortfolio.en}}</span>
+            <a class="min-h-12 !flex items-center" href="{{preview.portfolioUrl}}" target="_blank" rel="noopener" :title="lang === 'es' ? '{{preview.sidebarPortfolio.es}}' : '{{preview.sidebarPortfolio.en}}'" title="{{preview.sidebarPortfolio.en}}">
+              <i data-lucide="palette" class="h-[18px] w-[18px] self-center" aria-hidden="true"></i>
+              <span class="md:hidden lg:block self-center min-w-0 truncate" data-en="{{preview.sidebarPortfolio.en}}" data-es="{{preview.sidebarPortfolio.es}}">{{preview.sidebarPortfolio.en}}</span>
             </a>
           </li>
           {{/if}}
