@@ -721,6 +721,18 @@ const site = {
         },
         {
           "title": {
+            "en": "Google Maps",
+            "es": "Google Maps"
+          },
+          "body": [
+            {
+              "en": "Our contact and service-area pages can show a Google Map. Loading the map shares data with Google (such as your IP address and the page you viewed). The map is only loaded after you accept analytics or after you click Load map. If you do not load it, you can still use the Open in Google Maps link.",
+              "es": "Nuestras páginas de contacto y área de servicio pueden mostrar un mapa de Google. Cargar el mapa comparte datos con Google (como tu dirección IP y la página que viste). El mapa solo se carga después de que aceptes la analítica o después de que hagas clic en Cargar mapa. Si no lo cargas, igual puedes usar el enlace Abrir en Google Maps."
+            }
+          ]
+        },
+        {
+          "title": {
             "en": "GPC and Do Not Track",
             "es": "GPC y Do Not Track"
           },
@@ -1475,6 +1487,26 @@ const site = {
       }
     ],
     "mapTitle": {
+      "en": "Map of the Tampa service area",
+      "es": "Mapa del área de servicio en Tampa"
+    }
+  },
+  "map": {
+    "embedUrl": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d225470.28811053737!2d-82.594367!3d27.9947147!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x88c2b782b3b9d1e1%3A0xa75f1389af96b463!2sTampa%2C%20FL!5e0!3m2!1sen!2sus!4v1710000000000!5m2!1sen!2sus",
+    "searchUrl": "https://www.google.com/maps/search/?api=1&query=1234+Sample+Street%2C+Tampa%2C+FL+33602",
+    "loadLabel": {
+      "en": "Load map",
+      "es": "Cargar mapa"
+    },
+    "privacyNote": {
+      "en": "Loading the map shares data with Google.",
+      "es": "Cargar el mapa comparte datos con Google."
+    },
+    "openLabel": {
+      "en": "Open in Google Maps",
+      "es": "Abrir en Google Maps"
+    },
+    "title": {
       "en": "Map of the Tampa service area",
       "es": "Mapa del área de servicio en Tampa"
     }

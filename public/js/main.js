@@ -215,7 +215,7 @@
           }
           var r = this.$refs.circle.getBoundingClientRect();
           var hit = false;
-          document.querySelectorAll('form button[type="submit"], form input[type="submit"], a[href*="wa.me"], .quote-card, footer').forEach(function (el) {
+          document.querySelectorAll('form button[type="submit"], form input[type="submit"], a[href*="wa.me"], .form-actions a, .form-actions button, .quote-card, footer').forEach(function (el) {
             var style = window.getComputedStyle(el);
             if (style.display === 'none' || style.visibility === 'hidden') return;
             var b = el.getBoundingClientRect();
@@ -257,6 +257,52 @@
           this._write('gs_preview_entered', '1');
           this._write('gs_preview_mode', 'preview');
           this.enabled = false;
+        }
+      };
+    });
+    Alpine.data('mapCard', function () {
+      return {
+        loaded: false,
+        embedUrl: '',
+        titleEn: '',
+        titleEs: '',
+        init: function () {
+          this.embedUrl = this.$el.dataset.embedUrl || '';
+          this.titleEn = this.$el.dataset.titleEn || 'Map';
+          this.titleEs = this.$el.dataset.titleEs || this.titleEn;
+          if (this.embedUrl && this.hasConsent()) this.loaded = true;
+          var self = this;
+          this._onConsent = function (e) {
+            if (e && e.detail && e.detail.choice === 'granted' && self.hasConsent()) {
+              self.loaded = true;
+            }
+          };
+          document.addEventListener('gs:consent', this._onConsent);
+        },
+        destroy: function () {
+          if (this._onConsent) document.removeEventListener('gs:consent', this._onConsent);
+        },
+        hasConsent: function () {
+          try {
+            var v = window.localStorage.getItem('gs_consent');
+            var gpc = navigator.globalPrivacyControl === true;
+            var dnt = navigator.doNotTrack === '1' || navigator.doNotTrack === 'yes' || window.doNotTrack === '1';
+            return v === 'granted' && !gpc && !dnt;
+          } catch (e) {
+            return false;
+          }
+        },
+        load: function () {
+          if (!this.embedUrl) return;
+          this.loaded = true;
+        },
+        title: function () {
+          var lang = (document.documentElement.lang || 'en').toLowerCase();
+          try {
+            var root = Alpine.$data(document.body);
+            if (root && root.lang) lang = root.lang;
+          } catch (e) {}
+          return lang === 'es' ? this.titleEs : this.titleEn;
         }
       };
     });
