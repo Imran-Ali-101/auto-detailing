@@ -114,15 +114,17 @@
             <p class="field-error" id="contact-message-error" x-show="contactError('message')" x-text="contactError('message')"></p>
           </div>
 
-          <div class="form-actions">
-            <button class="btn btn-primary transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px" type="submit" :disabled="contactForm.busy">
+          <div class="form-actions flex-col !items-stretch gap-3 sm:!flex-row sm:!items-center sm:gap-x-5 sm:gap-y-3">
+            <button class="btn btn-primary w-full justify-center transition-[background-color,transform,box-shadow] duration-200 hover:bg-teal-deep hover:shadow-[0_10px_24px_-14px_rgba(11,54,57,0.85)] active:translate-y-px sm:w-auto" type="submit" :disabled="contactForm.busy">
               <i data-lucide="message-circle" class="icon" aria-hidden="true"></i>
               <span data-en="{{pages.contact.form.submit.en}}" data-es="{{pages.contact.form.submit.es}}">{{pages.contact.form.submit.en}}</span>
             </button>
-            <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" :href="contactMailto()"><span data-en="{{pages.contact.form.mailto.en}}" data-es="{{pages.contact.form.mailto.es}}">{{pages.contact.form.mailto.en}}</span></a>
-            <button class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" type="button" @click="contactWhatsApp()">
-              <span data-en="{{pages.contact.form.whatsapp.en}}" data-es="{{pages.contact.form.whatsapp.es}}">{{pages.contact.form.whatsapp.en}}</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
+              <a class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" :href="contactMailto()"><span data-en="{{pages.contact.form.mailto.en}}" data-es="{{pages.contact.form.mailto.es}}">{{pages.contact.form.mailto.en}}</span></a>
+              <button class="text-link transition-colors duration-200 hover:border-copper hover:text-teal" type="button" @click="contactWhatsApp()">
+                <span data-en="{{pages.contact.form.whatsapp.en}}" data-es="{{pages.contact.form.whatsapp.es}}">{{pages.contact.form.whatsapp.en}}</span>
+              </button>
+            </div>
           </div>
 
           <p class="form-status" role="status" aria-live="polite" x-text="contactForm.status"></p>

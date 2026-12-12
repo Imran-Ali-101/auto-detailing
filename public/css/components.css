@@ -2453,6 +2453,13 @@ img-comparison-slider .compare-pane[slot="first"] {
   .form-actions {
     column-gap: var(--sp-3);
   }
+  .contact-form .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .contact-form .form-actions .btn-primary {
+    width: 100%;
+  }
 }
 
 .form-actions .btn {
